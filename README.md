@@ -16,6 +16,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `ks-plan` | 写计划：拆成几分钟能做完的小任务，写清文件、失败测试和验证命令 |
 | `ks-tdd` | 测试驱动开发：红 → 绿 → 整理，用表驱动的少量测试覆盖尽量多的边界 |
 | `ks-debug` | 系统化调试：四步找根因，三次修不好就停下来质疑设计 |
+| `ks-locate` | 快速定位代码：本地代码图谱一次查出定义、源码、引用和影响面，再按定位阶梯补搜 |
 | `ks-subagent` | 子 agent 实现加独立审查：每个任务一个实现者、一个审查者 |
 | `ks-verify` | 完成前验证：没跑命令、没看到输出，不说完成 |
 | `ks-review` | 只读审查一次改动，重点挑出多余代码 |
@@ -36,6 +37,30 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `ks-ios` | SwiftUI（`ks-ios-swiftui`）、可访问性与窗口适配（`ks-ios-design`）、Swift 并发（`ks-ios-concurrency`） | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill)、[AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill)、[AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) |
 
 扩展包是同一个市场里的独立插件，先装 `knifelfskill`，再装你需要的扩展包，安装命令见下面各宿主。原仓库里更专门的领域（比如 Wear OS、车载、端侧 AI、Supabase 平台功能）没有提炼，入口技能会在遇到时建议安装官方技能。
+
+### 代码图谱（`ks-locate`）
+
+`skills/ks-locate/ksgraph.js` 是一个零依赖的本地代码图谱，只要 `node`，不用账号、不联网。思路来自 [codegraph](https://github.com/colbymchenry/codegraph)：先建符号索引，让助手一次查询就拿到要找的代码，不用一轮轮 grep 再逐个读文件。
+
+| 命令 | 返回 |
+|------|------|
+| `explore <名字>` | 定义和带行号的源码、所有引用及其所在函数、它用到的项目内符号、改它的影响面（按层） |
+| `explore "<一段文字>"` | 报错、日志、文案、接口路径出现的位置及所在函数 |
+| `find <关键词>` | 按名字模糊找符号 |
+| `refs` / `callees` / `impact` / `status` / `index` | 单项查询和索引管理 |
+
+做法比 codegraph 轻：正则抽符号（不用 tree-sitter），索引是 `.ksgraph/index.json`（不用 SQLite），引用不入库、查询时用 `git grep` 现查，每次查询前按文件的修改时间和大小增量更新（不常驻进程、不监听文件）。`.ksgraph/` 自带 `.gitignore`，不会进你的 git。代价是不做类型推断：同名方法会列出多个定义，看不到动态派发和反射的调用关系。
+
+实测（本机，node 22）：
+
+| 仓库 | 文件 | 符号 | 首次建索引 | 之后每次查询 |
+|------|------|------|-----------|-------------|
+| android/nowinandroid（Kotlin + XML 资源） | 419 | 2080 | 约 0.4 秒 | explore 约 0.45 秒，find 约 0.16 秒 |
+| excalidraw/excalidraw（TypeScript） | 857 | 11101 | 约 1.3 秒 | explore 约 0.6 秒，find 约 0.2 秒，改一个文件后的查询约 0.2 秒 |
+
+没有做向量语义检索（要嵌入模型和向量库，太重），也没有在插件里打包语言服务器（要用户本机先装好对应的服务器）；装了 Claude Code 官方 LSP 插件时，技能会让助手在已知位置跳定义、查引用时优先用 LSP。
+
+技能里写了怎么在 Claude Code、Codex、omp 里调用它。平台扩展包补充了各平台的定位入口，比如 Android 按资源名、控件 id、页面和 Gradle 模块找，后端按接口路径找处理函数。ultracode 开着时它照常可用。
 
 ### 七步阶梯
 
@@ -64,7 +89,7 @@ ultracode 开着时，Claude Code 会自己规划工作流、派 agent、交叉�
 
 | 关掉 | 保留 |
 |------|------|
-| 流程技能的强制路由、`ks-clarify` 和 `ks-plan` 的前置关卡、`ks-subagent`、`ultra` 档的完整流程链 | 七步阶梯、测试求精、安全底线、"没跑命令不说完成"，工作流里的每个 agent 也照此执行；平台扩展包照常加载 |
+| 流程技能的强制路由、`ks-clarify` 和 `ks-plan` 的前置关卡、`ks-subagent`、`ultra` 档的完整流程链 | 七步阶梯、测试求精、安全底线、"没跑命令不说完成"，工作流里的每个 agent 也照此执行；平台扩展包照常加载；`ks-locate` 照常可用 |
 
 怎么知道 ultracode 开着：Claude Code 没有把 ultracode 的开关传给插件 hook（hook 输入里没有这个字段，也没有对应的环境变量），所以分三层：
 
@@ -137,7 +162,7 @@ omp plugin install ks-android@knifelfskill   # 按需装扩展包
 .agents/plugins/      Codex 市场
 hooks/                SessionStart 和 UserPromptSubmit hook
 rules/knifelfskill.md      核心规范（唯一来源）
-skills/               11 个通用技能
+skills/               12 个通用技能（ks-locate 里带 ksgraph.js）
 plugins/ks-*/         4 个平台扩展包，每个都是独立插件，共 18 个技能
 licenses/             第三方许可全文
 tests/                自检测试
@@ -150,7 +175,7 @@ node --test
 claude plugin validate .
 ```
 
-测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范。
+测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，一张表覆盖 ksgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 ksgraph 的查询和增量更新，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范。
 
 发版时同时改所有插件清单和市场里的版本号，测试会检查它们一致。
 
@@ -172,6 +197,8 @@ KnifelfSkill 的思路来自两个 MIT 许可的项目，文字为重新编写�
 
 - [Superpowers](https://github.com/obra/superpowers)（Jesse Vincent）：技能驱动的开发流程、铁律和借口清单、子 agent 实现加审查。
 - [Ponytail](https://github.com/DietrichGebert/ponytail)（Dietrich Gebert）：精简阶梯、强度档位、只读审查和审计、`shortcut:` 技术债约定。
+
+`ks-locate` 的代码图谱借鉴了 [codegraph](https://github.com/colbymchenry/codegraph)（Colby McHenry，MIT）的思路，代码为重新编写。
 
 ## 许可
 

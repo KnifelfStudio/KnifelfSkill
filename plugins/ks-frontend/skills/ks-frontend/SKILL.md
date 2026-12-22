@@ -19,6 +19,15 @@ description: KnifelfSkill 前端扩展包的入口。在 Web 前端项目（有 
 
 `package.json` 的框架、构建工具（Vite、Next、Webpack）、包管理器（看锁文件：pnpm、yarn、npm、bun）、状态管理、样式方案（CSS Modules、Tailwind、CSS-in-JS）、组件库，以及项目里已有的组件和 hooks。新代码跟着项目现有的选择走，用项目的包管理器。
 
+## 定位代码
+
+用 `ks-locate` 的 ksgraph 查。前端常用的入口：
+
+- **页面**：文件路由（Next.js 的 `app/**/page.tsx`、`pages/`）按路径找；路由表（`<Route path=`、`createBrowserRouter`）用 `explore "/那个路径"`。
+- **界面文字**：`explore "那段文字"`；用了 i18n 时先找到 key，再 `explore "key"` 找组件。
+- **组件**：`explore 组件名` 看定义和谁在用它，顺着引用找到父组件；CSS 类名用 `explore "类名"` 按字面搜。
+- **状态和请求**：`explore` store、hook（`useXxx`）或接口路径，找到读写它的组件。
+
 ## 七步阶梯的前端版
 
 - 先用平台：原生表单校验、`<dialog>`、`<details>`、CSS（`:has()`、容器查询、`gap`）、`Intl` 格式化、`fetch`、`URLSearchParams`、`structuredClone`。

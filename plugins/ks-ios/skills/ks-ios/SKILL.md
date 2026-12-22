@@ -19,6 +19,14 @@ description: KnifelfSkill iOS 扩展包的入口。在 iOS 或 Apple 平台项�
 
 部署目标（iOS 版本）、SwiftUI 还是 UIKit、依赖管理（SPM、CocoaPods）、并发模型（async/await、Combine、回调）、有没有启用 Swift 6 严格并发检查。新代码跟着项目现有的选择走。
 
+## 定位代码
+
+用 `ks-locate` 的 ksgraph 查。iOS 常用的入口：
+
+- **界面文字**：`explore "那段文字"` 找到 `Localizable.strings` 或 String Catalog 里的 key，再 `explore "key"` 找视图。
+- **页面**：SwiftUI 的 `XxxView`、`navigationDestination`，UIKit 的 `UIViewController` 子类；storyboard 和 xib 的 identifier 用 `explore "identifier"` 按字面搜。
+- **扩展**：同一个类型常分散在多个 `extension` 里，`find 类型名` 会把它们都列出来。
+
 ## 七步阶梯的 iOS 版
 
 - 先找系统框架已有的：`Codable`、`URLSession` 的 async API、`Observation`（`@Observable`）、`UserDefaults`、`FileManager`、`Foundation` 的格式化器（`formatted()`）。

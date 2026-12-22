@@ -35,6 +35,16 @@ description: KnifelfSkill Android 扩展包的入口。在 Android 项目（有 
 
 - **审查时额外看**：生命周期泄漏（长生命周期对象持有 Activity/View、`onDestroyView` 后用 binding）、主线程 I/O、`GlobalScope` 和不绑定生命周期的协程、UI 收集 Flow 没用 `repeatOnLifecycle`、进程被杀后状态丢失、调用高于 minSdk 的 API 没判断版本、targetSdk 升级的行为变化（通知权限、前台服务类型、精确闹钟、分区存储）。安全相关一律走 `ks-android-security`。
 
+## 定位代码
+
+用 `ks-locate` 的 ksgraph 查，它也索引 XML 资源。Android 上常用的入口：
+
+- **界面文字**：`explore "那段文字"` 找到 `strings.xml` 里的 name，再 `explore 那个name` 找 `R.string.x`、`stringResource(...)` 的用处。
+- **控件**：`explore 控件id` 同时找到布局里的 `@+id/x` 和代码里的 `R.id.x`；ViewBinding 字段是驼峰名（`btn_ok` 对应 `binding.btnOk`），用 `find btn ok` 搜。
+- **页面**：Manifest 里的 Activity、导航路由（NavKey、route 字符串）、`XxxScreen` 这类 `@Composable` 屏幕函数，再顺着 `XxxViewModel` 往数据层查。
+- **模块**：`settings.gradle(.kts)` 的 `include` 和 `project(":core:data")`，先确认要改的代码在哪个模块。
+- **依赖注入**：`explore 接口名`，在引用里找 Hilt 的 `@Binds`、`@Provides` 和实现类。
+
 ## 更专门的领域
 
 Wear OS、Android TV、Android XR、车载、CameraX、Media3 投屏、桌面小组件（Glance）、凭据与身份、端侧 AI（ML Kit GenAI、LiteRT）、Play 结算库升级、Play 政策检查、Perfetto 性能分析，这些 KnifelfSkill 没有提炼。遇到时建议用户安装 Google 官方的 Android skills（[android/skills](https://github.com/android/skills)），它可以和 KnifelfSkill 一起用，Claude Code 里的装法：

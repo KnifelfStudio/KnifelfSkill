@@ -1,10 +1,11 @@
 # 第三方来源说明
 
-KnifelfSkill 的文字是重新编写的中文内容。核心技能借鉴了 Superpowers 和 Ponytail 的思路；四个平台扩展包里的专项技能提炼自下面这些开源技能仓库：保留了原作的规则分类和要点，用中文重写、删减并按 KnifelfSkill 的流程整理，没有整段复制原文。每个专项技能的末尾都注明了具体出处。
+KnifelfSkill 的文字是重新编写的中文内容。核心技能借鉴了 Superpowers 和 Ponytail 的思路，代码图谱借鉴了 codegraph 的思路；四个平台扩展包里的专项技能提炼自下面这些开源技能仓库：保留了原作的规则分类和要点，用中文重写、删减并按 KnifelfSkill 的流程整理，没有整段复制原文。每个专项技能的末尾都注明了具体出处。
 
 | 来源 | 版权 | 许可 | 用在 |
 |------|------|------|------|
 | [obra/superpowers](https://github.com/obra/superpowers) | Copyright (c) 2025 Jesse Vincent | MIT | 核心流程技能的思路 |
+| [colbymchenry/codegraph](https://github.com/colbymchenry/codegraph) | Copyright (c) 2026 Colby Mchenry | MIT | `ks-locate` 和 `ksgraph.js` 的思路（预建符号索引、一次查询返回源码、引用和影响面、增量更新）；代码为重新编写，没有复制 |
 | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | Copyright (c) 2026 DietrichGebert | MIT | 七步阶梯、强度档位、审查和审计、技术债约定的思路 |
 | [android/skills](https://github.com/android/skills) | Copyright Google LLC | Apache-2.0（全文见 `licenses/Apache-2.0.txt`） | `ks-android-*` |
 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | Vercel（仓库没有 LICENSE 文件，README 和各技能的 frontmatter 声明 MIT） | MIT | `ks-frontend-*` |

@@ -137,3 +137,53 @@ test('每个插件都有两份清单，且在两个市场里登记、名字和�
   assert.equal(market.length, pluginRoots.length, '市场里有多余的条目');
   assert.equal(agents.length, pluginRoots.length, 'Codex 市场里有多余的条目');
 });
+
+// ---------- ks-locate 的本地代码图谱 ----------
+const ksgraph = path.join(root, 'skills', 'ks-locate', 'ksgraph.js');
+const { parse } = require(ksgraph);
+
+test('ksgraph 按语言抽出符号、所属和行范围', () => {
+  const cases = [
+    ['kotlin', 'class Vm(\n  val id: String,\n) : ViewModel() {\n  fun load() = scope.launch {\n    try { a() } catch (e: Exception) { b() }\n  }\n  fun x(): Int = 1\n  companion object {\n    const val KEY = "k"\n  }\n}\nfun String.slug(): String {\n  val s = lowercase()\n  return s\n}',
+      ['Vm:class:1-11', 'Vm.id:val:2-2', 'Vm.load:fun:4-6', 'Vm.x:fun:7-7', 'Vm.Companion:object:8-10', 'Companion.KEY:val:9-9', 'slug:fun:12-15']],
+    ['java', 'public class Repo {\n  public Repo(Db db) {\n    this.db = db;\n  }\n  public List<Item> load(String id) {\n    if (id == null) { return List.of(); }\n    return db.query(id);\n  }\n  abstract void sync();\n}',
+      ['Repo:class:1-10', 'Repo.Repo:ctor:2-4', 'Repo.load:method:5-8', 'Repo.sync:method:9-9']],
+    ['js', 'export const mutate = <T extends A<B>>(\n  el: T,\n  opts?: { a?: boolean },\n) => {\n  const local = 1;\n  return el;\n};\nclass Store {\n  add<T>(\n    item: T,\n  ): void {\n    this.items.push(item);\n  }\n}',
+      ['mutate:function:1-7', 'Store:class:8-14', 'Store.add:method:9-13']],
+    ['python', 'MAX = 3\nclass Client:\n    def fetch(self):\n        """\n        def fake(): pass\n        """\n        return 1\n\ndef helper():\n    return 1\n',
+      ['MAX:const:1-1', 'Client:class:2-7', 'Client.fetch:def:3-7', 'helper:def:9-10']],
+    ['rust', "impl<'a> Cache<'a> {\n    pub fn get(&self) -> char {\n        let c = '{';\n        c\n    }\n}", ['Cache:impl:1-6', 'Cache.get:fn:2-5']],
+    ['swift', 'struct LoginView: View {\n    @State private var name = ""\n    func submit() {\n        let x = 1\n    }\n}', ['LoginView:struct:1-6', 'LoginView.name:var:2-2', 'LoginView.submit:func:3-5']],
+    ['go', 'type Server struct {\n\taddr string\n}\nfunc (s *Server) Start() error {\n\treturn nil\n}', ['Server:type:1-3', 'Start:func:4-6']],
+    ['xml', '<resources>\n  <string name="app_title">Hi</string>\n  <Button android:id="@+id/btn_ok" />\n</resources>', ['app_title:res:2-2', 'btn_ok:id:3-3']],
+  ];
+  for (const [lang, src, want] of cases) {
+    const syms = parse(src, lang);
+    assert.deepEqual(syms.map(([n, k, l, e, p]) => `${p >= 0 ? `${syms[p][0]}.` : ''}${n}:${k}:${l}-${e}`), want, lang);
+  }
+});
+
+test('ksgraph 在 git 仓库里查定义、引用、文字和影响面，增量更新且索引不进 git', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksgraph-'));
+  const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s); };
+  const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8' });
+  const ks = (...a) => execFileSync(process.execPath, [ksgraph, ...a], { cwd: dir, encoding: 'utf8' });
+  git('init', '-q');
+  write('src/repo.kt', 'class Repo {\n  fun load(id: String): String {\n    if (id.isEmpty()) error("Missing id")\n    return id\n  }\n}\n');
+  write('src/vm.kt', 'class Vm(private val repo: Repo) {\n  fun show(id: String) = repo.load(id)\n}\n');
+  write('src/page.kt', 'fun page(vm: Vm) {\n  vm.show("1")\n}\n');
+  assert.match(ks('status'), /3 个文件，5 个符号/);
+
+  const out = ks('explore', 'Repo.load');
+  assert.match(out, /## fun Repo\.load {2}src\/repo\.kt:2-5/);
+  assert.match(out, /2: fun show\(id: String\) = repo\.load\(id\) {4}〔在 Vm\.show〕/);
+  assert.match(out, /第 1 层（1）：Vm\.show\n {2}第 2 层（1）：page/);
+  assert.match(ks('explore', '"Missing id"'), /3: if \(id\.isEmpty\(\)\) error\("Missing id"\) {4}〔在 Repo\.load〕/);
+  assert.match(ks('callees', 'show'), /fun {7}Repo\.load/);
+  assert.match(ks('find', 'repo load'), /^ {2}fun {7}Repo\.load/);
+
+  write('src/page.kt', 'fun page(vm: Vm) {\n  vm.show("1")\n}\nfun other() {}\n');
+  fs.rmSync(path.join(dir, 'src/vm.kt'));
+  assert.match(ks('status'), /2 个文件，4 个符号，本次更新 2 个文件/);
+  assert.equal(git('status', '--porcelain', '--untracked-files=all').includes('.ksgraph'), false);
+});
