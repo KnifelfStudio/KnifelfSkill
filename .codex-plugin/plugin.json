@@ -1,0 +1,25 @@
+{
+  "name": "knifelfskill",
+  "version": "0.1.0",
+  "description": "KnifelfSkill 通用开发规范：需求澄清、计划、TDD、根因调试、子 agent 实现加审查、完成前验证，配合七步阶梯精简代码和安全底线。",
+  "author": {
+    "name": "KnifelfStudio",
+    "url": "https://github.com/KnifelfStudio"
+  },
+  "homepage": "https://github.com/KnifelfStudio/KnifelfSkill",
+  "repository": "https://github.com/KnifelfStudio/KnifelfSkill",
+  "license": "MIT",
+  "keywords": ["skills", "tdd", "debugging", "code-review", "yagni", "workflow"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "KnifelfSkill",
+    "shortDescription": "流程纪律加精简原则的通用开发规范",
+    "developerName": "KnifelfStudio",
+    "category": "Developer Tools",
+    "capabilities": ["Instructions", "Lifecycle hooks"],
+    "defaultPrompt": [
+      "我想做一个新功能，先帮我把需求理清楚。",
+      "审查一下这次改动有没有多余的代码。"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "knifelfskill",
+  "description": "KnifelfStudio 的 KnifelfSkill 插件市场",
+  "owner": {
+    "name": "KnifelfStudio",
+    "url": "https://github.com/KnifelfStudio"
+  },
+  "plugins": [
+    {
+      "name": "knifelfskill",
+      "description": "通用开发规范：流程纪律加精简原则，会话开始自动生效。",
+      "version": "0.1.0",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}
