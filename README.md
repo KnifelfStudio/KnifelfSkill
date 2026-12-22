@@ -24,6 +24,19 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `ks-pr` | 从任务做到 PR，并循环审查修复（只在点名 `/ks-pr` 时运行） |
 | `ks` | 切换强度（lite / full / ultra / off）和查看帮助 |
 
+### 平台扩展包
+
+通用技能之外，可以按需再装平台扩展包。扩展包只补充平台做法（用什么测试工具、跑什么验证命令、调试看哪里、审查多看什么、平台的安全底线），流程仍走通用技能。核心规范知道这四个包，装了的话助手会在对应项目里自动一起加载。
+
+| 扩展包 | 适用 |
+|-------|------|
+| `ks-frontend` | Web 前端：组件测试、可访问性、性能、前端安全 |
+| `ks-backend` | 服务端：接口契约、事务与幂等、N+1、服务端安全 |
+| `ks-android` | Android：Kotlin、Jetpack、Gradle、生命周期、主线程 |
+| `ks-ios` | iOS：Swift、SwiftUI、XCTest、并发、内存 |
+
+扩展包是同一个市场里的独立插件，先装 `knifelfskill`，再装你需要的扩展包，安装命令见下面各宿主。
+
 ### 七步阶梯
 
 1. 需要做吗？
@@ -61,6 +74,12 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 /plugin install knifelfskill@knifelfskill
 ```
 
+需要哪个扩展包就再装哪个，比如：
+
+```
+/plugin install ks-android@knifelfskill
+```
+
 然后开一个新会话。技能的完整名字是 `/knifelfskill:ks-tdd` 这样，没有重名时可以直接输入 `/ks`、`/ks-review`。平时不用手动调用，核心规范会让助手在合适的时候自己加载。
 
 需要本机有 `node`（hook 用它读取规范文件）。
@@ -70,6 +89,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 ```bash
 codex plugin marketplace add KnifelfStudio/KnifelfSkill
 codex plugin add knifelfskill@knifelfskill
+codex plugin add ks-android@knifelfskill   # 按需装扩展包
 ```
 
 然后运行 `codex`，打开 `/hooks`，审阅并信任 KnifelfSkill 的 SessionStart hook，再开一个新对话。Codex 桌面版装完后重启即可。同样需要本机有 `node`。
@@ -79,6 +99,7 @@ codex plugin add knifelfskill@knifelfskill
 ```bash
 omp plugin marketplace add KnifelfStudio/KnifelfSkill
 omp plugin install knifelfskill@knifelfskill
+omp plugin install ks-android@knifelfskill   # 按需装扩展包
 ```
 
 然后开一个新会话。omp 读取 Claude 格式的插件市场，加载 `skills/`，并把带 `alwaysApply: true` 的 `rules/knifelfskill.md` 直接放进系统提示，所以 omp 不需要 hook，也不需要 `node`。
@@ -100,7 +121,8 @@ omp plugin install knifelfskill@knifelfskill
 .agents/plugins/      Codex 市场
 hooks/                SessionStart hook
 rules/knifelfskill.md      核心规范（唯一来源）
-skills/               11 个技能
+skills/               11 个通用技能
+plugins/ks-*/         4 个平台扩展包，每个都是独立插件
 tests/                自检测试
 ```
 
@@ -113,7 +135,15 @@ claude plugin validate .
 
 测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范。
 
-发版时同时改 `.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json` 和 `.codex-plugin/plugin.json` 里的版本号，测试会检查三者一致。
+发版时同时改所有插件清单和市场里的版本号，测试会检查它们一致。
+
+## 新增扩展包
+
+1. 复制 `plugins/ks-android` 为 `plugins/ks-<平台>`，改两份清单里的名字和描述，重写 `skills/ks-<平台>/SKILL.md`。
+2. 在 `.claude-plugin/marketplace.json` 和 `.agents/plugins/marketplace.json` 里各加一条。
+3. 在 `rules/knifelfskill.md` 的扩展包那一行加上它的名字。
+
+漏了哪一步，`node --test` 都会报出来。
 
 ## 致谢
 

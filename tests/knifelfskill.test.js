@@ -9,7 +9,11 @@ const { execFileSync } = require('node:child_process');
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const json = (p) => JSON.parse(read(p));
-const skills = fs.readdirSync(path.join(root, 'skills'));
+const packs = fs.readdirSync(path.join(root, 'plugins'));
+// 核心插件和每个扩展包各是一个插件根目录。
+const pluginRoots = ['.', ...packs.map((p) => `plugins/${p}`)];
+const skillDirs = pluginRoots.flatMap((r) => fs.readdirSync(path.join(root, r, 'skills')).map((s) => [r, s]));
+const skills = skillDirs.map(([, s]) => s);
 const frontmatter = (text) => Object.fromEntries(
   (text.match(/^---\n([\s\S]*?)\n---\n/) || [, ''])[1].split('\n')
     .map((line) => line.match(/^([\w-]+):\s*(.*)$/)).filter(Boolean).map((m) => [m[1], m[2]]),
@@ -57,10 +61,10 @@ test('omp 规则文件带 alwaysApply', () => {
   assert.equal(frontmatter(read('rules/knifelfskill.md')).alwaysApply, 'true');
 });
 
-test('每个技能的 name 与目录一致且有 description，并都能从核心规范路由到', () => {
+test('核心和扩展包的每个技能 name 与目录一致、有 description，并都能从核心规范路由到', () => {
   const rules = read('rules/knifelfskill.md');
-  for (const dir of skills) {
-    const fm = frontmatter(read(`skills/${dir}/SKILL.md`));
+  for (const [r, dir] of skillDirs) {
+    const fm = frontmatter(read(`${r}/skills/${dir}/SKILL.md`));
     assert.equal(fm.name, dir);
     assert.ok(fm.description && fm.description.length <= 1024, `${dir} description`);
     assert.ok(rules.includes(`\`${dir}\``), `核心规范没有提到 ${dir}`);
@@ -70,12 +74,23 @@ test('每个技能的 name 与目录一致且有 description，并都能从核�
   }
 });
 
-test('各宿主清单名字和版本一致', () => {
-  const claude = json('.claude-plugin/plugin.json');
-  const market = json('.claude-plugin/marketplace.json').plugins[0];
-  const codex = json('.codex-plugin/plugin.json');
-  const agents = json('.agents/plugins/marketplace.json').plugins[0];
-  for (const m of [market, codex, agents]) assert.equal(m.name, claude.name);
-  for (const m of [market, codex]) assert.equal(m.version, claude.version);
-  assert.ok(fs.existsSync(path.join(root, codex.skills)));
+test('每个插件都有两份清单，且在两个市场里登记、名字和版本一致', () => {
+  const version = json('.claude-plugin/plugin.json').version;
+  const market = json('.claude-plugin/marketplace.json').plugins;
+  const agents = json('.agents/plugins/marketplace.json').plugins;
+  const norm = (p) => path.posix.join(p, '.');
+  for (const r of pluginRoots) {
+    const claude = json(`${r}/.claude-plugin/plugin.json`);
+    const codex = json(`${r}/.codex-plugin/plugin.json`);
+    const m = market.find((e) => e.name === claude.name);
+    const a = agents.find((e) => e.name === claude.name);
+    assert.ok(m && a, `${claude.name} 没在市场里登记`);
+    assert.equal(norm(m.source), norm(`./${r}`));
+    assert.equal(norm(a.source.path), norm(`./${r}`));
+    for (const v of [claude.version, codex.version, m.version]) assert.equal(v, version, claude.name);
+    assert.equal(codex.name, claude.name);
+    assert.ok(fs.existsSync(path.join(root, r, codex.skills)));
+  }
+  assert.equal(market.length, pluginRoots.length, '市场里有多余的条目');
+  assert.equal(agents.length, pluginRoots.length, 'Codex 市场里有多余的条目');
 });

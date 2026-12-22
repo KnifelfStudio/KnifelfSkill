@@ -1,0 +1,12 @@
+{
+  "name": "ks-backend",
+  "version": "0.2.0",
+  "description": "KnifelfSkill 后端扩展包：接口契约、事务与幂等、性能和服务端安全。需要先装 knifelfskill。",
+  "author": {
+    "name": "KnifelfStudio",
+    "url": "https://github.com/KnifelfStudio"
+  },
+  "homepage": "https://github.com/KnifelfStudio/KnifelfSkill",
+  "repository": "https://github.com/KnifelfStudio/KnifelfSkill",
+  "license": "MIT"
+}

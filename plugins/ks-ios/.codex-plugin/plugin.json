@@ -1,0 +1,22 @@
+{
+  "name": "ks-ios",
+  "version": "0.2.0",
+  "description": "KnifelfSkill iOS 扩展包：Swift、SwiftUI、XCTest、并发和内存。需要先装 knifelfskill。",
+  "author": {
+    "name": "KnifelfStudio",
+    "url": "https://github.com/KnifelfStudio"
+  },
+  "homepage": "https://github.com/KnifelfStudio/KnifelfSkill",
+  "repository": "https://github.com/KnifelfStudio/KnifelfSkill",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "KnifelfSkill iOS",
+    "shortDescription": "iOS 扩展包",
+    "developerName": "KnifelfStudio",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Instructions"
+    ]
+  }
+}

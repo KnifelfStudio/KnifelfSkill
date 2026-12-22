@@ -42,3 +42,14 @@ argument-hint: "[lite|full|ultra|off|help]"
 | `ks-audit` | 只读审计整个仓库 |
 | `ks-debt` | 列出所有 `shortcut:` 技术债 |
 | `ks-pr` | 从任务做到 PR（只在点名时运行） |
+
+平台扩展包（单独安装，装了才有）：
+
+| 技能 | 什么时候用 |
+|------|-----------|
+| `ks-frontend` | Web 前端项目 |
+| `ks-backend` | 服务端、API、数据库 |
+| `ks-android` | Android 项目 |
+| `ks-ios` | iOS 和 Apple 平台项目 |
+
+列帮助时说明哪些扩展包已经装了（看你能用的技能列表里有没有它们）。

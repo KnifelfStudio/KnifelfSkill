@@ -1,0 +1,22 @@
+{
+  "name": "ks-frontend",
+  "version": "0.2.0",
+  "description": "KnifelfSkill Web 前端扩展包：组件测试、可访问性、性能和前端安全。需要先装 knifelfskill。",
+  "author": {
+    "name": "KnifelfStudio",
+    "url": "https://github.com/KnifelfStudio"
+  },
+  "homepage": "https://github.com/KnifelfStudio/KnifelfSkill",
+  "repository": "https://github.com/KnifelfStudio/KnifelfSkill",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "KnifelfSkill 前端",
+    "shortDescription": "Web 前端扩展包",
+    "developerName": "KnifelfStudio",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Instructions"
+    ]
+  }
+}
