@@ -19,15 +19,20 @@ const frontmatter = (text) => Object.fromEntries(
     .map((line) => line.match(/^([\w-]+):\s*(.*)$/)).filter(Boolean).map((m) => [m[1], m[2]]),
 );
 
-// 按 hooks.json 里的原命令跑 hook，返回注入的上下文（off 时为空串）。
-function runHook({ env = {}, file } = {}) {
+// 按 hooks.json 里的原命令跑 hook，返回注入的上下文（没有输出时为空串）。
+// user/local 是写进用户设置和项目本地设置的 JSON，stdin 是 hook 收到的输入。
+function runHook({ env = {}, file, user, local, stdin = '', event = 'SessionStart' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'knifelfskill-'));
-  if (file !== undefined) fs.writeFileSync(path.join(dir, '.knifelfskill'), file);
-  const { command } = json('hooks/hooks.json').hooks.SessionStart[0].hooks[0];
+  const write = (f, data) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
+  if (file !== undefined) write(path.join(dir, '.knifelfskill'), file);
+  if (user) write(path.join(dir, 'home', 'settings.json'), JSON.stringify(user));
+  if (local) write(path.join(dir, '.claude', 'settings.local.json'), JSON.stringify(local));
+  const { command } = json('hooks/hooks.json').hooks[event][0].hooks[0];
   const script = command.match(/^node -e "(.*)"$/)[1];
   const out = execFileSync(process.execPath, ['-e', script], {
     cwd: dir,
-    env: { PATH: process.env.PATH, CLAUDE_PLUGIN_ROOT: root, ...env },
+    input: stdin,
+    env: { PATH: process.env.PATH, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: path.join(dir, 'home'), ...env },
     encoding: 'utf8',
   });
   return out && JSON.parse(out).hookSpecificOutput.additionalContext;
@@ -50,6 +55,29 @@ test('hook 按环境变量 > .knifelfskill 文件 > 默认 full 选强度', () =
     assert.match(ctx, new RegExp(`^<KNIFELFSKILL level="${level}">`), JSON.stringify(input));
     assert.match(ctx, /# KnifelfSkill 开发规范/);
     assert.doesNotMatch(ctx, /alwaysApply/, '注入内容不该带 frontmatter');
+  }
+});
+
+test('hook 在 ultracode 设置开启或用了关键词时提示让路，可用环境变量关掉让路', () => {
+  const prompt = (text) => ({ event: 'UserPromptSubmit', stdin: JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: text }) });
+  const cases = [
+    [{}, false],
+    [{ user: { ultracode: true } }, true],
+    [{ user: { ultracode: true }, local: { ultracode: false } }, false],
+    [{ local: { ultracode: true } }, true],
+    [{ user: { ultracode: true }, env: { KNIFELFSKILL_ULTRACODE: 'full' } }, false],
+    [{ user: { ultracode: true }, env: { KNIFELFSKILL_LEVEL: 'off' } }, null],
+    [prompt('ultracode: 审计所有接口'), true],
+    [prompt('帮我修这个 bug'), false],
+    [prompt('找出提到 `ultracode` 的文件'), false],
+    [prompt('看看 ultracodes 目录'), false],
+    [{ ...prompt('ultracode 重构'), env: { KNIFELFSKILL_ULTRACODE: 'full' } }, false],
+  ];
+  for (const [input, yields] of cases) {
+    const ctx = runHook(input);
+    const label = JSON.stringify(input);
+    if (yields === null) { assert.equal(ctx, '', label); continue; }
+    assert.equal(/检测到 ultracode 设置已开启|ultracode 关键词，本轮/.test(ctx), yields, label);
   }
 });
 

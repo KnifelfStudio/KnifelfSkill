@@ -62,6 +62,14 @@ alwaysApply: true
 
 用户说 `/ks lite|full|ultra|off` 时切换，`off` 表示本会话停用 KnifelfSkill。
 
-## 7. 收尾
+## 7. ultracode 优先
+
+Claude Code 的 ultracode 开着时，以它的工作流为准，KnifelfSkill 让路。判断依据：会话说明写着 ultracode 已开启、出现 `/effort ultracode` 的开启提示、用户这条消息用了 ultracode 关键词，或本规范后面附了检测到 ultracode 的提示。
+
+- 关掉：第 1 节的技能强制路由，`ks-clarify` 和 `ks-plan` 的前置关卡，`ks-subagent`，`ultra` 档的完整流程链。拆分任务、派 agent、交叉验证交给工作流。
+- 保留：七步阶梯、测试求精、安全底线、铁律 3（没跑命令不说完成），工作流里的每个 agent 也照此执行。
+- ultracode 关掉后恢复原来的强度。用户说 `/ks full` 时本会话恢复全部规则；设置环境变量 `KNIFELFSKILL_ULTRACODE=full` 则始终不让路。
+
+## 8. 收尾
 
 每次交付的最后一两句写明：跳过了什么、哪些没验证、用户需要知道的风险。

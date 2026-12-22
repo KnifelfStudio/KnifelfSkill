@@ -58,6 +58,22 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 
 会话内用 `/ks ultra` 这样切换。想一直用某个强度：设置环境变量 `KNIFELFSKILL_LEVEL=lite`，或在项目根目录放一个只写一个词的 `.knifelfskill` 文件。环境变量优先。这两个设置只对 Claude Code 和 Codex 有效，omp 里请在会话中切换。
 
+### 和 Claude Code 的 ultracode 一起用
+
+ultracode 开着时，Claude Code 会自己规划工作流、派 agent、交叉验证，KnifelfSkill 的流程类功能会和它重复，所以默认让路：
+
+| 关掉 | 保留 |
+|------|------|
+| 技能强制路由、`ks-clarify` 和 `ks-plan` 的前置关卡、`ks-subagent`、`ultra` 档的完整流程链 | 七步阶梯、测试求精、安全底线、"没跑命令不说完成"，工作流里的每个 agent 也照此执行 |
+
+怎么知道 ultracode 开着：Claude Code 没有把 ultracode 的开关传给插件 hook（hook 输入里没有这个字段，也没有对应的环境变量），所以分三层：
+
+1. 会话开始时，hook 读用户设置 `~/.claude/settings.json`、项目设置 `.claude/settings.json` 和 `.claude/settings.local.json` 里的 `"ultracode"`，开着就在注入的规范后面附一句提示。
+2. 每条消息提交时，hook 检查用户有没有用 `ultracode` 关键词（反引号里的不算，和 Claude Code 自己的规则一致），用了就附一句本轮让路的提示。
+3. 会话中途用 `/effort ultracode` 打开、托管设置或 `--settings` 打开的情况 hook 看不到，由核心规范第 7 节让模型根据 Claude Code 自己给出的提示来判断。
+
+怎么改回：会话里说 `/ks full` 恢复全部规则；设置环境变量 `KNIFELFSKILL_ULTRACODE=full` 则始终不让路；关掉 ultracode 后自动恢复原来的强度。Codex 和 omp 没有 ultracode，这一节不起作用。
+
 ## 安装
 
 本仓库是私有仓库时，安装前要先确保本机的 git 能访问它（比如已运行 `gh auth login`，或配好了 SSH key）。
@@ -108,7 +124,7 @@ omp plugin install ks-android@knifelfskill   # 按需装扩展包
 
 核心规范只有一份：`rules/knifelfskill.md`。
 
-- Claude Code 和 Codex：`hooks/hooks.json` 在会话开始、清空和压缩上下文时运行 `hooks/session-start.js`，它读取这份规范、去掉文件头、加上当前强度，作为会话上下文注入。
+- Claude Code 和 Codex：`hooks/hooks.json` 在会话开始、清空和压缩上下文时运行 `hooks/hook.js`，它读取这份规范、去掉文件头、加上当前强度，作为会话上下文注入；每条消息提交时它只检查 ultracode 关键词。
 - omp：直接把这份规范当成始终生效的规则。
 
 规范控制在约 1500 字以内，因为 Codex 会把超过约 2500 token 的 hook 输出转存到文件里。
@@ -119,7 +135,7 @@ omp plugin install ks-android@knifelfskill   # 按需装扩展包
 .claude-plugin/       Claude Code 插件清单和市场（omp 也读这里的市场）
 .codex-plugin/        Codex 插件清单
 .agents/plugins/      Codex 市场
-hooks/                SessionStart hook
+hooks/                SessionStart 和 UserPromptSubmit hook
 rules/knifelfskill.md      核心规范（唯一来源）
 skills/               11 个通用技能
 plugins/ks-*/         4 个平台扩展包，每个都是独立插件，共 18 个技能

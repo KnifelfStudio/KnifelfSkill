@@ -19,6 +19,8 @@ argument-hint: "[lite|full|ultra|off|help]"
 
 铁律和安全底线在 `lite` 下照样生效，只有 `off` 才不管。
 
+**和 ultracode 的关系**：Claude Code 的 ultracode 开着时，KnifelfSkill 按核心规范第 7 节让路（关掉强制路由、澄清和计划的前置关卡、`ks-subagent` 和 ultra 档的流程链，保留七步阶梯、测试求精、安全底线和"没跑命令不说完成"）。用户在 ultracode 下说 `/ks full`，表示本会话要恢复全部规则；想一直不让路就设置环境变量 `KNIFELFSKILL_ULTRACODE=full`。
+
 会话内切换在上下文压缩或新会话后会恢复默认。用户想一直用某个强度，告诉他两种办法（由用户自己选，不要擅自写文件）：
 
 - 设置环境变量 `KNIFELFSKILL_LEVEL=lite`（对所有项目生效）。
