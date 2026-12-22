@@ -1,6 +1,6 @@
 # 第三方来源说明
 
-KnifelfSkill 的文字是重新编写的中文内容。核心技能借鉴了 Superpowers 和 Ponytail 的思路，代码图谱借鉴了 codegraph 的思路；四个平台扩展包里的专项技能提炼自下面这些开源技能仓库：保留了原作的规则分类和要点，用中文重写、删减并按 KnifelfSkill 的流程整理，没有整段复制原文。每个专项技能的末尾都注明了具体出处。
+KnifelfSkill 的文字是重新编写的中文内容。核心技能借鉴了 Superpowers 和 Ponytail 的思路，代码图谱借鉴了 codegraph 的思路；平台扩展包和界面扩展包里的专项技能提炼自下面这些开源技能仓库：保留了原作的规则分类和要点，用中文重写、删减并按 KnifelfSkill 的流程整理，没有整段复制原文。每个专项技能的末尾都注明了具体出处。
 
 | 来源 | 版权 | 许可 | 用在 |
 |------|------|------|------|
@@ -12,6 +12,7 @@ KnifelfSkill 的文字是重新编写的中文内容。核心技能借鉴了 Sup
 | [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) | Vercel | MIT | `ks-frontend-ui-review`（agent-skills 里的 web-design-guidelines 打包的就是这份规范） |
 | [supabase/agent-skills](https://github.com/supabase/agent-skills) | Copyright (c) 2026 Supabase | MIT | `ks-backend-postgres` |
 | [wshobson/agents](https://github.com/wshobson/agents) | Copyright (c) 2024 Seth Hobson | MIT | `ks-backend-api` |
+| [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | Copyright (c) 2024 Next Level Builder | MIT | `ks-ui`、`ks-ui-review`、`ks-ui-style`（规则、反模式、风格和品类表；`ksui.js` 为重新编写，没有复制原作的 Python 脚本和 CSV 数据） |
 | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill) | Copyright (c) 2026 Paul Hudson | MIT | `ks-ios-swiftui`、`ks-ios-design` |
 | [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill) | Copyright (c) 2026 Antoine van der Lee | MIT | `ks-ios-swiftui` |
 | [AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) | Copyright (c) 2026 Antoine van der Lee | MIT | `ks-ios-concurrency` |

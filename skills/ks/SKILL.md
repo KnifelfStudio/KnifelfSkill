@@ -55,5 +55,6 @@ argument-hint: "[lite|full|ultra|off|help]"
 | `ks-backend` | 服务端、API、数据库 |
 | `ks-android` | Android 项目 |
 | `ks-ios` | iOS 和 Apple 平台项目 |
+| `ks-ui` | 写或审查界面（Web、Android、iOS），去 AI 味、定风格 |
 
 列帮助时说明哪些扩展包已经装了（看你能用的技能列表里有没有它们）。

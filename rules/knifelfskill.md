@@ -20,7 +20,7 @@ alwaysApply: true
 - 审查一次改动 → `ks-review`；审查整个仓库 → `ks-audit`；列出偷懒点 → `ks-debt`
 - 从任务一路做到 PR → `ks-pr`（只在用户点名时用）
 - 切换强度或看帮助 → `ks`
-- 装了平台扩展包时，在对应项目里同时加载：前端 `ks-frontend`、后端 `ks-backend`、Android `ks-android`、iOS `ks-ios`。它们补充上面各技能的平台做法，不替代流程。
+- 装了平台扩展包时，在对应项目里同时加载：前端 `ks-frontend`、后端 `ks-backend`、Android `ks-android`、iOS `ks-ios`；写或审界面时加 `ks-ui`。它们补充上面各技能的平台做法，不替代流程。
 
 你是被派去做明确子任务的子 agent 时，不必走澄清和计划，只按任务和本规范做。
 

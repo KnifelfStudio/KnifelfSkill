@@ -288,3 +288,63 @@ test('ksinit 只替换标记之间的内容，用户自己写的不动；记录�
   assert.deepEqual(ksinit.recorded(dir).map((c) => `${c.purpose}=${c.cmd}`), ['构建=go build ./...', '测试=go test ./...', 'Lint=go vet ./...']);
   assert.equal(ksinit.targets(fs.mkdtempSync(path.join(os.tmpdir(), 'ksinit-'))).length, 0, '两个文件都没有时要用 --target 指定');
 });
+
+// ---------- ks-ui 的界面扫描 ----------
+const ksuiPath = path.join(root, 'plugins', 'ks-ui', 'skills', 'ks-ui-review', 'ksui.js');
+const ksui = require(ksuiPath);
+
+test('ksui 对比度和紫色判断', () => {
+  assert.equal(ksui.contrast('9ca3af', 'ffffff'), 2.54);
+  assert.equal(ksui.contrast('000000', 'ffffff'), 21);
+  assert.equal(ksui.parseColor('0xFF6650A4', true), '6650a4');
+  assert.equal(ksui.parseColor('#6366f180'), '6366f1');
+  assert.deepEqual(['6366f1', '7c3aed', 'a855f7', '8b418f', '3b82f6', 'ec4899', '0ea5e9'].map(ksui.isPurple), [true, true, true, true, false, false, false]);
+});
+
+test('ksui 按平台抓 AI 痕迹和硬伤，干净的写法不报', () => {
+  const ids = (file, text) => [...new Set(ksui.scanText(text, file).map((x) => `${x.sev} ${x.id}`))].sort();
+  const cases = [
+    // Web
+    ['Hero.tsx', '<h1 className="bg-gradient-to-r from-indigo-500 to-purple-600 bg-clip-text text-transparent">Unlock the power of AI</h1>',
+      ['P1 ai-purple-gradient', 'P2 ai-copy', 'P2 ai-gradient-text']],
+    ['Card.tsx', '<div className="rounded-full blur-3xl bg-violet-500/30 absolute" />\n<button className="bg-blue-500 text-white">🚀 开始</button>\n<button className="p-2"><SettingsIcon /></button>',
+      ['P0 contrast', 'P0 missing-label', 'P1 ai-emoji-icon', 'P2 ai-blob-background', 'P2 ai-purple-usage']],
+    ['index.html', '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">\n<p class="text-gray-400 text-[10px]">说明</p>',
+      ['P0 zoom-disabled', 'P1 hardcoded-font-size', 'P1 low-contrast-text']],
+    ['theme.css', ':root { --color-primary: #7C3AED; }\n.btn:focus { outline: none; }\n.tag { color: #ffffff; background: #faa2c1; }\n.glow { box-shadow: 0 0 40px #8b5cf6; }\n@keyframes float { to { transform: translateY(4px) } }\n.blob { animation: float 3s infinite; }',
+      ['P0 contrast', 'P1 focus-removed', 'P2 ai-blob-background', 'P2 ai-glow-shadow', 'P2 ai-purple-primary', 'P2 reduced-motion']],
+    ['ok.css', '.btn { color: #ffffff; background: #1d4ed8; }\n.btn:focus { outline: none; }\n.btn:focus-visible { outline: 2px solid #1d4ed8; }\n.spin { animation: spin 1s linear infinite; }', []],
+    ['util.ts', 'export const label = "✅ done";', []],
+    // Compose
+    ['ui/theme/Color.kt', 'val Purple40 = Color(0xFF6650a4)\nval PurpleGrey80 = Color(0xFFCCC2DC)', ['P1 ai-template-palette']],
+    ['ui/Screen.kt', '@Composable\nfun S() {\n  IconButton(onClick = {}, modifier = Modifier.size(32.dp)) {\n    Icon(Icons.Default.Delete, contentDescription = null)\n  }\n  Text("⚡ 快速", fontSize = 10.sp, color = Color(0xFF333333))\n  Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFF3B82F6)))))\n}',
+      ['P0 missing-label', 'P1 ai-emoji-icon', 'P1 ai-purple-gradient', 'P1 hardcoded-font-size', 'P1 touch-target', 'P2 hardcoded-color']],
+    ['ui/Good.kt', '@Composable\nfun G() {\n  IconButton(onClick = {}) { Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete)) }\n  Text("删除", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)\n}', []],
+    // Android XML
+    ['res/layout/item.xml', '<LinearLayout>\n  <ImageButton\n    android:layout_width="32dp"\n    android:layout_height="32dp"\n    android:src="@drawable/ic_close" />\n  <TextView android:textSize="10dp" android:textColor="#888888" />\n</LinearLayout>',
+      ['P0 missing-label', 'P1 hardcoded-font-size', 'P1 touch-target', 'P2 hardcoded-color']],
+    ['res/values/colors.xml', '<color name="purple_500">#FF6200EE</color>\n<color name="colorPrimary">#FF7C3AED</color>', ['P1 ai-template-palette', 'P2 ai-purple-primary']],
+    // SwiftUI
+    ['Views/Home.swift', 'struct Home: View {\n  var body: some View {\n    Button {\n      Image(systemName: "sparkles")\n    }\n    .frame(width: 28, height: 28)\n    Text("Hi").font(.system(size: 9))\n    Rectangle().fill(LinearGradient(colors: [.purple, .blue], startPoint: .top, endPoint: .bottom))\n  }\n}',
+      ['P1 ai-purple-gradient', 'P1 hardcoded-font-size', 'P1 missing-label', 'P1 touch-target', 'P3 ai-sparkles']],
+    ['Views/Fine.swift', 'struct Fine: View {\n  var body: some View {\n    Button("删除", systemImage: "trash", action: delete)\n    Text("Hi").font(.body)\n  }\n}', []],
+  ];
+  for (const [file, text, want] of cases) assert.deepEqual(ids(file, text), want, file);
+  // ksui-ignore 压掉一行
+  assert.deepEqual(ids('a.tsx', '{/* ksui-ignore */}\n<p className="bg-purple-600">x</p>'), []);
+});
+
+test('ksui 命令行：扫目录时跳过测试目录，--fail-on 决定退出码', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksui-'));
+  const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s); };
+  write('src/App.tsx', '<button className="bg-gradient-to-r from-violet-500 to-blue-500">Go</button>');
+  write('src/__tests__/App.test.tsx', '<p>🚀</p>');
+  const run = (...a) => { try { return [0, execFileSync(process.execPath, [ksuiPath, ...a], { cwd: dir, encoding: 'utf8' })]; } catch (e) { return [e.status, e.stdout]; } };
+  const [code, out] = run('scan', '.');
+  assert.equal(code, 0);
+  assert.match(out, /ksui 扫描：1 个文件，1 条（P0 严重 0 · P1 高 1/);
+  assert.match(out, /src\/App\.tsx\n +1 {2}P1 ai-purple-gradient/);
+  assert.equal(run('scan', '.', '--fail-on', 'P1')[0], 1);
+  assert.equal(run('scan', '.', '--fail-on', 'P0')[0], 0);
+  assert.match(run('contrast', 'gray-400', 'white')[1], /2\.54:1：正文不达标/);
+});

@@ -37,8 +37,30 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `ks-frontend` | React/Next.js 性能（`ks-frontend-react-perf`）、界面质量审查（`ks-frontend-ui-review`）、组件组合模式（`ks-frontend-components`） | Vercel 的 [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
 | `ks-backend` | PostgreSQL 最佳实践（`ks-backend-postgres`）、接口/错误/鉴权/零停机迁移（`ks-backend-api`） | [supabase/agent-skills](https://github.com/supabase/agent-skills)、[wshobson/agents](https://github.com/wshobson/agents) |
 | `ks-ios` | SwiftUI（`ks-ios-swiftui`）、可访问性与窗口适配（`ks-ios-design`）、Swift 并发（`ks-ios-concurrency`） | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill)、[AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill)、[AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) |
+| `ks-ui` | 界面审核与去 AI 味（`ks-ui-review`，带扫描器 ksui）、风格配色字体选择（`ks-ui-style`），Web、Android、iOS 通用 | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) |
 
 扩展包是同一个市场里的独立插件，先装 `knifelfskill`，再装你需要的扩展包，安装命令见下面各宿主。原仓库里更专门的领域（比如 Wear OS、车载、端侧 AI、Supabase 平台功能）没有提炼，入口技能会在遇到时建议安装官方技能。
+
+### 界面扩展包（`ks-ui`）
+
+专治界面的"AI 味"，Web、Android（Compose/XML）、iOS（SwiftUI）通用，提炼自 [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)（MIT）。原作只管生成界面、没有审核，本包补上了：
+
+- `ks-ui-review`：先跑扫描器，再按十类规则（可访问性、触控、性能观感、风格一致、布局、字体颜色、动效、表单、导航、图表）和 AI 痕迹清单人工审查，按 P0～P3 分级，每条给"文件:行"、原因和改法。
+- `ks-ui-style`：新界面先沿用项目的设计系统；没有时按产品品类选风格方向，从品牌色推导色板，定字号阶梯、间距、圆角，遵守各平台惯例。
+- `ksui.js`：零依赖扫描器，只要 `node`，只读文件、不联网。能静态判定的 21 条规则，包括紫蓝渐变、Android Studio 模板配色、默认靛紫主色、emoji 当图标、渐变文字、毛玻璃滥用、发光阴影、套话文案，以及对比度（CSS 规则块和同一行的 Tailwind 类名都算）、无标签图标按钮、触控区域、写死的字号颜色、禁止缩放、去掉焦点框、没处理减弱动效。`--fail-on P1` 可以放进 CI。
+
+原作的配色表没有照搬：194 套配色里 179 套主色直接是 Tailwind 默认色，给 AI 产品推荐的就是 `#6366F1` 紫色，而默认色板正是 AI 味的来源，所以只保留"按品类定色彩方向"，色值改成从品牌推导。原作的 Python 检索脚本、1.3 MB CSV 库、`cli/` 安装器和 `stack/` 里的 MCP 配置、放宽权限的设置都没带过来；原仓库没有遥测。
+
+扫描器在真实项目上的结果（本机，node 22）：
+
+| 项目 | 文件 | 结果 | 用时 |
+|------|------|------|------|
+| ui-ux-pro-max-skill 自带的示例页和图库 | 39 | 40 条：紫蓝渐变、渐变文字、模糊光斑、毛玻璃、白字在 blue-500 上 3.68:1、10px 字号 | 0.06 秒 |
+| excalidraw/excalidraw | 728 | 25 条：`maximum-scale=1, user-scalable=no`、白字在粉底上 1.91:1、emoji 当图标、:focus 去掉 outline、10px 字号；品牌紫标 P2 提醒确认 | 0.5 秒 |
+| android/nowinandroid | 254 | 2 条：字符串里的 ⚠️、品牌紫主色（P2 提醒确认） | 0.15 秒 |
+| Dimillian/IceCubesApp（SwiftUI） | 409 | 4 条：9pt 固定字号等 | 0.1 秒 |
+
+扫描器只看字面量，看不出卡片套卡片、模板式布局、假数据这类问题，这些在 `ks-ui-review` 的人工清单里。它也不做类型推断：颜色、字号定义在变量里时追不到。
 
 ### 代码图谱（`ks-locate`）
 
@@ -179,9 +201,9 @@ omp plugin install ks-android@knifelfskill   # 按需装扩展包
 
 | 宿主 | 版本 | 测过的 | 没测的 |
 |------|------|-------|-------|
-| Claude Code | 2.1.355 | `claude plugin validate` 五个插件都过；本机安装、扩展包自动带上核心插件 | 没有登录，没跑真实会话 |
-| Codex | 0.179.0 | 从市场装上核心和 ks-android；`codex debug prompt-input` 里 13 个核心技能和 7 个 Android 技能都在、AGENTS.md 里的项目命令也在；用 Codex 的环境变量和输入格式（`apply_patch`）跑装好的 hook，注入、拦截、放行都对 | 没有 OpenAI 账号，没跑真实会话，所以没看到 Codex 本身调用 hook |
-| omp | 19.8.9 | 从市场装上核心和 ks-android；`omp render-system` 里核心规范只出现一次、技能都在、AGENTS.md 里的项目命令也在 | 没有模型账号，没跑真实会话；omp 不跑插件 hook，没有完成拦截 |
+| Claude Code | 2.1.355 | `claude plugin validate` 六个插件都过；本机安装、扩展包（含 ks-ui）自动带上核心插件 | 没有登录，没跑真实会话 |
+| Codex | 0.179.0 | 从市场装上核心和 ks-android（0.7.0）、核心和 ks-ui（0.8.0）；`codex debug prompt-input` 里 13 个核心技能、7 个 Android 技能、3 个界面技能都在、AGENTS.md 里的项目命令也在；用 Codex 的环境变量和输入格式（`apply_patch`）跑装好的 hook，注入、拦截、放行都对 | 没有 OpenAI 账号，没跑真实会话，所以没看到 Codex 本身调用 hook |
+| omp | 19.8.9 | 从市场装上核心和 ks-android（ks-ui 是 0.8.0 加的，没在 omp 上重装验证，结构和其他扩展包相同）；`omp render-system` 里核心规范只出现一次、技能都在、AGENTS.md 里的项目命令也在 | 没有模型账号，没跑真实会话；omp 不跑插件 hook，没有完成拦截 |
 
 ## 自动生效的原理
 
@@ -202,7 +224,7 @@ hooks/                注入规范、ultracode 让路、完成拦截
 rules/knifelfskill.md      核心规范（唯一来源）
 skills/               13 个通用技能（ks-locate 带 ksgraph.js，ks-init 带 ksinit.js）
 eval/                 效果评测：任务、脚本和结果
-plugins/ks-*/         4 个平台扩展包，每个都是独立插件，共 18 个技能
+plugins/ks-*/         4 个平台扩展包和界面扩展包 ks-ui，每个都是独立插件，共 21 个技能（ks-ui-review 带 ksui.js）
 licenses/             第三方许可全文
 tests/                自检测试
 ```
@@ -215,7 +237,7 @@ claude plugin validate .
 node eval/run.js claude --runs 2   # 可选：效果评测，需要已登录的 Claude Code
 ```
 
-测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，一张表覆盖完成拦截的各种动作顺序，一张表覆盖 ksinit 对各类项目的识别，一张表覆盖 ksgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 ksgraph 的查询和增量更新，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范。
+测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，一张表覆盖完成拦截的各种动作顺序，一张表覆盖 ksinit 对各类项目的识别，一张表覆盖 ksgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 ksgraph 的查询和增量更新，一张表覆盖 ksui 在 Web、Compose、XML、SwiftUI 上该报和不该报的写法，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范。
 
 发版时同时改所有插件清单和市场里的版本号，测试会检查它们一致。
 

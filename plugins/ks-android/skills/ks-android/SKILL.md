@@ -33,7 +33,7 @@ description: KnifelfSkill Android 扩展包的入口。在 Android 项目（有 
   ./gradlew connectedDebugAndroidTest   # 有设备且改动涉及仪器测试时
   ```
 
-- **审查时额外看**：生命周期泄漏（长生命周期对象持有 Activity/View、`onDestroyView` 后用 binding）、主线程 I/O、`GlobalScope` 和不绑定生命周期的协程、UI 收集 Flow 没用 `repeatOnLifecycle`、进程被杀后状态丢失、调用高于 minSdk 的 API 没判断版本、targetSdk 升级的行为变化（通知权限、前台服务类型、精确闹钟、分区存储）。安全相关一律走 `ks-android-security`。
+- **审查时额外看**：生命周期泄漏（长生命周期对象持有 Activity/View、`onDestroyView` 后用 binding）、主线程 I/O、`GlobalScope` 和不绑定生命周期的协程、UI 收集 Flow 没用 `repeatOnLifecycle`、进程被杀后状态丢失、调用高于 minSdk 的 API 没判断版本、targetSdk 升级的行为变化（通知权限、前台服务类型、精确闹钟、分区存储）。安全相关一律走 `ks-android-security`。装了界面扩展包时，视觉风格和"AI 味"问题（模板配色、渐变、emoji 图标、写死的颜色字号）交给 `ks-ui-review`。
 
 ## 定位代码
 
