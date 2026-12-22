@@ -67,4 +67,4 @@ description: 后端接口与服务的设计规则：REST/GraphQL 接口设计与
 
 ## 来源
 
-提炼自 [wshobson/agents](https://github.com/wshobson/agents) 的 `backend-development/skills/api-design-principles`、`developer-essentials/skills/error-handling-patterns`、`developer-essentials/skills/auth-implementation-patterns`、`framework-migration/skills/database-migration`（Seth Hobson，MIT），用中文重写并补充了扩展-收缩迁移的完整步骤。
+提炼自 [wshobson/agents](https://github.com/wshobson/agents) 的 `plugins/backend-development/skills/api-design-principles`、`plugins/developer-essentials/skills/error-handling-patterns`、`plugins/developer-essentials/skills/auth-implementation-patterns`、`plugins/framework-migration/skills/database-migration`（Seth Hobson，MIT），用中文重写并补充了扩展-收缩迁移的完整步骤。

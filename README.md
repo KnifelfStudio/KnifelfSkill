@@ -64,19 +64,19 @@ ultracode 开着时，Claude Code 会自己规划工作流、派 agent、交叉�
 
 | 关掉 | 保留 |
 |------|------|
-| 技能强制路由、`ks-clarify` 和 `ks-plan` 的前置关卡、`ks-subagent`、`ultra` 档的完整流程链 | 七步阶梯、测试求精、安全底线、"没跑命令不说完成"，工作流里的每个 agent 也照此执行 |
+| 流程技能的强制路由、`ks-clarify` 和 `ks-plan` 的前置关卡、`ks-subagent`、`ultra` 档的完整流程链 | 七步阶梯、测试求精、安全底线、"没跑命令不说完成"，工作流里的每个 agent 也照此执行；平台扩展包照常加载 |
 
 怎么知道 ultracode 开着：Claude Code 没有把 ultracode 的开关传给插件 hook（hook 输入里没有这个字段，也没有对应的环境变量），所以分三层：
 
 1. 会话开始时，hook 读用户设置 `~/.claude/settings.json`、项目设置 `.claude/settings.json` 和 `.claude/settings.local.json` 里的 `"ultracode"`，开着就在注入的规范后面附一句提示。
 2. 每条消息提交时，hook 检查用户有没有用 `ultracode` 关键词（反引号里的不算，和 Claude Code 自己的规则一致），用了就附一句本轮让路的提示。
-3. 会话中途用 `/effort ultracode` 打开、托管设置或 `--settings` 打开的情况 hook 看不到，由核心规范第 7 节让模型根据 Claude Code 自己给出的提示来判断。
+3. 会话中途用 `/effort ultracode` 打开、启动时用 `claude --effort ultracode`、托管设置或 `--settings` 打开的情况 hook 看不到，由核心规范第 7 节让模型根据 Claude Code 自己给出的提示来判断。用户直接说"用工作流做"也按关键词处理，只对那一个任务让路。
+
+动态工作流被关掉时（`"disableWorkflows": true` 或环境变量 `CLAUDE_CODE_DISABLE_WORKFLOWS=1`），ultracode 不起作用，hook 不让路；`"workflowKeywordTriggerEnabled": false` 时关键词不算数。hook 在 Codex 里不做这些检测，免得读到同机 Claude Code 的设置。
 
 怎么改回：会话里说 `/ks full` 恢复全部规则；设置环境变量 `KNIFELFSKILL_ULTRACODE=full` 则始终不让路；关掉 ultracode 后自动恢复原来的强度。Codex 和 omp 没有 ultracode，这一节不起作用。
 
 ## 安装
-
-本仓库是私有仓库时，安装前要先确保本机的 git 能访问它（比如已运行 `gh auth login`，或配好了 SSH key）。
 
 ### Claude Code
 
@@ -90,7 +90,7 @@ ultracode 开着时，Claude Code 会自己规划工作流、派 agent、交叉�
 /plugin install knifelfskill@knifelfskill
 ```
 
-需要哪个扩展包就再装哪个，比如：
+需要哪个扩展包就再装哪个（扩展包声明了依赖，单独装扩展包时 Claude Code 会把 knifelfskill 一起装上），比如：
 
 ```
 /plugin install ks-android@knifelfskill
@@ -124,10 +124,10 @@ omp plugin install ks-android@knifelfskill   # 按需装扩展包
 
 核心规范只有一份：`rules/knifelfskill.md`。
 
-- Claude Code 和 Codex：`hooks/hooks.json` 在会话开始、清空和压缩上下文时运行 `hooks/hook.js`，它读取这份规范、去掉文件头、加上当前强度，作为会话上下文注入；每条消息提交时它只检查 ultracode 关键词。
+- Claude Code 和 Codex：`hooks/hooks.json` 在会话开始、恢复、分叉、清空和压缩上下文时运行 `hooks/hook.js`，它读取这份规范、去掉文件头、加上当前强度，作为会话上下文注入；每条消息提交时它只检查 ultracode 关键词。
 - omp：直接把这份规范当成始终生效的规则。
 
-规范控制在约 1500 字以内，因为 Codex 会把超过约 2500 token 的 hook 输出转存到文件里。
+注入内容控制在约 2000 token 以内，因为 Codex 会把超过约 2500 token 的 hook 输出转存到文件里。
 
 ## 目录
 

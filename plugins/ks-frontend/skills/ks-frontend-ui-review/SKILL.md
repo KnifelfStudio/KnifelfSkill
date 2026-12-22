@@ -47,4 +47,4 @@ description: 界面质量审查清单：可访问性、焦点、表单、动画�
 
 ## 来源
 
-提炼自 Vercel 的 Web Interface Guidelines，取自 [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) 的 `skills/web-design-guidelines`（MIT），用中文重写，中文文案规则按中文习惯调整。
+提炼自 Vercel 的 Web Interface Guidelines，取自 [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) 的 `skills/web-design-guidelines`（MIT，规范原文在 [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines)），用中文重写，中文文案规则按中文习惯调整。

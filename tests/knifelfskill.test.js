@@ -72,6 +72,13 @@ test('hook 在 ultracode 设置开启或用了关键词时提示让路，可用�
     [prompt('找出提到 `ultracode` 的文件'), false],
     [prompt('看看 ultracodes 目录'), false],
     [{ ...prompt('ultracode 重构'), env: { KNIFELFSKILL_ULTRACODE: 'full' } }, false],
+    // 动态工作流关掉时 ultracode 和关键词都不生效。
+    [{ user: { ultracode: true, disableWorkflows: true } }, false],
+    [{ user: { ultracode: true }, env: { CLAUDE_CODE_DISABLE_WORKFLOWS: '1' } }, false],
+    [{ ...prompt('ultracode 重构'), user: { workflowKeywordTriggerEnabled: false } }, false],
+    // Codex 设了 PLUGIN_ROOT，它没有 ultracode，不该读同机 Claude Code 的设置。
+    [{ user: { ultracode: true }, env: { PLUGIN_ROOT: root } }, false],
+    [{ ...prompt('ultracode 重构'), env: { PLUGIN_ROOT: root } }, false],
   ];
   for (const [input, yields] of cases) {
     const ctx = runHook(input);
@@ -82,7 +89,11 @@ test('hook 在 ultracode 设置开启或用了关键词时提示让路，可用�
 });
 
 test('核心规范足够短（Codex 超过约 2500 token 会把上下文落盘）', () => {
-  assert.ok(runHook().length < 2200, `当前 ${runHook().length} 字符`);
+  // 保守估算：中文按每字 1.5 token，其余按每 3 个字符 1 token。
+  const ctx = runHook();
+  const cjk = (ctx.match(/[\u3000-\u9fff\uff00-\uffef]/g) || []).length;
+  const tokens = Math.ceil(cjk * 1.5 + (ctx.length - cjk) / 3);
+  assert.ok(tokens < 2500, `估算 ${tokens} token`);
 });
 
 test('omp 规则文件带 alwaysApply', () => {
@@ -120,6 +131,8 @@ test('每个插件都有两份清单，且在两个市场里登记、名字和�
     for (const v of [claude.version, codex.version, m.version]) assert.equal(v, version, claude.name);
     assert.equal(codex.name, claude.name);
     assert.ok(fs.existsSync(path.join(root, r, codex.skills)));
+    // 扩展包离开核心规范没法用，要让 Claude Code 一起装上 knifelfskill。
+    if (r !== '.') assert.deepEqual(claude.dependencies, ['knifelfskill'], `${claude.name} 没声明依赖`);
   }
   assert.equal(market.length, pluginRoots.length, '市场里有多余的条目');
   assert.equal(agents.length, pluginRoots.length, 'Codex 市场里有多余的条目');

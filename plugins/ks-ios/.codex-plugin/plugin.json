@@ -1,6 +1,6 @@
 {
   "name": "ks-ios",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "KnifelfSkill iOS 扩展包：提炼自 twostraws 和 AvdLee 的 SwiftUI 与 Swift 并发技能，含 SwiftUI、可访问性与适配、Swift 并发。需要先装 knifelfskill。",
   "author": {
     "name": "KnifelfStudio",

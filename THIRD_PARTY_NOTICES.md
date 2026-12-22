@@ -7,7 +7,8 @@ KnifelfSkill 的文字是重新编写的中文内容。核心技能借鉴了 Sup
 | [obra/superpowers](https://github.com/obra/superpowers) | Copyright (c) 2025 Jesse Vincent | MIT | 核心流程技能的思路 |
 | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | Copyright (c) 2026 DietrichGebert | MIT | 七步阶梯、强度档位、审查和审计、技术债约定的思路 |
 | [android/skills](https://github.com/android/skills) | Copyright Google LLC | Apache-2.0（全文见 `licenses/Apache-2.0.txt`） | `ks-android-*` |
-| [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | Vercel | MIT | `ks-frontend-*` |
+| [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | Vercel（仓库没有 LICENSE 文件，README 和各技能的 frontmatter 声明 MIT） | MIT | `ks-frontend-*` |
+| [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) | Vercel | MIT | `ks-frontend-ui-review`（agent-skills 里的 web-design-guidelines 打包的就是这份规范） |
 | [supabase/agent-skills](https://github.com/supabase/agent-skills) | Copyright (c) 2026 Supabase | MIT | `ks-backend-postgres` |
 | [wshobson/agents](https://github.com/wshobson/agents) | Copyright (c) 2024 Seth Hobson | MIT | `ks-backend-api` |
 | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill) | Copyright (c) 2026 Paul Hudson | MIT | `ks-ios-swiftui`、`ks-ios-design` |
