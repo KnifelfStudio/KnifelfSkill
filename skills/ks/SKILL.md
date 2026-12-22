@@ -26,7 +26,7 @@ argument-hint: "[lite|full|ultra|off|help]"
 - 设置环境变量 `KNIFELFSKILL_LEVEL=lite`（对所有项目生效）。
 - 在项目根目录放一个 `.knifelfskill` 文件，内容只写一个词，比如 `ultra`（只对这个项目生效）。
 
-环境变量优先于文件。omp 不读这两个设置，在 omp 里请在会话中用 `/ks <强度>` 切换。
+环境变量优先于文件。Claude Code、Codex 和 omp 都认这两个设置。
 
 ## 帮助
 

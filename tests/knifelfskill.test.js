@@ -348,3 +348,57 @@ test('ksui 命令行：扫目录时跳过测试目录，--fail-on 决定退出�
   assert.equal(run('scan', '.', '--fail-on', 'P0')[0], 0);
   assert.match(run('contrast', 'gray-400', 'white')[1], /2\.54:1：正文不达标/);
 });
+
+// ---------- omp 的 hook 模块（omp 把 hooks/post 下的模块当 omp 原生 hook 加载） ----------
+test('omp hook：改了代码没验证时发消息让助手接着干，每条用户消息只拦一次', async () => {
+  const { default: register, toolEvent } = await import(path.join(root, 'hooks', 'post', 'knifelfskill.js'));
+  assert.deepEqual(toolEvent('bash', { command: 'npm test' }), { tool_name: 'Bash', tool_input: { command: 'npm test' } });
+  assert.deepEqual(toolEvent('edit', { path: '[src/a.ts#1A2B]', old_string: 'a', new_string: 'b' }), { tool_name: 'Edit', tool_input: { file_path: 'src/a.ts' } });
+  assert.equal(toolEvent('edit', { input: '*** Begin Patch\n*** Update File: a.py\n' }).tool_name, 'apply_patch');
+  assert.equal(toolEvent('read', { path: 'a' }), null);
+
+  const session = (env = {}) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksomp-'));
+    const handlers = {}; const sent = [];
+    register({ on: (e, h) => { handlers[e] = h; }, sendMessage: (m, o) => sent.push([m, o]) },
+      { PATH: process.env.PATH, KNIFELFSKILL_DATA: path.join(dir, 'data'), ...env });
+    const ctx = { cwd: dir };
+    const fire = (e, body = {}) => handlers[e]({ type: e, ...body }, ctx);
+    return { fire, sent, dir };
+  };
+  const gates = (sent) => sent.filter(([m]) => m.customType === 'knifelfskill-gate');
+
+  const a = session();
+  a.fire('session_start');
+  assert.equal(a.sent.length, 0, '默认 full 强度不发提示，规范已在系统提示里');
+  a.fire('before_agent_start', { prompt: '修 bug' });
+  a.fire('tool_result', { toolName: 'write', input: { path: 'src/a.js', content: 'x' } });
+  a.fire('agent_end');
+  assert.equal(gates(a.sent).length, 1);
+  assert.deepEqual(gates(a.sent)[0][1], { triggerTurn: true });
+  a.fire('before_agent_start', { prompt: gates(a.sent)[0][0].content }); // 拦截消息触发的那一轮
+  a.fire('tool_result', { toolName: 'edit', input: { path: 'src/a.js' } }); // 又改了代码，还是没测
+  a.fire('agent_end');
+  assert.equal(gates(a.sent).length, 1, '被拦过一次后不再拦，不会死循环');
+  a.fire('before_agent_start', { prompt: '下一个问题' });
+  a.fire('tool_result', { toolName: 'edit', input: { path: 'src/b.js' } });
+  a.fire('tool_result', { toolName: 'bash', input: { command: 'npm test' } });
+  a.fire('agent_end');
+  assert.equal(gates(a.sent).length, 1, '跑了测试就不拦');
+
+  const lite = session({ KNIFELFSKILL_LEVEL: 'lite' });
+  lite.fire('session_start');
+  assert.match(lite.sent[0][0].content, /当前强度：lite/);
+  const off = session({ KNIFELFSKILL_LEVEL: 'off' });
+  off.fire('session_start');
+  off.fire('before_agent_start', { prompt: 'x' });
+  off.fire('tool_result', { toolName: 'write', input: { path: 'a.js' } });
+  off.fire('agent_end');
+  assert.deepEqual(off.sent.map(([m]) => m.customType), ['knifelfskill'], 'off 时只提示停用，不拦');
+  // omp 没有 ultracode：同机 Claude Code 的设置和关键词都不该让它让路。
+  const u = session({ CLAUDE_CONFIG_DIR: (() => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ksh-')); fs.writeFileSync(path.join(d, 'settings.json'), '{"ultracode":true}'); return d; })() });
+  u.fire('before_agent_start', { prompt: 'ultracode 重构' });
+  u.fire('tool_result', { toolName: 'write', input: { path: 'a.js' } });
+  u.fire('agent_end');
+  assert.equal(gates(u.sent).length, 1);
+});

@@ -20,7 +20,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `ks-subagent` | 子 agent 实现加独立审查：每个任务一个实现者、一个审查者 |
 | `ks-init` | 项目初始化：扫一遍仓库，把构建、测试、lint、运行命令和模块结构写进 CLAUDE.md / AGENTS.md |
 | `ks-verify` | 完成前验证：没跑命令、没看到输出，不说完成 |
-| 完成拦截（hook） | 一轮里改了代码、之后没跑测试或构建就想结束时拦一次（Claude Code、Codex） |
+| 完成拦截（hook） | 一轮里改了代码、之后没跑测试或构建就想结束时拦一次（Claude Code、Codex、omp） |
 | `ks-review` | 只读审查一次改动，重点挑出多余代码 |
 | `ks-audit` | 只读审计整个仓库，找 bug、风险和过度设计 |
 | `ks-debt` | 汇总代码里的 `shortcut:` 注释，生成技术债清单 |
@@ -101,14 +101,15 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 
 ### 完成拦截
 
-铁律 3"没跑命令不说完成"原来只是文字，现在 Claude Code 和 Codex 里有 hook 兜底：
+铁律 3"没跑命令不说完成"原来只是文字，现在三个宿主里都有 hook 兜底：
 
 - 每次改文件和跑命令后记一笔（PostToolUse），每条新消息开始时清空（UserPromptSubmit）。
 - 助手要结束这一轮时（Stop），如果改过代码文件、之后没跑过测试、构建或 lint，就拦一次，告诉它该跑哪条命令（优先用 `ks-init` 记录的命令）。被拦后再结束就放行，不会死循环；确实跑不了时，它要在回复里写明没验证和原因。
 - 只改文档和图片不拦；什么都没改不出声。认得的命令包括 npm / pnpm / yarn / bun、`node --test`、Gradle、Maven、Go、Cargo、pytest、ruff、mypy、Swift、xcodebuild、Flutter、dotnet、make，以及项目里记录的命令。
 - ultracode 开着（设置或本条消息的关键词）时不拦，工作流自己交叉验证；强度 `off` 时不拦；设置环境变量 `KNIFELFSKILL_GATE=off` 可以单独关掉。
 - 开销：每次改文件或跑命令多启动一次 node，本机约 40 毫秒。
-- 局限：用 shell 命令（`sed -i`、`cat >`）改的文件看不到；子 agent 跑的测试在 Claude Code 里算进来，在 Codex 里不一定。omp 不跑插件 hook，没有完成拦截，只有规范里的文字。
+- omp 里是同一套判断，走 omp 自己的 hook 机制：结束时发一条拦截消息并让助手接着干（每条用户消息最多一次），见下面 omp 的安装说明。
+- 局限：用 shell 命令（`sed -i`、`cat >`）改的文件看不到；子 agent 跑的测试在 Claude Code 里算进来，在 Codex 和 omp 里不一定。
 
 ### 效果评测
 
@@ -133,7 +134,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `ultra` | 先质疑需求，任何改动都走澄清 → 计划 → TDD → 验证 |
 | `off` | 停用 |
 
-会话内用 `/ks ultra` 这样切换。想一直用某个强度：设置环境变量 `KNIFELFSKILL_LEVEL=lite`，或在项目根目录放一个只写一个词的 `.knifelfskill` 文件。环境变量优先。这两个设置只对 Claude Code 和 Codex 有效，omp 里请在会话中切换。
+会话内用 `/ks ultra` 这样切换。想一直用某个强度：设置环境变量 `KNIFELFSKILL_LEVEL=lite`，或在项目根目录放一个只写一个词的 `.knifelfskill` 文件。环境变量优先。三个宿主都认这两个设置（omp 从 0.9.0 起）。
 
 ### 和 Claude Code 的 ultracode 一起用
 
@@ -195,7 +196,18 @@ omp plugin install knifelfskill@knifelfskill
 omp plugin install ks-android@knifelfskill   # 按需装扩展包
 ```
 
-然后开一个新会话。omp 读取 Claude 格式的插件市场，加载 `skills/`，并把带 `alwaysApply: true` 的 `rules/knifelfskill.md` 直接放进系统提示，所以 omp 不需要 hook，也不需要 `node`。
+然后开一个新会话，不用额外设置。已经装过旧版的，用 `omp plugin upgrade` 更新后开新会话。
+
+omp 不读 Claude Code 的 `hooks/hooks.json`，它有自己的 hook 机制：插件里 `hooks/pre/`、`hooks/post/` 下的 JS/TS 模块会被当成 omp 原生 hook 加载，用 `pi.on(事件, 处理函数)` 订阅事件。KnifelfSkill 在 `hooks/post/knifelfskill.js` 里接上这些事件，判断逻辑和另外两个宿主共用 `hooks/core.js`：
+
+| omp 事件 | 对应 | 做什么 |
+|---------|------|-------|
+| `session_start` | SessionStart | 规范已经由 `rules/knifelfskill.md`（`alwaysApply: true`）放进系统提示，这里只在强度不是 `full` 时补一句当前强度；`off` 时告诉模型本会话停用 |
+| `before_agent_start` | UserPromptSubmit | 开始新一轮记录 |
+| `tool_result` | PostToolUse | 记下 `edit`、`write`、`ast_edit` 改的文件和 `bash` 跑的命令 |
+| `agent_end` | Stop | 改了代码没跑验证，就用 `pi.sendMessage(..., { triggerTurn: true })` 发一条拦截消息让助手接着干；每条用户消息最多拦一次，被拦后的那一轮不再拦 |
+
+omp 没有 ultracode，不做让路检测，也不读同机 Claude Code 的设置。hook 由 omp 自己的运行时（bun）执行，不需要另装 `node`；会话记录在 `~/.omp/knifelfskill/`（可用环境变量 `KNIFELFSKILL_DATA` 改）。`KNIFELFSKILL_LEVEL`、`.knifelfskill` 和 `KNIFELFSKILL_GATE=off` 在 omp 里同样有效。
 
 ### 各宿主实测情况（2026-12-22）
 
@@ -203,14 +215,14 @@ omp plugin install ks-android@knifelfskill   # 按需装扩展包
 |------|------|-------|-------|
 | Claude Code | 2.1.355 | `claude plugin validate` 六个插件都过；本机安装、扩展包（含 ks-ui）自动带上核心插件 | 没有登录，没跑真实会话 |
 | Codex | 0.179.0 | 从市场装上核心和 ks-android（0.7.0）、核心和 ks-ui（0.8.0）；`codex debug prompt-input` 里 13 个核心技能、7 个 Android 技能、3 个界面技能都在、AGENTS.md 里的项目命令也在；用 Codex 的环境变量和输入格式（`apply_patch`）跑装好的 hook，注入、拦截、放行都对 | 没有 OpenAI 账号，没跑真实会话，所以没看到 Codex 本身调用 hook |
-| omp | 19.8.9 | 从市场装上核心和 ks-android（ks-ui 是 0.8.0 加的，没在 omp 上重装验证，结构和其他扩展包相同）；`omp render-system` 里核心规范只出现一次、技能都在、AGENTS.md 里的项目命令也在 | 没有模型账号，没跑真实会话；omp 不跑插件 hook，没有完成拦截 |
+| omp | 19.8.9 | 从市场装上核心和 ks-android；`omp render-system` 里核心规范只出现一次、技能都在、AGENTS.md 里的项目命令也在。0.9.0 起用假的模型接口跑了真实会话循环（`eval/omp/run.sh`）：改完不测会被拦一次、助手接着跑了测试；改完就测不拦；被拦后仍不测只拦一次就放行；lite 和 off 的提示都送到了模型 | 没有真实模型账号，模型是脚本化的假接口，没测真模型被拦后的反应 |
 
 ## 自动生效的原理
 
 核心规范只有一份：`rules/knifelfskill.md`。
 
 - Claude Code 和 Codex：`hooks/hooks.json` 在会话开始、恢复、分叉、清空和压缩上下文时运行 `hooks/hook.js`，它读取这份规范、去掉文件头、加上当前强度，作为会话上下文注入；每条消息提交时检查 ultracode 关键词并开始新一轮记录；改文件、跑命令和结束时用于完成拦截。
-- omp：直接把这份规范当成始终生效的规则。
+- omp：直接把这份规范当成始终生效的规则；`hooks/post/knifelfskill.js` 作为 omp 原生 hook 补强度提示和完成拦截。
 
 注入内容控制在约 2000 token 以内，因为 Codex 会把超过约 2500 token 的 hook 输出转存到文件里。
 
@@ -220,7 +232,7 @@ omp plugin install ks-android@knifelfskill   # 按需装扩展包
 .claude-plugin/       Claude Code 插件清单和市场（omp 也读这里的市场）
 .codex-plugin/        Codex 插件清单
 .agents/plugins/      Codex 市场
-hooks/                注入规范、ultracode 让路、完成拦截
+hooks/                注入规范、ultracode 让路、完成拦截（core.js 共用逻辑；hook.js 给 Claude Code 和 Codex，post/ 给 omp）
 rules/knifelfskill.md      核心规范（唯一来源）
 skills/               13 个通用技能（ks-locate 带 ksgraph.js，ks-init 带 ksinit.js）
 eval/                 效果评测：任务、脚本和结果
@@ -235,6 +247,7 @@ tests/                自检测试
 node --test tests/*.test.js
 claude plugin validate .
 node eval/run.js claude --runs 2   # 可选：效果评测，需要已登录的 Claude Code
+bash eval/omp/run.sh               # 可选：在 omp 里用假模型检查 hook，需要 omp 和 bun
 ```
 
 测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，一张表覆盖完成拦截的各种动作顺序，一张表覆盖 ksinit 对各类项目的识别，一张表覆盖 ksgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 ksgraph 的查询和增量更新，一张表覆盖 ksui 在 Web、Compose、XML、SwiftUI 上该报和不该报的写法，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范。

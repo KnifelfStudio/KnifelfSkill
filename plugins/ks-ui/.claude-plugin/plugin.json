@@ -1,6 +1,6 @@
 {
   "name": "ks-ui",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "KnifelfSkill 界面扩展包：提炼自 nextlevelbuilder/ui-ux-pro-max-skill，含界面审核（去 AI 味、P0～P3 分级、零依赖扫描器 ksui）和风格选择，覆盖 Web、Android、iOS。需要先装 knifelfskill。",
   "author": {
     "name": "KnifelfStudio",
