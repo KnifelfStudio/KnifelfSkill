@@ -1,6 +1,6 @@
 ---
 name: ks-frontend-components
-description: React 组件设计的组合模式：用组合代替布尔属性、复合组件、Provider 封装状态、显式变体组件、children 优先于 render props，以及 React 19 的 API 变化。重构属性越来越多的组件、设计可复用组件库或组件 API 时使用。提炼自 Vercel 的 vercel-labs/agent-skills 中 composition-patterns。Use for React component API design.
+description: React component composition patterns instead of boolean-prop sprawl. Use when designing component APIs or refactoring components with too many props.
 ---
 
 # React 组件组合模式

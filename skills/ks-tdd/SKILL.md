@@ -1,6 +1,6 @@
 ---
 name: ks-tdd
-description: 测试驱动开发，测试求精不求多。写任何新逻辑、加功能、修 bug、重构行为之前使用：先写一个失败的测试，看它因为对的原因失败，再写最少的代码让它通过。Use when implementing any feature or bugfix, before writing implementation code ("实现", "修复", "add", "fix", "implement").
+description: "Test-driven development with few, sharp tests: red, green, refactor. Use before writing code for any feature, bug fix or behavior change."
 ---
 
 # 测试驱动开发

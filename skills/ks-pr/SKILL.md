@@ -1,8 +1,8 @@
 ---
 name: ks-pr
-description: 从任务一路做到 PR。接受 issue 链接或编号、一段任务描述、对话里讨论过的任务，或一个已开的 PR 链接（继续它）：建分支、按 TDD 实现、验证、推送、开 PR，再用全新的审查 agent 审查并修复，直到没有问题。会推送代码并在 GitHub 上发评论，所以只在用户点名 /ks-pr 时运行。Use only when the user invokes /ks-pr by name.
+description: "Take a task or issue all the way to a reviewed PR: branch, TDD, verify, push, open PR, review-and-fix loop. Use only when the user invokes /ks-pr by name."
 disable-model-invocation: true
-argument-hint: "[issue 链接或编号 | 任务描述 | PR 链接]"
+argument-hint: "[issue URL or number | task description | PR URL]"
 ---
 
 # 任务到 PR

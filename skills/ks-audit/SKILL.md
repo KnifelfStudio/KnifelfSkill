@@ -1,6 +1,6 @@
 ---
 name: ks-audit
-description: 只读审计整个仓库。用户要审查整个代码库、找过度设计、问"哪些可以删"时使用：找出 bug、安全漏洞、负载下会坏的地方、缺测试的风险代码、慢路径和多余代码，排好优先级。只出报告，不改代码。Use for "audit this repo", "审计整个仓库", "找过度设计", "哪些代码可以删".
+description: Read-only audit of a whole repo for bugs, security risks, fragile code and over-engineering. Use for "audit this repo" or "what can be deleted".
 ---
 
 # 仓库审计（只读）

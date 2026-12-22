@@ -1,6 +1,6 @@
 ---
 name: ks-init
-description: 项目初始化。用户说 /ks-init、"初始化项目""记一下这个项目怎么构建和测试"，或者刚接手一个仓库、CLAUDE.md 和 AGENTS.md 里还没有"项目命令（KnifelfSkill）"一节、要验证却不知道该跑哪条命令时使用：扫一遍仓库，找出构建、测试、lint、运行命令和模块结构，核对后写进 CLAUDE.md 或 AGENTS.md。Use to record a project's build, test, lint and run commands and module layout ("init", "初始化", "怎么跑测试").
+description: Record the project's build, test, lint and run commands and module layout in CLAUDE.md / AGENTS.md. Use for /ks-init, a new repo, or when you don't know which command verifies a change.
 ---
 
 # 项目初始化

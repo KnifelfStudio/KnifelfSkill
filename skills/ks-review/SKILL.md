@@ -1,6 +1,6 @@
 ---
 name: ks-review
-description: 只读审查一次改动。用户要审查未提交的改动、最近一次提交、某个分支或 PR，或问"是不是过度设计了"时使用：按正确、安全、负载、测试、速度、精简的顺序找问题，重点挑出多余的代码。只出报告，不改代码。Use for "review this", "code review", "审查一下", "看看这次改动", "有没有多余代码".
+description: Read-only review of a change, focused on correctness, security and unnecessary code. Use for "review this", uncommitted changes, a commit, a branch or a PR.
 ---
 
 # 改动审查（只读）

@@ -1,7 +1,7 @@
 {
   "name": "ks-backend",
-  "version": "0.9.0",
-  "description": "KnifelfSkill 后端扩展包：提炼自 supabase/agent-skills 和 wshobson/agents，含 PostgreSQL 最佳实践、接口错误鉴权与零停机迁移。需要先装 knifelfskill。",
+  "version": "0.9.1",
+  "description": "Backend pack: PostgreSQL, API design, errors, auth and zero-downtime migrations, distilled from supabase/agent-skills and wshobson/agents. Requires knifelfskill.",
   "author": {
     "name": "KnifelfStudio",
     "url": "https://github.com/KnifelfStudio"
@@ -11,8 +11,8 @@
   "license": "MIT",
   "skills": "./skills/",
   "interface": {
-    "displayName": "KnifelfSkill 后端",
-    "shortDescription": "后端扩展包",
+    "displayName": "KnifelfSkill Backend",
+    "shortDescription": "Backend pack",
     "developerName": "KnifelfStudio",
     "category": "Developer Tools",
     "capabilities": [

@@ -1,5 +1,5 @@
 ---
-description: KnifelfSkill 核心开发规范：先找技能、七步阶梯、铁律、测试求精、安全底线、强度档位
+description: KnifelfSkill core rules - skill routing, minimal-code ladder, iron laws, lean tests, security floor, levels
 alwaysApply: true
 ---
 

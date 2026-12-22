@@ -1,6 +1,6 @@
 ---
 name: ks-locate
-description: 快速定位代码。要找某个功能、报错、接口、文案或资源在哪个文件，某个函数被谁调用、用到了什么，改它会波及哪里，或者刚接手一个陌生仓库不知从哪看起时使用：先用本地代码图谱 ksgraph 一次查出定义、源码、引用和影响面，再按定位阶梯补搜，结果给到"文件:行"。完全本地，不用账号。Use for "where is", "find the code", "who calls", "what breaks if I change", "定位", "在哪", "谁调用", "影响范围".
+description: "Find code fast with a local code graph: definition, references, callers and impact in one query. Use for \"where is\", \"who calls\", \"what breaks if I change\" or a new codebase."
 ---
 
 # 快速定位代码

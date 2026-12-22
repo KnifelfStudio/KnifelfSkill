@@ -1,6 +1,6 @@
 ---
 name: ks-ios-swiftui
-description: SwiftUI 代码的正确性、现代 API、视图结构、数据流、导航和性能规则。写、审查或重构 SwiftUI 代码，处理 @State/@Observable/@Binding、ForEach 标识、导航、动画、列表性能、替换已废弃 API 时使用。提炼自 twostraws/SwiftUI-Agent-Skill（SwiftUI Pro）和 AvdLee/SwiftUI-Agent-Skill（SwiftUI Expert）。Use for SwiftUI code writing and review.
+description: SwiftUI correctness, modern APIs, data flow, navigation and performance. Use when writing, reviewing or refactoring SwiftUI code.
 ---
 
 # SwiftUI

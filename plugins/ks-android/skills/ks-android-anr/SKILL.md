@@ -1,6 +1,6 @@
 ---
 name: ks-android-anr
-description: Android ANR 风险审计和 ANR 堆栈诊断。扫描代码里阻塞主线程的风险，或分析 ANR traces、堆栈转储、Play 控制台 ANR 报告时使用。不用于普通崩溃、掉帧或一般 CPU 性能分析。提炼自 Google 官方 android/skills 的 anr-audit-and-fix。Use for ANR audits and ANR trace triage.
+description: Audit main-thread blocking and triage ANR traces. Use for ANR risk reviews or ANR reports; not for ordinary crashes or jank.
 ---
 
 # ANR 审计与诊断

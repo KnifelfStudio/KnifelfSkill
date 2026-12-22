@@ -1,6 +1,6 @@
 ---
 name: ks-clarify
-description: 需求澄清。新功能、新项目、要改行为、或需求模糊时，在写任何代码之前使用：一次问一个问题，给出 2 到 3 个方案和推荐，分段确认设计。Use before building a feature or changing behavior, or when a request is vague ("build", "add", "做一个", "加个功能", "帮我实现").
+description: "Clarify requirements before coding: one question at a time, 2-3 options with a recommendation. Use before building a feature or changing behavior, or when a request is vague."
 ---
 
 # 需求澄清

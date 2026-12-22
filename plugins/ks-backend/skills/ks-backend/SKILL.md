@@ -1,6 +1,6 @@
 ---
 name: ks-backend
-description: KnifelfSkill 后端扩展包的入口。在服务端项目（API、Web 服务、后台任务、数据库、消息队列，语言不限）里写接口、数据模型、迁移、测试、调试、验证或审查时先加载它：它告诉你通用流程在后端怎么落地，以及该接着加载哪个后端专项技能（PostgreSQL、接口与迁移）。Use for any backend, API, database or server work.
+description: "Entry point for backend: how the KnifelfSkill workflow applies and which backend skill to load next. Use for any API, server, database or background-job work."
 ---
 
 # 后端扩展入口

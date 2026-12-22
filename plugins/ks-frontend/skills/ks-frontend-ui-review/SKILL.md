@@ -1,6 +1,6 @@
 ---
 name: ks-frontend-ui-review
-description: 界面质量审查清单：可访问性、焦点、表单、动画、排版、内容溢出、图片、性能、URL 状态、触摸、安全区、深色模式、国际化、水合安全、文案。写或审查页面和组件、用户说"看看我的 UI""检查可访问性""审查交互体验"时使用。提炼自 Vercel 的 Web Interface Guidelines（vercel-labs/agent-skills 的 web-design-guidelines）。Use for UI, UX and accessibility review.
+description: "Web UI quality checklist: accessibility, focus, forms, motion, layout, dark mode, i18n, hydration. Use to review pages and components."
 ---
 
 # 界面质量审查

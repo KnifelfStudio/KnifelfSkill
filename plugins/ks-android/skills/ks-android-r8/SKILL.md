@@ -1,6 +1,6 @@
 ---
 name: ks-android-r8
-description: R8 与 ProGuard 配置审查。要缩小 Android 包体积、清理多余或过宽的 keep 规则、排查混淆配置，或检查 release 构建有没有开全优化时使用。不用于一般 Gradle 构建错误、Compose 性能或 CPU 分析。提炼自 Google 官方 android/skills 的 r8-analyzer。Use for R8 keep rules and app size work.
+description: Review R8 / ProGuard keep rules and release optimization. Use to shrink app size or clean up overly broad keep rules.
 ---
 
 # R8 配置审查

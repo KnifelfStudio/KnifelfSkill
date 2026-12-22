@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "knifelfskill",
-  "description": "KnifelfStudio 的 KnifelfSkill 插件市场",
+  "description": "KnifelfSkill plugin marketplace by KnifelfStudio",
   "owner": {
     "name": "KnifelfStudio",
     "url": "https://github.com/KnifelfStudio"
@@ -9,43 +9,43 @@
   "plugins": [
     {
       "name": "knifelfskill",
-      "description": "通用开发规范：流程纪律加精简原则，会话开始自动生效。",
-      "version": "0.9.0",
+      "description": "Development standards for AI coding agents: clarify, plan, TDD, root-cause debugging, code graph, verify before done, minimal code. On by default every session.",
+      "version": "0.9.1",
       "source": "./",
       "category": "development"
     },
     {
       "name": "ks-frontend",
-      "description": "KnifelfSkill 前端扩展包：提炼自 vercel-labs/agent-skills，含 React/Next.js 性能、界面质量审查、组件组合模式。需要先装 knifelfskill。",
-      "version": "0.9.0",
+      "description": "Frontend pack: React/Next.js performance, UI review and component patterns, distilled from vercel-labs/agent-skills. Requires knifelfskill.",
+      "version": "0.9.1",
       "source": "./plugins/ks-frontend",
       "category": "development"
     },
     {
       "name": "ks-backend",
-      "description": "KnifelfSkill 后端扩展包：提炼自 supabase/agent-skills 和 wshobson/agents，含 PostgreSQL 最佳实践、接口错误鉴权与零停机迁移。需要先装 knifelfskill。",
-      "version": "0.9.0",
+      "description": "Backend pack: PostgreSQL, API design, errors, auth and zero-downtime migrations, distilled from supabase/agent-skills and wshobson/agents. Requires knifelfskill.",
+      "version": "0.9.1",
       "source": "./plugins/ks-backend",
       "category": "development"
     },
     {
       "name": "ks-android",
-      "description": "KnifelfSkill Android 扩展包：提炼自 Google 官方 android/skills，含测试体系、Compose 性能、ANR、R8、安全、迁移。需要先装 knifelfskill。",
-      "version": "0.9.0",
+      "description": "Android pack: testing, Compose performance, ANR, R8, security and migrations, distilled from android/skills. Requires knifelfskill.",
+      "version": "0.9.1",
       "source": "./plugins/ks-android",
       "category": "development"
     },
     {
       "name": "ks-ios",
-      "description": "KnifelfSkill iOS 扩展包：提炼自 twostraws 和 AvdLee 的 SwiftUI 与 Swift 并发技能，含 SwiftUI、可访问性与适配、Swift 并发。需要先装 knifelfskill。",
-      "version": "0.9.0",
+      "description": "iOS pack: SwiftUI, accessibility and adaptive layout, Swift concurrency, distilled from twostraws and AvdLee skills. Requires knifelfskill.",
+      "version": "0.9.1",
       "source": "./plugins/ks-ios",
       "category": "development"
     },
     {
       "name": "ks-ui",
-      "description": "KnifelfSkill 界面扩展包：提炼自 nextlevelbuilder/ui-ux-pro-max-skill，含界面审核（去 AI 味、P0～P3 分级、零依赖扫描器 ksui）和风格选择，覆盖 Web、Android、iOS。需要先装 knifelfskill。",
-      "version": "0.9.0",
+      "description": "UI pack: review that removes the AI look (ksui scanner, P0-P3) and style choices for web, Android and iOS, distilled from ui-ux-pro-max-skill. Requires knifelfskill.",
+      "version": "0.9.1",
       "source": "./plugins/ks-ui",
       "category": "development"
     }

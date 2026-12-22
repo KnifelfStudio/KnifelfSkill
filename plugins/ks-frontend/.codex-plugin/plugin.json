@@ -1,7 +1,7 @@
 {
   "name": "ks-frontend",
-  "version": "0.9.0",
-  "description": "KnifelfSkill 前端扩展包：提炼自 vercel-labs/agent-skills，含 React/Next.js 性能、界面质量审查、组件组合模式。需要先装 knifelfskill。",
+  "version": "0.9.1",
+  "description": "Frontend pack: React/Next.js performance, UI review and component patterns, distilled from vercel-labs/agent-skills. Requires knifelfskill.",
   "author": {
     "name": "KnifelfStudio",
     "url": "https://github.com/KnifelfStudio"
@@ -11,8 +11,8 @@
   "license": "MIT",
   "skills": "./skills/",
   "interface": {
-    "displayName": "KnifelfSkill 前端",
-    "shortDescription": "Web 前端扩展包",
+    "displayName": "KnifelfSkill Frontend",
+    "shortDescription": "Web frontend pack",
     "developerName": "KnifelfStudio",
     "category": "Developer Tools",
     "capabilities": [

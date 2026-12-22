@@ -1,6 +1,6 @@
 ---
 name: ks-android-security
-description: Android 安全审计和加固：Intent 与组件导出、PendingIntent、ContentProvider、跨进程调用方身份校验、自定义权限、运行时权限流程、JNI 与原生代码边界。写或审查涉及 exported 组件、深链接、广播、Service、权限、JNI 的代码时使用。提炼自 Google 官方 android/skills 的 android-intent-security、android-permissions-security、android-jni-security。Use for Android security review and hardening.
+description: "Harden Android components: exported components, intents, PendingIntent, ContentProvider, permissions, JNI. Use when writing or reviewing such code."
 ---
 
 # Android 安全

@@ -1,6 +1,6 @@
 ---
 name: ks-ios
-description: KnifelfSkill iOS 扩展包的入口。在 iOS 或 Apple 平台项目（有 .xcodeproj、.xcworkspace 或 Package.swift）里写代码、测试、调试、验证或审查时先加载它：它告诉你通用流程在 iOS 上怎么落地，以及该接着加载哪个 iOS 专项技能（SwiftUI、界面适配与可访问性、Swift 并发）。Use for any iOS, Swift, SwiftUI or Xcode work.
+description: "Entry point for iOS: how the KnifelfSkill workflow applies and which iOS skill to load next. Use for any iOS, Swift, SwiftUI or Xcode work."
 ---
 
 # iOS 扩展入口

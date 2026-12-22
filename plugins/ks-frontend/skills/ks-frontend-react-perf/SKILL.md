@@ -1,6 +1,6 @@
 ---
 name: ks-frontend-react-perf
-description: React 与 Next.js 性能规则，按影响从大到小排：消除请求瀑布、包体积、服务端性能、客户端数据获取、重渲染、渲染、JS 性能、进阶模式。写、审查或重构 React/Next.js 代码，做数据获取、优化首屏或包体积时使用。提炼自 Vercel 的 vercel-labs/agent-skills 中 react-best-practices。Use for React/Next.js performance work.
+description: React and Next.js performance rules, from request waterfalls and bundle size to re-renders. Use when writing, reviewing or optimizing React/Next.js code.
 ---
 
 # React / Next.js 性能

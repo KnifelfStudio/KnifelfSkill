@@ -1,6 +1,6 @@
 ---
 name: ks-verify
-description: 完成前验证。准备说"完成了""修好了""测试通过"、准备提交或开 PR、或接收子 agent 的结果之前使用：先跑能证明这句话的命令，读完输出，再下结论。Use before claiming work is done, fixed or passing, and before committing or opening a PR.
+description: Run the command that proves a claim and read its output before saying done. Use before claiming work is done, fixed or passing, and before committing or opening a PR.
 ---
 
 # 完成前验证

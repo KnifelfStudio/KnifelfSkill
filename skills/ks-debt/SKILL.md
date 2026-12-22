@@ -1,6 +1,6 @@
 ---
 name: ks-debt
-description: 收集技术债。列出代码里所有 `shortcut:` 注释，汇总成一份债务清单，标出没写升级条件的。只出报告，不改代码。Use for "列出技术债", "有哪些偷懒的地方", "list the shortcuts", "tech debt".
+description: "List every `shortcut:` comment as a tech-debt report. Use for \"list tech debt\" or \"what shortcuts did we take\"."
 ---
 
 # 技术债清单（只读）

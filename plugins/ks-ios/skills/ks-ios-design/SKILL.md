@@ -1,6 +1,6 @@
 ---
 name: ks-ios-design
-description: iOS 界面的可访问性、Apple 人机界面规范、可变窗口与折叠屏（iPad 多任务、iPhone Duo）适配、安全区、工具栏和本地化。写或审查 SwiftUI 界面、处理动态字体、VoiceOver、减弱动态效果、窗口尺寸变化、多语言文案时使用。提炼自 twostraws/SwiftUI-Agent-Skill（SwiftUI Pro）。Use for iOS accessibility, adaptive layout and localization.
+description: iOS accessibility, Human Interface Guidelines, adaptive windows, safe areas and localization. Use for Dynamic Type, VoiceOver or resizable layouts.
 ---
 
 # iOS 界面：可访问性、适配和本地化

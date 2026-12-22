@@ -1,6 +1,6 @@
 ---
 name: ks-subagent
-description: 子 agent 实现加独立审查。手上有一份多任务计划时使用：每个任务派一个全新的子 agent 按 TDD 实现，再派另一个子 agent 独立审查，问题修完才进下一个任务。Use when executing an implementation plan with several tasks ("按计划执行", "开始实现", "execute the plan").
+description: "Run a plan task by task: a fresh subagent implements each with TDD, another reviews it. Use when executing a multi-task plan."
 ---
 
 # 子 agent 实现加审查

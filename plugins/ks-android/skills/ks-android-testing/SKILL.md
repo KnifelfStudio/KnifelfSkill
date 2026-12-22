@@ -1,6 +1,6 @@
 ---
 name: ks-android-testing
-description: Android 测试体系的搭建与补齐。要给 Android 项目建立或审查测试策略、加单元测试、UI 行为测试、截图测试、数据库测试、导航测试或端到端测试，或不知道该用 Robolectric、Espresso、Compose 测试、Roborazzi、Paparazzi、Dropshots 中哪个时使用。提炼自 Google 官方 android/skills 的 testing-setup。Use for Android test setup and strategy.
+description: "Set up or review Android testing: unit, Compose UI, screenshot, database, navigation and end-to-end tests. Use when choosing between Robolectric, Espresso, Roborazzi, Paparazzi and the like."
 ---
 
 # Android 测试体系

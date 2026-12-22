@@ -1,6 +1,6 @@
 ---
 name: ks-debug
-description: 系统化调试，先找根因再修。遇到报错、测试失败、行为不符合预期、性能问题、构建失败时，在提出任何修复之前使用。Use for any bug, test failure, crash or unexpected behavior, before proposing a fix ("报错", "不工作", "挂了", "bug", "error", "failing").
+description: "Systematic debugging: find the root cause before fixing. Use for any error, failing test, crash, build failure or unexpected behavior."
 ---
 
 # 系统化调试

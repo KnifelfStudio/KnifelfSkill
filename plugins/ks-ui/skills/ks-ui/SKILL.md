@@ -1,6 +1,6 @@
 ---
 name: ks-ui
-description: KnifelfSkill 界面扩展包的入口。在 Web、Android（Compose/XML）、iOS（SwiftUI）项目里写新页面、改界面、审查界面，或用户说"界面有 AI 味""看起来像模板""不够专业""帮我审一下 UI""定个风格/配色/字体"时先加载它：它告诉你转到审核技能还是风格技能，以及和各平台扩展包怎么分工。Use for UI design review, de-AI-ifying interfaces, style, color and typography decisions on web, Android and iOS.
+description: "Entry point for UI work on web, Android and iOS: routes to review or style. Use for new screens, UI reviews, or when a UI looks AI-generated or templated."
 ---
 
 # 界面扩展入口

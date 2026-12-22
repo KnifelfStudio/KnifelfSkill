@@ -106,7 +106,9 @@ test('核心和扩展包的每个技能 name 与目录一致、有 description�
   for (const [r, dir] of skillDirs) {
     const fm = frontmatter(read(`${r}/skills/${dir}/SKILL.md`));
     assert.equal(fm.name, dir);
-    assert.ok(fm.description && fm.description.length <= 1024, `${dir} description`);
+    // 技能列表里显示的介绍：简短英文，不要大段中文。
+    assert.ok(fm.description && fm.description.length <= 200, `${dir} description 太长`);
+    assert.doesNotMatch(fm.description, /[\u3000-\u9fff]/, `${dir} description 要用英文`);
     // 核心技能和扩展包入口由核心规范路由；扩展包里的专项技能由该包的入口技能路由。
     const entry = r === '.' || dir === path.basename(r) ? rules : read(`${r}/skills/${path.basename(r)}/SKILL.md`);
     assert.ok(entry.includes(`\`${dir}\``), `${dir} 没有被路由到`);

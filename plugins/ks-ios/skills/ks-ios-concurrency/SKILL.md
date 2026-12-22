@@ -1,6 +1,6 @@
 ---
 name: ks-ios-concurrency
-description: Swift 并发：诊断数据竞争和隔离相关的编译错误，把回调代码改成 async/await，迁移到 Swift 6 严格并发，正确使用 Task、actor、@MainActor、Sendable、任务组和续体。遇到并发相关的编译错误、警告或线程安全问题时使用。提炼自 AvdLee/Swift-Concurrency-Agent-Skill。Use for Swift concurrency diagnostics and Swift 6 migration.
+description: "Swift concurrency: data races, isolation errors, async/await, actors, Sendable, Swift 6 migration. Use for concurrency compiler errors or thread-safety issues."
 ---
 
 # Swift 并发

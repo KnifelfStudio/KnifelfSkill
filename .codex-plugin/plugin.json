@@ -1,7 +1,7 @@
 {
   "name": "knifelfskill",
-  "version": "0.9.0",
-  "description": "KnifelfSkill 通用开发规范：需求澄清、计划、TDD、根因调试、本地代码图谱定位、子 agent 实现加审查、完成前验证，配合七步阶梯精简代码和安全底线。",
+  "version": "0.9.1",
+  "description": "Development standards for AI coding agents: clarify, plan, TDD, root-cause debugging, code graph, verify before done, minimal code. On by default every session.",
   "author": {
     "name": "KnifelfStudio",
     "url": "https://github.com/KnifelfStudio"
@@ -20,7 +20,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "KnifelfSkill",
-    "shortDescription": "流程纪律加精简原则的通用开发规范",
+    "shortDescription": "Process discipline plus minimal code",
     "developerName": "KnifelfStudio",
     "category": "Developer Tools",
     "capabilities": [
@@ -28,8 +28,8 @@
       "Lifecycle hooks"
     ],
     "defaultPrompt": [
-      "我想做一个新功能，先帮我把需求理清楚。",
-      "审查一下这次改动有没有多余的代码。"
+      "Help me pin down the requirements for a new feature before we build it.",
+      "Review this change for unnecessary code."
     ]
   }
 }

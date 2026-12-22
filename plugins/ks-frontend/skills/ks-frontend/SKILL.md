@@ -1,6 +1,6 @@
 ---
 name: ks-frontend
-description: KnifelfSkill 前端扩展包的入口。在 Web 前端项目（有 package.json 且用 React、Next.js、Vue、Svelte、Angular 或原生 HTML/CSS/JS）里写页面、组件、样式、测试、调试、验证或审查时先加载它：它告诉你通用流程在前端怎么落地，以及该接着加载哪个前端专项技能（React 性能、界面质量审查、组件设计）。Use for any frontend, React, Next.js, Vue or CSS work.
+description: "Entry point for web frontend: how the KnifelfSkill workflow applies and which frontend skill to load next. Use for any React, Next.js, Vue, Svelte, Angular or CSS work."
 ---
 
 # 前端扩展入口

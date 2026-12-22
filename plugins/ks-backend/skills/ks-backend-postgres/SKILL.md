@@ -1,6 +1,6 @@
 ---
 name: ks-backend-postgres
-description: PostgreSQL 最佳实践，按影响排序：查询与索引、连接管理、安全与行级安全（RLS）、表结构设计、并发与锁、数据访问模式、监控诊断、进阶特性。在建表改表、选列类型、写迁移、写或优化 SQL、加索引、配置连接池、设计 RLS 策略、排查慢查询时使用（不限 Supabase，任何 Postgres 都适用）。提炼自 supabase/agent-skills 的 supabase-postgres-best-practices。Use for any Postgres schema, query or migration work.
+description: "PostgreSQL best practices: indexes, queries, connections, RLS, schema, locking. Use for any Postgres schema, migration or query work."
 ---
 
 # PostgreSQL 最佳实践

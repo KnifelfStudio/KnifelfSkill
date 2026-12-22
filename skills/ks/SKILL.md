@@ -1,6 +1,6 @@
 ---
 name: ks
-description: KnifelfSkill 的强度切换和帮助。用户说 /ks lite、full、ultra、off 或 help，或问"KnifelfSkill 有哪些能力""怎么切换强度""关掉 KnifelfSkill"时使用。Use for switching KnifelfSkill level (lite, full, ultra, off) or showing help.
+description: Switch KnifelfSkill level (lite, full, ultra, off) or show help. Use for /ks or questions about what KnifelfSkill does.
 argument-hint: "[lite|full|ultra|off|help]"
 ---
 

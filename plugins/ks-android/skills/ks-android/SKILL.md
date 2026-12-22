@@ -1,6 +1,6 @@
 ---
 name: ks-android
-description: KnifelfSkill Android 扩展包的入口。在 Android 项目（有 build.gradle、build.gradle.kts 或 AndroidManifest.xml）里写代码、测试、调试、验证或审查时先加载它：它告诉你通用流程在 Android 上怎么落地，以及该接着加载哪个 Android 专项技能（测试体系、Compose 性能、ANR、R8、安全、迁移）。Use for any Android, Kotlin, Jetpack Compose or Gradle work.
+description: "Entry point for Android: how the KnifelfSkill workflow applies and which Android skill to load next. Use for any Android, Kotlin, Jetpack Compose or Gradle work."
 ---
 
 # Android 扩展入口

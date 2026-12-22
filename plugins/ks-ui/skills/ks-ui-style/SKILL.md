@@ -1,6 +1,6 @@
 ---
 name: ks-ui-style
-description: 新界面定风格，避开 AI 默认值。新做页面或应用、改版、用户说"帮我定个风格/配色/字体""别做成 AI 那种紫色渐变"时使用：先沿用项目已有的设计系统，没有时按产品类型选一种风格方向，从品牌色推导色板（不直接用 Tailwind 默认色和靛紫），定字号阶梯、间距和圆角，遵守 Web、Android、iOS 的平台惯例，交付前用 ksui 扫描。提炼自 ui-ux-pro-max-skill 的风格库和品类推理表。Use for choosing UI style, palette, typography and spacing.
+description: Pick a style, palette, type scale and spacing that avoid AI defaults. Use when starting a new screen or app, or redoing its look.
 ---
 
 # 定界面风格

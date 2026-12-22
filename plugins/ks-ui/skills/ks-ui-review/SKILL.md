@@ -1,6 +1,6 @@
 ---
 name: ks-ui-review
-description: 界面审核，专治"AI 味"。审查 Web、Android（Compose/XML）、iOS（SwiftUI）的现有界面、一次界面改动或截图时使用：先用零依赖扫描器 ksui 找出能静态判定的 AI 痕迹和硬伤，再按十类规则和 AI 痕迹清单人工审查，结果按 P0～P3 分级、给出"文件:行"和改法。只读，用户同意后再改。提炼自 ui-ux-pro-max-skill。Use for "review my UI", "界面有 AI 味", "像模板", "不够专业", "审一下界面", design audit.
+description: Review a UI for AI-look and real defects with the ksui scanner plus a manual checklist, graded P0-P3. Use for "review my UI", design audits or screenshots.
 ---
 
 # 界面审核

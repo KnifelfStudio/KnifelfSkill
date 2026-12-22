@@ -1,6 +1,6 @@
 ---
 name: ks-plan
-description: 写实现计划。需求或设计已确认、任务需要多步时，在动代码前使用：拆成几分钟就能做完的小任务，写清改哪些文件、先写哪个失败测试、跑什么命令验证。Use when you have requirements or a spec for a multi-step task, before touching code ("写计划", "plan", "怎么拆").
+description: Write an implementation plan of small tasks with files, a failing test and a verify command each. Use when a multi-step task is clear, before touching code.
 ---
 
 # 写计划

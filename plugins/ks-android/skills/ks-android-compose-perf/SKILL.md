@@ -1,6 +1,6 @@
 ---
 name: ks-android-compose-perf
-description: Jetpack Compose 性能诊断与优化。界面卡顿、掉帧、滚动不流畅、重组太多、要审查或优化 Compose 代码的性能时使用：按状态与稳定性、布局测量、懒加载列表、动画、副作用与线程、绘制、自定义 Modifier 七类逐项检查。包含很多和直觉相反的规则（比如不要给集合模型加 @Stable）。提炼自 Google 官方 android/skills 的 jetpack-compose-performance。Use for Compose jank, recomposition and performance work.
+description: "Diagnose and fix Jetpack Compose performance: stability, recomposition, lazy lists, layout, animation. Use for jank, dropped frames or too many recompositions."
 ---
 
 # Compose 性能

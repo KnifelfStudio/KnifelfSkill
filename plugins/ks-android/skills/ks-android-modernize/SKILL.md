@@ -1,6 +1,6 @@
 ---
 name: ks-android-modernize
-description: Android 工程现代化与迁移：全面屏（edge-to-edge）和输入法避让、大屏与折叠屏自适应、升级到 AGP 9、XML 布局迁移到 Jetpack Compose、Navigation 2 迁移到 Navigation 3。做这些升级或迁移时使用。提炼自 Google 官方 android/skills 的 edge-to-edge、adaptive、agp-9-upgrade、migrate-xml-views-to-jetpack-compose、navigation-3。Use for Android migrations and modernization.
+description: "Android migrations: edge-to-edge, adaptive large screens, AGP 9, XML to Compose, Navigation 3. Use when doing any of these upgrades."
 ---
 
 # Android 现代化与迁移

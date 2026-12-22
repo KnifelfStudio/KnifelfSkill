@@ -1,6 +1,6 @@
 ---
 name: ks-backend-api
-description: 后端接口与服务的设计规则：REST/GraphQL 接口设计与版本演进、错误处理分层与重试、认证授权、零停机数据库迁移（扩展-收缩）。设计新接口、审查 API 规范、改接口字段、处理错误和重试、实现登录鉴权、给线上表做结构变更时使用。提炼自 wshobson/agents 的 api-design-principles、error-handling-patterns、auth-implementation-patterns、database-migration。Use for API design, error handling, auth and zero-downtime migrations.
+description: API design, error handling, auth and zero-downtime migrations (expand-contract). Use when designing or changing APIs, errors, auth or live table schemas.
 ---
 
 # 接口、错误、鉴权与迁移
