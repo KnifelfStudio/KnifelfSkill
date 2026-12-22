@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // KnifelfSkill hook（Claude Code 与 Codex 共用）。
 // SessionStart：把 rules/knifelfskill.md 作为会话上下文注入；Claude Code 的 ultracode 设置开着时附一句让路提示。
-// UserPromptSubmit：用户这条消息用了 ultracode 关键词时，附一句让路提示（只在 Claude Code）。
-// omp 不跑 hook，它直接把 rules/knifelfskill.md 当 alwaysApply 规则读进系统提示。
+// UserPromptSubmit：开始新一轮的记录；用户这条消息用了 ultracode 关键词时，附一句让路提示（只在 Claude Code）。
+// PostToolUse：记下这一轮改了哪些文件、跑了哪些命令。
+// Stop：这一轮改了代码、之后却没跑测试或构建，就拦一次，让助手先验证（完成拦截，铁律 3 的硬约束）。
+// omp 不跑 hook，它直接把 rules/knifelfskill.md 当 alwaysApply 规则读进系统提示，没有完成拦截。
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -33,23 +35,93 @@ function settings() {
     path.join(projectDir, '.claude', 'settings.local.json')].map((f) => json(read(f))));
 }
 // 关掉动态工作流时 ultracode 和关键词都不起作用，插件也就不该让路。
-const s = yieldToUltracode ? settings() : {};
+const s = yieldToUltracode && event !== 'PostToolUse' ? settings() : {};
 const workflowsOn = !/^(1|true)$/i.test(process.env.CLAUDE_CODE_DISABLE_WORKFLOWS || '') && s.disableWorkflows !== true;
+const ultracodeSetting = yieldToUltracode && workflowsOn && s.ultracode === true;
 
 const YIELD = '按 KnifelfSkill 规范第 7 节让路。';
 const out = (context) => context && process.stdout.write(JSON.stringify({
   hookSpecificOutput: { hookEventName: event, additionalContext: context },
 }));
 
+// ---------- 完成拦截：每个会话一个只追加的记录文件，一行一个事件 ----------
+const stateDir = path.join(process.env.PLUGIN_DATA || process.env.CLAUDE_PLUGIN_DATA || path.join(os.tmpdir(), 'knifelfskill'), 'turns');
+const logFile = path.join(stateDir, `${String(input.session_id || 'default').replace(/[^\w-]/g, '_')}.log`);
+const log = (entry, fresh) => {
+  try {
+    fs.mkdirSync(stateDir, { recursive: true });
+    (fresh ? fs.writeFileSync : fs.appendFileSync)(logFile, `${JSON.stringify(entry)}\n`);
+  } catch { /* 记录失败只是少拦一次，不影响会话 */ }
+};
+
+// 文档、图片和工具自己的目录不算"改了代码"。
+const NOT_CODE = /\.(md|mdx|markdown|txt|rst|adoc|png|jpe?g|gif|svg|webp|ico|pdf)$|(^|[\\/])\.(ksgraph|git)[\\/]/i;
+function editedFiles(tool, ti = {}) {
+  if (tool === 'apply_patch') return [...String(ti.command || ti.input || '').matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$/gm)].map((m) => (m[1] || m[2]).trim());
+  return [ti.file_path || ti.notebook_path].filter(Boolean);
+}
+
+// 能证明改动没问题的命令：项目里 /ks-init 记录的命令，或常见的测试、构建、检查命令。
+const RUNNERS = new RegExp(String.raw`^(?:node\s+(?:--test|\S*test)|(?:deno|bun)\s+test|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|build|lint|check|typecheck|type-check|verify|ci)\b|(?:npx|pnpm\s+exec|bunx|yarn)\s+(?:vitest|jest|mocha|tsc|eslint|playwright|ava|biome)|vitest|jest|tsc|eslint`
+  + String.raw`|(?:\S*gradlew(?:\.bat)?|gradle)\s+.*\b(?:test|build|assemble|check|lint|compile|detekt|ktlint|spotless|connected)\w*|(?:\S*mvnw|mvn)\s+.*\b(?:test|verify|package|compile|install)\b`
+  + String.raw`|go\s+(?:test|build|vet)|cargo\s+(?:test|build|check|clippy|nextest)|(?:python3?\s+-m\s+)?(?:pytest|tox|nox|unittest)\b|python3?\s+manage\.py\s+test|(?:uv|poetry|pdm)\s+run\s+(?:pytest|tox|ruff|mypy)|ruff\s+check|mypy|pyright`
+  + String.raw`|swift\s+(?:build|test)|xcodebuild|(?:flutter|dart)\s+(?:test|analyze)|dotnet\s+(?:build|test)|bazel\s+(?:test|build)|make\b)`);
+function verifies(command, recorded) {
+  const flat = String(command).replace(/\s+/g, ' ');
+  if (recorded.some((r) => flat.includes(r.replace(/^cd \S+ && /, '')))) return true;
+  return flat.split(/&&|\|\||[;|\n]/).some((seg) => RUNNERS.test(seg.trim()
+    .replace(/^(?:\w+=\S*\s+)+/, '').replace(/^(?:sudo|time|timeout\s+\S+|env)\s+/, '')));
+}
+function recordedCommands() {
+  try {
+    return require(path.join(__dirname, '..', 'skills', 'ks-init', 'ksinit.js')).recorded(projectDir)
+      .filter((c) => ['测试', '构建', 'Lint', '类型检查'].includes(c.purpose));
+  } catch { return []; }
+}
+
+function stopGate() {
+  if (input.stop_hook_active || /^off$/i.test(process.env.KNIFELFSKILL_GATE || '')) return;
+  const events = read(logFile).split('\n').filter(Boolean).map(json);
+  if (ultracodeSetting || events.some((e) => e.t === 'turn' && e.ultracode)) return; // 工作流自己交叉验证
+  const recorded = recordedCommands();
+  let pending = new Set();
+  for (const e of events) {
+    if (e.t === 'edit') e.files.filter((f) => !NOT_CODE.test(f)).forEach((f) => pending.add(f));
+    if (e.t === 'run' && verifies(e.cmd, recorded.map((r) => r.cmd))) pending = new Set();
+  }
+  if (!pending.size) return;
+  const names = [...pending].map((f) => path.relative(projectDir, path.resolve(projectDir, f)) || f);
+  const shown = names.slice(0, 3).join('、') + (names.length > 3 ? ` 等 ${names.length} 个文件` : '');
+  const tests = recorded.filter((r) => r.purpose === '测试').map((r) => `\`${r.cmd}\``);
+  const how = tests.length ? tests.join(' 或 ') : '项目的测试或构建命令（项目里还没记录，可以用 /ks-init 记下来）';
+  process.stdout.write(JSON.stringify({
+    decision: 'block',
+    reason: `KnifelfSkill 完成拦截：这一轮改了 ${shown}，之后没有跑测试或构建。按铁律 3，先跑 ${how}，读完输出再收尾。`
+      + '确实跑不了（缺环境、要真机、用户说过不用跑），就在回复里写明没验证和原因，不要说已经完成。',
+  }));
+}
+
 if (level !== 'off') {
   if (event === 'UserPromptSubmit') {
     // 反引号里的 ultracode 不算关键词，和 Claude Code 自己的规则一致。
     const prompt = String(input.prompt || '').replace(/`[^`]*`/g, '');
-    const keyword = workflowsOn && s.workflowKeywordTriggerEnabled !== false && /(^|[^\w-])ultracode([^\w-]|$)/i.test(prompt);
-    out(yieldToUltracode && keyword ? `用户这条消息用了 ultracode 关键词，本轮${YIELD}` : '');
+    const keyword = yieldToUltracode && workflowsOn && s.workflowKeywordTriggerEnabled !== false && /(^|[^\w-])ultracode([^\w-]|$)/i.test(prompt);
+    log({ t: 'turn', ultracode: keyword }, true);
+    out(keyword ? `用户这条消息用了 ultracode 关键词，本轮${YIELD}` : '');
+  } else if (event === 'PostToolUse') {
+    const tool = input.tool_name;
+    if (tool === 'Bash') log({ t: 'run', cmd: String((input.tool_input || {}).command || '') });
+    else {
+      const files = editedFiles(tool, input.tool_input);
+      if (files.length) log({ t: 'edit', files });
+    }
+  } else if (event === 'Stop') {
+    stopGate();
   } else {
+    // 顺手清掉三天前的会话记录。
+    try { for (const f of fs.readdirSync(stateDir)) if (Date.now() - fs.statSync(path.join(stateDir, f)).mtimeMs > 3 * 864e5) fs.rmSync(path.join(stateDir, f)); } catch { /* 没有目录就算了 */ }
     const rules = read(path.join(__dirname, '..', 'rules', 'knifelfskill.md')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim();
-    const note = yieldToUltracode && workflowsOn && s.ultracode === true ? `\n检测到 ultracode 设置已开启，${YIELD}` : '';
+    const note = ultracodeSetting ? `\n检测到 ultracode 设置已开启，${YIELD}` : '';
     out(`<KNIFELFSKILL level="${level}">\n${rules}\n\n当前强度：${level}${note}\n</KNIFELFSKILL>`);
   }
 }

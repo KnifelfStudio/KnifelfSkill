@@ -38,6 +38,8 @@ argument-hint: "[lite|full|ultra|off|help]"
 | `ks-plan` | 需求清楚的多步任务，拆成小任务 |
 | `ks-tdd` | 写任何新逻辑或修 bug |
 | `ks-debug` | 报错、测试失败、行为不对 |
+| `ks-locate` | 找代码在哪、谁调用它、改它影响哪里 |
+| `ks-init` | 记录项目的构建、测试、lint 命令和模块结构 |
 | `ks-subagent` | 按计划用子 agent 实现并独立审查 |
 | `ks-verify` | 说"完成"之前跑命令验证 |
 | `ks-review` | 只读审查一次改动 |

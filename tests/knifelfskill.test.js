@@ -21,8 +21,7 @@ const frontmatter = (text) => Object.fromEntries(
 
 // 按 hooks.json 里的原命令跑 hook，返回注入的上下文（没有输出时为空串）。
 // user/local 是写进用户设置和项目本地设置的 JSON，stdin 是 hook 收到的输入。
-function runHook({ env = {}, file, user, local, stdin = '', event = 'SessionStart' } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'knifelfskill-'));
+function runHook({ env = {}, file, user, local, stdin = '', event = 'SessionStart', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'knifelfskill-')) } = {}) {
   const write = (f, data) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
   if (file !== undefined) write(path.join(dir, '.knifelfskill'), file);
   if (user) write(path.join(dir, 'home', 'settings.json'), JSON.stringify(user));
@@ -32,10 +31,12 @@ function runHook({ env = {}, file, user, local, stdin = '', event = 'SessionStar
   const out = execFileSync(process.execPath, ['-e', script], {
     cwd: dir,
     input: stdin,
-    env: { PATH: process.env.PATH, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: path.join(dir, 'home'), ...env },
+    env: { PATH: process.env.PATH, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: path.join(dir, 'home'), CLAUDE_PLUGIN_DATA: path.join(dir, 'data'), ...env },
     encoding: 'utf8',
   });
-  return out && JSON.parse(out).hookSpecificOutput.additionalContext;
+  if (!out) return '';
+  const o = JSON.parse(out);
+  return o.decision ? o : o.hookSpecificOutput.additionalContext;
 }
 
 test('hook 按环境变量 > .knifelfskill 文件 > 默认 full 选强度', () => {
@@ -186,4 +187,104 @@ test('ksgraph 在 git 仓库里查定义、引用、文字和影响面，增量�
   fs.rmSync(path.join(dir, 'src/vm.kt'));
   assert.match(ks('status'), /2 个文件，4 个符号，本次更新 2 个文件/);
   assert.equal(git('status', '--porcelain', '--untracked-files=all').includes('.ksgraph'), false);
+});
+
+// ---------- 完成拦截 ----------
+test('完成拦截：改了代码之后没跑测试或构建才拦，只拦一次', () => {
+  const B = 'block';
+  const turn = (prompt = '改一下') => ['UserPromptSubmit', { prompt }];
+  const edit = (file_path, tool_name = 'Edit') => ['PostToolUse', { tool_name, tool_input: { file_path } }];
+  const bash = (command) => ['PostToolUse', { tool_name: 'Bash', tool_input: { command } }];
+  const patch = (f) => ['PostToolUse', { tool_name: 'apply_patch', tool_input: { command: `*** Begin Patch\n*** Update File: ${f}\n@@\n-a\n+b\n*** End Patch` } }];
+  const cases = [
+    ['什么都没改', [turn(), bash('ls')], ''],
+    ['改了代码没跑', [turn(), edit('src/a.kt')], B],
+    ['改完跑了测试', [turn(), edit('src/a.kt'), bash('cd app && ./gradlew testDebugUnitTest --offline')], ''],
+    ['先跑测试后又改', [turn(), bash('npm test'), edit('src/a.ts', 'Write')], B],
+    ['只改文档', [turn(), edit('README.md'), edit('docs/x.mdx')], ''],
+    ['cat 构建文件不算验证', [turn(), edit('a.py'), bash('cat build.gradle | head')], B],
+    ['带环境变量和 timeout 的命令', [turn(), edit('a.go'), bash('CI=1 timeout 300 go test ./...')], ''],
+    ['Codex 的 apply_patch', [turn(), patch('lib/x.rs')], B],
+    ['Codex 跑 cargo', [turn(), patch('lib/x.rs'), bash('cargo test -q')], ''],
+    ['已经被拦过一次', [turn(), edit('a.kt'), ['Stop', { stop_hook_active: true }]], ''],
+    ['上一轮的改动不算', [turn(), edit('a.kt'), turn('下一个问题')], ''],
+    ['ultracode 关键词：工作流自己验证', [turn('ultracode 重构登录'), edit('a.kt')], ''],
+    ['/ks-init 记录的自定义命令算验证', [turn(), edit('a.kt'), bash('./tools/check.sh --fast')], '', '| 测试 | `./tools/check.sh` | |'],
+  ];
+  for (const [label, events, want, row, env = {}] of [...cases,
+    ['关掉拦截', [turn(), edit('a.kt')], '', undefined, { KNIFELFSKILL_GATE: 'off' }],
+    ['强度 off', [turn(), edit('a.kt')], '', undefined, { KNIFELFSKILL_LEVEL: 'off' }]]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksgate-'));
+    if (row) fs.writeFileSync(path.join(dir, 'AGENTS.md'), `# 项目\n\n${START}\n| 用途 | 命令 | 说明 |\n|---|---|---|\n${row}\n${END}\n`);
+    let res = '';
+    for (const [event, body] of [...events, ...(events.at(-1)[0] === 'Stop' ? [] : [['Stop', {}]])]) {
+      res = runHook({ dir, env, event, stdin: JSON.stringify({ hook_event_name: event, session_id: 's/1', cwd: dir, ...body }) });
+    }
+    assert.equal(res.decision || '', want, label);
+    if (want) assert.match(res.reason, /完成拦截.*铁律 3/, label);
+  }
+});
+
+test('完成拦截提示里带上 /ks-init 记录的测试命令', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksgate-'));
+  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), `${START}\n| 测试 | \`./gradlew testDebugUnitTest\` | |\n${END}\n`);
+  const run = (event, body = {}) => runHook({ dir, event, stdin: JSON.stringify({ hook_event_name: event, session_id: 'x', cwd: dir, ...body }) });
+  run('UserPromptSubmit', { prompt: 'x' });
+  run('PostToolUse', { tool_name: 'Edit', tool_input: { file_path: path.join(dir, 'app/src/A.kt') } });
+  assert.match(run('Stop').reason, /改了 app\/src\/A\.kt，.*`\.\/gradlew testDebugUnitTest`/);
+});
+
+// ---------- ks-init ----------
+const ksinit = require(path.join(root, 'skills', 'ks-init', 'ksinit.js'));
+const { START, END } = ksinit;
+
+test('ksinit 按项目类型找出构建、测试、Lint 命令和模块', () => {
+  const T = (files) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksinit-'));
+    for (const [f, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), text); }
+    const info = ksinit.detect(dir);
+    return [info.commands.map((c) => `${c.purpose}=${c.cmd}`), info.modules.map(([m, d]) => `${m}:${d}`)];
+  };
+  const app = 'plugins { id("com.android.application") }\nandroid { buildFeatures { compose = true } }';
+  const cases = [
+    ['Android 单变体多模块', {
+      gradlew: '', 'settings.gradle.kts': 'include(":app")\ninclude(":core:data", ":core:model")',
+      'app/build.gradle.kts': app, 'core/data/build.gradle.kts': 'plugins { alias(libs.plugins.android.library) }',
+      'core/model/build.gradle.kts': 'plugins { kotlin("jvm") }', 'gradle/libs.versions.toml': 'detekt = { id = "io.gitlab.arturbosch.detekt" }',
+    }, [['构建=./gradlew :app:assembleDebug', '测试=./gradlew testDebugUnitTest :core:model:test', 'Lint=./gradlew lintDebug detekt', '运行=./gradlew :app:installDebug', '设备测试=./gradlew connectedDebugAndroidTest'],
+      [':app:Android 应用', ':core:data:Android 库', ':core:model:JVM 库']]],
+    ['Android 多 flavor，CI 里有测试命令，build-logic 不当独立项目', {
+      gradlew: '', 'settings.gradle': "pluginManagement { includeBuild('build-logic') }\ninclude ':app'", 'app/build.gradle': app,
+      'build-logic/convention/build.gradle.kts': 'plugins { `kotlin-dsl` }', 'build-logic/convention/src/main/kotlin/a/b/c/d/Flavor.kt': 'productFlavors { }',
+      '.github/workflows/ci.yml': 'steps:\n  - run: |\n      echo hi\n  - run: ./gradlew testDemoDebug\n',
+    }, [['构建=./gradlew :app:assembleDebug', '测试=./gradlew testDemoDebug', 'Lint=./gradlew lint', '运行=./gradlew :app:installDebug', '设备测试=./gradlew connectedCheck'], [':app:Android 应用']]],
+    ['Node：pnpm、没有 test 脚本时按依赖推断、workspaces', {
+      'pnpm-lock.yaml': '', 'tsconfig.json': '{}', 'pnpm-workspace.yaml': 'packages:\n  - "packages/*"\n', 'packages/ui/package.json': '{"name":"@x/ui"}',
+      'package.json': JSON.stringify({ scripts: { build: 'vite build', dev: 'vite', test: 'echo "Error: no test specified" && exit 1' }, devDependencies: { vitest: '1', typescript: '5' } }),
+    }, [['构建=pnpm build', '测试=pnpm exec vitest run', '类型检查=pnpm exec tsc --noEmit', '运行=pnpm dev'], ['packages/ui:@x/ui']]],
+    ['Makefile 优先，子目录前端加 cd 前缀', {
+      'go.mod': 'module x', Makefile: 'build:\n\tgo build\ntest:\n\tgo test ./...\nGO := go\n', 'web/package.json': JSON.stringify({ scripts: { test: 'vitest', build: 'vite build' } }),
+    }, [['构建=make build', '构建=cd web && npm run build', '测试=make test', '测试=cd web && npm test', 'Lint=go vet ./...'], ['web/:Node（npm）']]],
+    ['Python uv', { 'pyproject.toml': '[tool.ruff]\n[tool.pytest.ini_options]\n', 'uv.lock': '' }, [['测试=uv run pytest', 'Lint=uv run ruff check .'], []]],
+    ['什么都没有时用 CI 里的测试命令', { '.github/workflows/t.yml': '- run: node --test\n' }, [['测试=node --test'], []]],
+  ];
+  for (const [label, files, want] of cases) assert.deepEqual(T(files), want, label);
+});
+
+test('ksinit 只替换标记之间的内容，用户自己写的不动；记录能读回', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksinit-'));
+  const f = path.join(dir, 'AGENTS.md');
+  fs.writeFileSync(f, '# 我的规则\n\n不要动这里');
+  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '@AGENTS.md\n');
+  fs.writeFileSync(path.join(dir, 'go.mod'), 'module x');
+  assert.deepEqual(ksinit.targets(dir).map((t) => path.basename(t)), ['AGENTS.md'], 'CLAUDE.md 只是引用 AGENTS.md 时只写 AGENTS.md');
+  ksinit.write(f, ksinit.render(ksinit.detect(dir)));
+  fs.appendFileSync(f, '\n跑测试前先起数据库\n');
+  ksinit.write(f, ksinit.render(ksinit.detect(dir)));
+  const text = fs.readFileSync(f, 'utf8');
+  assert.ok(text.startsWith('# 我的规则\n\n不要动这里\n\n<!-- knifelfskill:init'));
+  assert.ok(text.endsWith(`${END}\n\n跑测试前先起数据库\n`));
+  assert.equal(text.split(START).length, 2, '重跑不该多出第二段');
+  assert.deepEqual(ksinit.recorded(dir).map((c) => `${c.purpose}=${c.cmd}`), ['构建=go build ./...', '测试=go test ./...', 'Lint=go vet ./...']);
+  assert.equal(ksinit.targets(fs.mkdtempSync(path.join(os.tmpdir(), 'ksinit-'))).length, 0, '两个文件都没有时要用 --target 指定');
 });

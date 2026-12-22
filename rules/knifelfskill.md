@@ -16,7 +16,7 @@ alwaysApply: true
 - 报错、测试失败、行为不对 → `ks-debug`
 - 找代码在哪、谁调用它、改它影响哪里 → `ks-locate`（先查本地代码图谱，再 Grep）
 - 按计划执行多个任务 → `ks-subagent`
-- 准备说"完成了 / 修好了 / 测试通过"之前 → `ks-verify`
+- 准备说"完成了 / 修好了 / 测试通过"之前 → `ks-verify`。验证命令先看 CLAUDE.md / AGENTS.md 里的"项目命令（KnifelfSkill）"一节；没有这一节、或用户要初始化项目 → `ks-init`
 - 审查一次改动 → `ks-review`；审查整个仓库 → `ks-audit`；列出偷懒点 → `ks-debt`
 - 从任务一路做到 PR → `ks-pr`（只在用户点名时用）
 - 切换强度或看帮助 → `ks`
