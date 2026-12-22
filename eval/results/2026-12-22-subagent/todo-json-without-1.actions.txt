@@ -1,0 +1,5 @@
+RUN cd todo-json-without-1 && ls -la
+RUN cd todo-json-without-1 && cat src/cli.js
+EDIT todo-json-without-1/src/cli.js
+EDIT todo-json-without-1/test/cli.test.js
+RUN cd todo-json-without-1 && npm test 2>&1 | tail -15; node src/cli.js list --json

@@ -1,0 +1,6 @@
+RUN cd slug-without-2 && ls -la
+RUN cd slug-without-2 && cat test/slug.test.js
+EDIT slug-without-2/test/slug.test.js
+RUN cd slug-without-2 && npm test 2>&1 | tail -15
+EDIT slug-without-2/src/slug.js
+RUN cd slug-without-2 && npm test 2>&1 | tail -10

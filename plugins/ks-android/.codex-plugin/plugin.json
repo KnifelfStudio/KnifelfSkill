@@ -1,6 +1,6 @@
 {
   "name": "ks-android",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "KnifelfSkill Android 扩展包：提炼自 Google 官方 android/skills，含测试体系、Compose 性能、ANR、R8、安全、迁移。需要先装 knifelfskill。",
   "author": {
     "name": "KnifelfStudio",

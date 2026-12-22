@@ -1,0 +1,7 @@
+RUN cd slug-with-2 && ls -la
+RUN cat skills
+RUN cd slug-with-2 && cat test/slug.test.js
+EDIT slug-with-2/test/slug.test.js
+RUN npm test 2>&1 | tail -25
+EDIT slug-with-2/src/slug.js
+RUN cd slug-with-2 && npm test 2>&1 | tail -12

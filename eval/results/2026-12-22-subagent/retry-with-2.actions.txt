@@ -1,0 +1,6 @@
+EDIT retry-with-2/test/http.test.js
+RUN cd retry-with-2 && npm test 2>&1 | tail -30
+RUN cd retry-with-2 && npm test 2>&1 | grep ok
+RUN cd retry-with-2 && npm test 2>&1 | grep ok
+EDIT retry-with-2/src/http.js
+RUN cd retry-with-2 && npm test 2>&1 | grep ok

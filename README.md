@@ -18,7 +18,9 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `ks-debug` | 系统化调试：四步找根因，三次修不好就停下来质疑设计 |
 | `ks-locate` | 快速定位代码：本地代码图谱一次查出定义、源码、引用和影响面，再按定位阶梯补搜 |
 | `ks-subagent` | 子 agent 实现加独立审查：每个任务一个实现者、一个审查者 |
+| `ks-init` | 项目初始化：扫一遍仓库，把构建、测试、lint、运行命令和模块结构写进 CLAUDE.md / AGENTS.md |
 | `ks-verify` | 完成前验证：没跑命令、没看到输出，不说完成 |
+| 完成拦截（hook） | 一轮里改了代码、之后没跑测试或构建就想结束时拦一次（Claude Code、Codex） |
 | `ks-review` | 只读审查一次改动，重点挑出多余代码 |
 | `ks-audit` | 只读审计整个仓库，找 bug、风险和过度设计 |
 | `ks-debt` | 汇总代码里的 `shortcut:` 注释，生成技术债清单 |
@@ -61,6 +63,34 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 没有做向量语义检索（要嵌入模型和向量库，太重），也没有在插件里打包语言服务器（要用户本机先装好对应的服务器）；装了 Claude Code 官方 LSP 插件时，技能会让助手在已知位置跳定义、查引用时优先用 LSP。
 
 技能里写了怎么在 Claude Code、Codex、omp 里调用它。平台扩展包补充了各平台的定位入口，比如 Android 按资源名、控件 id、页面和 Gradle 模块找，后端按接口路径找处理函数。ultracode 开着时它照常可用。
+
+### 项目初始化（`ks-init`）
+
+`skills/ks-init/ksinit.js` 零依赖、只读文件，不跑构建。它认得 Gradle 和 Android（多模块、flavor、build-logic 里的约定插件、detekt / ktlint / spotless）、Node、Python、Go、Rust、Flutter / Dart、Swift Package、Xcode、Maven、.NET 和 Makefile，根目录和下一层子目录都看。Makefile 目标和 CI 里跑的测试命令优先，因为那是团队实际在用的。
+
+结果写成 CLAUDE.md / AGENTS.md 里一段带标记的"项目命令（KnifelfSkill）"，三个宿主都原生读这两个文件，完成拦截也从这里取测试命令。只改标记之间的内容，你自己写的部分不动；补充说明写在标记段外面，重跑不会被覆盖。比如在 android/nowinandroid 上它会给出：
+
+| 用途 | 命令 |
+|------|------|
+| 构建 | `./gradlew :app:assembleDebug` |
+| 测试 | `./gradlew testDemoDebug :lint:test`（取自 CI） |
+| Lint | `./gradlew lint spotlessCheck` |
+| 设备测试 | `./gradlew connectedCheck`（需要模拟器或真机） |
+
+### 完成拦截
+
+铁律 3"没跑命令不说完成"原来只是文字，现在 Claude Code 和 Codex 里有 hook 兜底：
+
+- 每次改文件和跑命令后记一笔（PostToolUse），每条新消息开始时清空（UserPromptSubmit）。
+- 助手要结束这一轮时（Stop），如果改过代码文件、之后没跑过测试、构建或 lint，就拦一次，告诉它该跑哪条命令（优先用 `ks-init` 记录的命令）。被拦后再结束就放行，不会死循环；确实跑不了时，它要在回复里写明没验证和原因。
+- 只改文档和图片不拦；什么都没改不出声。认得的命令包括 npm / pnpm / yarn / bun、`node --test`、Gradle、Maven、Go、Cargo、pytest、ruff、mypy、Swift、xcodebuild、Flutter、dotnet、make，以及项目里记录的命令。
+- ultracode 开着（设置或本条消息的关键词）时不拦，工作流自己交叉验证；强度 `off` 时不拦；设置环境变量 `KNIFELFSKILL_GATE=off` 可以单独关掉。
+- 开销：每次改文件或跑命令多启动一次 node，本机约 40 毫秒。
+- 局限：用 shell 命令（`sed -i`、`cat >`）改的文件看不到；子 agent 跑的测试在 Claude Code 里算进来，在 Codex 里不一定。omp 不跑插件 hook，没有完成拦截，只有规范里的文字。
+
+### 效果评测
+
+`eval/` 里有一组固定的小任务和评测脚本，装和不装各跑一遍，比验收、是否验证、是否先写失败测试、改动行数和用例数。2026-12-22 用子 agent 各跑了 8 次：两组验收和验证都是 8/8；装插件时业务代码平均 +8.3 行，不装 +15.5 行；先写失败测试 8/8 对 2/8。样本小，详细数据和局限见 [eval/README.md](eval/README.md)。
 
 ### 七步阶梯
 
@@ -133,7 +163,7 @@ codex plugin add knifelfskill@knifelfskill
 codex plugin add ks-android@knifelfskill   # 按需装扩展包
 ```
 
-然后运行 `codex`，打开 `/hooks`，审阅并信任 KnifelfSkill 的 SessionStart hook，再开一个新对话。Codex 桌面版装完后重启即可。同样需要本机有 `node`。
+然后运行 `codex`，打开 `/hooks`，审阅并信任 KnifelfSkill 的 hook（SessionStart、UserPromptSubmit、PostToolUse、Stop），再开一个新对话。插件升级改了 hook 脚本后要重新信任一次。Codex 桌面版装完后重启即可。同样需要本机有 `node`。
 
 ### omp（Oh My Pi）
 
@@ -145,11 +175,19 @@ omp plugin install ks-android@knifelfskill   # 按需装扩展包
 
 然后开一个新会话。omp 读取 Claude 格式的插件市场，加载 `skills/`，并把带 `alwaysApply: true` 的 `rules/knifelfskill.md` 直接放进系统提示，所以 omp 不需要 hook，也不需要 `node`。
 
+### 各宿主实测情况（2026-12-22）
+
+| 宿主 | 版本 | 测过的 | 没测的 |
+|------|------|-------|-------|
+| Claude Code | 2.1.355 | `claude plugin validate` 五个插件都过；本机安装、扩展包自动带上核心插件 | 没有登录，没跑真实会话 |
+| Codex | 0.179.0 | 从市场装上核心和 ks-android；`codex debug prompt-input` 里 13 个核心技能和 7 个 Android 技能都在、AGENTS.md 里的项目命令也在；用 Codex 的环境变量和输入格式（`apply_patch`）跑装好的 hook，注入、拦截、放行都对 | 没有 OpenAI 账号，没跑真实会话，所以没看到 Codex 本身调用 hook |
+| omp | 19.8.9 | 从市场装上核心和 ks-android；`omp render-system` 里核心规范只出现一次、技能都在、AGENTS.md 里的项目命令也在 | 没有模型账号，没跑真实会话；omp 不跑插件 hook，没有完成拦截 |
+
 ## 自动生效的原理
 
 核心规范只有一份：`rules/knifelfskill.md`。
 
-- Claude Code 和 Codex：`hooks/hooks.json` 在会话开始、恢复、分叉、清空和压缩上下文时运行 `hooks/hook.js`，它读取这份规范、去掉文件头、加上当前强度，作为会话上下文注入；每条消息提交时它只检查 ultracode 关键词。
+- Claude Code 和 Codex：`hooks/hooks.json` 在会话开始、恢复、分叉、清空和压缩上下文时运行 `hooks/hook.js`，它读取这份规范、去掉文件头、加上当前强度，作为会话上下文注入；每条消息提交时检查 ultracode 关键词并开始新一轮记录；改文件、跑命令和结束时用于完成拦截。
 - omp：直接把这份规范当成始终生效的规则。
 
 注入内容控制在约 2000 token 以内，因为 Codex 会把超过约 2500 token 的 hook 输出转存到文件里。
@@ -160,9 +198,10 @@ omp plugin install ks-android@knifelfskill   # 按需装扩展包
 .claude-plugin/       Claude Code 插件清单和市场（omp 也读这里的市场）
 .codex-plugin/        Codex 插件清单
 .agents/plugins/      Codex 市场
-hooks/                SessionStart 和 UserPromptSubmit hook
+hooks/                注入规范、ultracode 让路、完成拦截
 rules/knifelfskill.md      核心规范（唯一来源）
-skills/               12 个通用技能（ks-locate 里带 ksgraph.js）
+skills/               13 个通用技能（ks-locate 带 ksgraph.js，ks-init 带 ksinit.js）
+eval/                 效果评测：任务、脚本和结果
 plugins/ks-*/         4 个平台扩展包，每个都是独立插件，共 18 个技能
 licenses/             第三方许可全文
 tests/                自检测试
@@ -171,11 +210,12 @@ tests/                自检测试
 ## 开发
 
 ```bash
-node --test
+node --test tests/*.test.js
 claude plugin validate .
+node eval/run.js claude --runs 2   # 可选：效果评测，需要已登录的 Claude Code
 ```
 
-测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，一张表覆盖 ksgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 ksgraph 的查询和增量更新，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范。
+测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，一张表覆盖完成拦截的各种动作顺序，一张表覆盖 ksinit 对各类项目的识别，一张表覆盖 ksgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 ksgraph 的查询和增量更新，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范。
 
 发版时同时改所有插件清单和市场里的版本号，测试会检查它们一致。
 

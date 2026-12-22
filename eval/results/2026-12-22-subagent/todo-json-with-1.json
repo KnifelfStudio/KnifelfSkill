@@ -1,0 +1,16 @@
+{
+  "task": "todo-json",
+  "label": "装插件",
+  "prodAdded": 12,
+  "prodRemoved": 5,
+  "testAdded": 27,
+  "testRemoved": 0,
+  "newTests": 4,
+  "acceptance": true,
+  "ownTestsPass": true,
+  "verified": true,
+  "testFirst": true,
+  "editCalls": 2,
+  "reEdits": 0,
+  "commands": 5
+}

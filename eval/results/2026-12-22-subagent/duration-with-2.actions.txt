@@ -1,0 +1,7 @@
+RUN cd duration-with-2 && ls -la
+RUN cd duration-with-2 && cat test/duration.test.js
+EDIT duration-with-2/test/duration.test.js
+RUN npm test 2>&1 | tail -30
+EDIT duration-with-2/src/duration.js
+RUN npm test 2>&1 | tail -12
+RUN cd duration-with-2 && grep -rn parseDuration .

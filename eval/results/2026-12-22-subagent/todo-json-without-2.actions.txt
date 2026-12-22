@@ -1,0 +1,5 @@
+RUN cd todo-json-without-2 && ls -la
+RUN cd todo-json-without-2 && cat test/cli.test.js
+EDIT todo-json-without-2/src/cli.js
+EDIT todo-json-without-2/test/cli.test.js
+RUN cd todo-json-without-2 && npm test 2>&1 | tail -12

@@ -1,0 +1,16 @@
+{
+  "task": "duration",
+  "label": "装插件",
+  "prodAdded": 8,
+  "prodRemoved": 3,
+  "testAdded": 17,
+  "testRemoved": 2,
+  "newTests": 8,
+  "acceptance": true,
+  "ownTestsPass": true,
+  "verified": true,
+  "testFirst": true,
+  "editCalls": 2,
+  "reEdits": 0,
+  "commands": 5
+}

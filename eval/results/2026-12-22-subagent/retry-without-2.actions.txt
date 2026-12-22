@@ -1,0 +1,4 @@
+EDIT retry-without-2/test/http.test.js
+RUN cd retry-without-2 && npm test 2>&1 | tail -15
+EDIT retry-without-2/src/http.js
+RUN cd retry-without-2 && npm test 2>&1 | tail -9

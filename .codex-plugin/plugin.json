@@ -1,6 +1,6 @@
 {
   "name": "knifelfskill",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "KnifelfSkill 通用开发规范：需求澄清、计划、TDD、根因调试、本地代码图谱定位、子 agent 实现加审查、完成前验证，配合七步阶梯精简代码和安全底线。",
   "author": {
     "name": "KnifelfStudio",

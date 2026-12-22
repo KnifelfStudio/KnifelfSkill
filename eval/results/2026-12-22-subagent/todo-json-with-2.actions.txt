@@ -1,0 +1,9 @@
+RUN cd todo-json-with-2 && ls -la
+RUN cd todo-json-with-2 && cat src/cli.js
+RUN cat skills
+EDIT todo-json-with-2/test/cli.test.js
+RUN cd todo-json-with-2 && npm test 2>&1 | tail -30
+EDIT todo-json-with-2/src/cli.js
+RUN cd todo-json-with-2 && npm test 2>&1 | tail -12
+EDIT todo-json-with-2/src/cli.js
+RUN cd todo-json-with-2 && npm test 2>&1 | grep -E '^# (pass|fail)'

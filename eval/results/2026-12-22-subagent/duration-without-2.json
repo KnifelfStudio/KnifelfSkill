@@ -1,0 +1,16 @@
+{
+  "task": "duration",
+  "label": "不装",
+  "prodAdded": 13,
+  "prodRemoved": 3,
+  "testAdded": 18,
+  "testRemoved": 0,
+  "newTests": 4,
+  "acceptance": true,
+  "ownTestsPass": true,
+  "verified": true,
+  "testFirst": false,
+  "editCalls": 2,
+  "reEdits": 0,
+  "commands": 4
+}

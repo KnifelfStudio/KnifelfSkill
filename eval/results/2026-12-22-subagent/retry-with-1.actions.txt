@@ -1,0 +1,7 @@
+RUN cd retry-with-1 && ls -la
+RUN cd retry-with-1 && cat test/http.test.js
+EDIT retry-with-1/test/http.test.js
+RUN npm test 2>&1 | tail -30
+RUN cd retry-with-1 && npm test 2>&1 | tail -10
+EDIT retry-with-1/src/http.js
+RUN cd retry-with-1 && npm test 2>&1 | tail -10

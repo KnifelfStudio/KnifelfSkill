@@ -1,0 +1,16 @@
+{
+  "task": "retry",
+  "label": "装插件",
+  "prodAdded": 11,
+  "prodRemoved": 4,
+  "testAdded": 32,
+  "testRemoved": 0,
+  "newTests": 2,
+  "acceptance": true,
+  "ownTestsPass": true,
+  "verified": true,
+  "testFirst": true,
+  "editCalls": 2,
+  "reEdits": 0,
+  "commands": 5
+}

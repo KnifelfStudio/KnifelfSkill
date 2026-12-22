@@ -1,0 +1,7 @@
+RUN cd todo-json-with-1 && ls -la
+RUN cd todo-json-with-1 && cat -n src/cli.js
+EDIT todo-json-with-1/test/cli.test.js
+RUN cd todo-json-with-1 && npm test 2>&1 | tail -30
+RUN cd todo-json-with-1 && npm test 2>&1 | grep -A6 "not ok 2"
+EDIT todo-json-with-1/src/cli.js
+RUN cd todo-json-with-1 && cat -n src/cli.js; npm test 2>&1 | tail -9

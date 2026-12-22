@@ -1,0 +1,3 @@
+EDIT slug-without-1/src/slug.js
+EDIT slug-without-1/test/slug.test.js
+RUN cd slug-without-1 && npm test 2>&1 | tail -15

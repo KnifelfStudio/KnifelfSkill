@@ -1,0 +1,16 @@
+{
+  "task": "slug",
+  "label": "装插件",
+  "prodAdded": 4,
+  "prodRemoved": 1,
+  "testAdded": 15,
+  "testRemoved": 0,
+  "newTests": 8,
+  "acceptance": true,
+  "ownTestsPass": true,
+  "verified": true,
+  "testFirst": true,
+  "editCalls": 2,
+  "reEdits": 0,
+  "commands": 5
+}

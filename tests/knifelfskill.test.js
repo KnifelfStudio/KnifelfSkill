@@ -1,4 +1,4 @@
-// KnifelfSkill 自检：一个 hook 行为表 + 一组结构检查。运行：node --test tests/
+// KnifelfSkill 自检：一个 hook 行为表 + 一组结构检查。运行：node --test tests/*.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

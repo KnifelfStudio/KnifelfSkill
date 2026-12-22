@@ -1,0 +1,6 @@
+RUN cd duration-without-2 && ls -la
+RUN cd duration-without-2 && cat test/duration.test.js
+RUN cd duration-without-2 && npm test 2>&1 | tail -15
+EDIT duration-without-2/src/duration.js
+EDIT duration-without-2/test/duration.test.js
+RUN cd duration-without-2 && npm test 2>&1 | tail -12

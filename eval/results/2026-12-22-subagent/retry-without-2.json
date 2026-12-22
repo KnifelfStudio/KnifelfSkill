@@ -1,0 +1,16 @@
+{
+  "task": "retry",
+  "label": "不装",
+  "prodAdded": 16,
+  "prodRemoved": 4,
+  "testAdded": 31,
+  "testRemoved": 0,
+  "newTests": 4,
+  "acceptance": true,
+  "ownTestsPass": true,
+  "verified": true,
+  "testFirst": true,
+  "editCalls": 2,
+  "reEdits": 0,
+  "commands": 2
+}
