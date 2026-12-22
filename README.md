@@ -1,164 +1,168 @@
 # KnifelfSkill
 
-KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话开始时自动生效。它把两类长处合在一起：
+English | [简体中文](README.zh-CN.md)
 
-- **流程纪律**：动手前先澄清需求、写计划，先写失败测试，先找根因再修，说"完成"前必须跑命令看到输出。
-- **精简原则**：写代码前走七步阶梯，能不写就不写；测试求精不求多；精简时绝不砍校验、错误处理和安全相关代码。
+KnifelfSkill is a general development-standards plugin for AI coding agents. It switches on by itself at the start of every session and combines two strengths:
 
-支持 Claude Code、Codex 和 omp（Oh My Pi）。
+- **Process discipline:** clarify the requirement and write a plan before touching code, write a failing test first, find the root cause before fixing, and never say "done" without running a command and reading its output.
+- **Minimal code:** walk a seven-step ladder before writing anything and skip what isn't needed; keep tests few but sharp; never cut validation, error handling or security code in the name of brevity.
 
-## 能力
+Works with Claude Code, Codex and omp (Oh My Pi).
 
-| 技能 | 做什么 |
-|------|-------|
-| 核心规范（自动注入） | 技能路由、七步阶梯、四条铁律和借口清单、测试求精、安全底线、强度档位 |
-| `ks-clarify` | 需求澄清：一次问一个问题，给方案和推荐，确认设计后才写代码 |
-| `ks-plan` | 写计划：拆成几分钟能做完的小任务，写清文件、失败测试和验证命令 |
-| `ks-tdd` | 测试驱动开发：红 → 绿 → 整理，用表驱动的少量测试覆盖尽量多的边界 |
-| `ks-debug` | 系统化调试：四步找根因，三次修不好就停下来质疑设计 |
-| `ks-locate` | 快速定位代码：本地代码图谱一次查出定义、源码、引用和影响面，再按定位阶梯补搜 |
-| `ks-subagent` | 子 agent 实现加独立审查：每个任务一个实现者、一个审查者 |
-| `ks-init` | 项目初始化：扫一遍仓库，把构建、测试、lint、运行命令和模块结构写进 CLAUDE.md / AGENTS.md |
-| `ks-verify` | 完成前验证：没跑命令、没看到输出，不说完成 |
-| 完成拦截（hook） | 一轮里改了代码、之后没跑测试或构建就想结束时拦一次（Claude Code、Codex、omp） |
-| `ks-review` | 只读审查一次改动，重点挑出多余代码 |
-| `ks-audit` | 只读审计整个仓库，找 bug、风险和过度设计 |
-| `ks-debt` | 汇总代码里的 `shortcut:` 注释，生成技术债清单 |
-| `ks-pr` | 从任务做到 PR，并循环审查修复（只在点名 `/ks-pr` 时运行） |
-| `ks` | 切换强度（lite / full / ultra / off）和查看帮助 |
+> The core rules and skills are written in Chinese. Models read them fine whatever language you work in.
 
-### 平台扩展包
+## Features
 
-通用技能管流程，扩展包装的是各平台上模型容易做错、需要专门知识的地方。每个扩展包都提炼自该平台知名的开源技能仓库，用中文重写并接入 KnifelfSkill 的流程。每个包有一个入口技能，在对应项目里自动加载，再按情况转到专项技能。
+| Skill | What it does |
+|-------|--------------|
+| Core rules (injected automatically) | Skill routing, the seven-step ladder, four iron laws with a list of excuses, lean testing, a security floor, strength levels |
+| `ks-clarify` | Clarify requirements: one question at a time, options with a recommendation, no code until the design is agreed |
+| `ks-plan` | Write a plan: tasks of a few minutes each, with files, the failing test and the verification command |
+| `ks-tdd` | Test-driven development: red → green → refactor, with a few table-driven tests covering as many edges as possible |
+| `ks-debug` | Systematic debugging: four steps to the root cause; after three failed fixes, stop and question the design |
+| `ks-locate` | Find code fast: a local code graph returns definition, source, references and impact in one query, then a search ladder fills the gaps |
+| `ks-subagent` | Subagent implementation with independent review: one implementer and one reviewer per task |
+| `ks-init` | Project setup: scan the repo and record build, test, lint and run commands plus module layout in CLAUDE.md / AGENTS.md |
+| `ks-verify` | Verify before claiming done: no command run, no output seen, no "done" |
+| Completion gate (hook) | Blocks once when a turn changed code and tries to end without running tests or a build (Claude Code, Codex, omp) |
+| `ks-review` | Read-only review of a change, focused on unnecessary code |
+| `ks-audit` | Read-only audit of the whole repo for bugs, risks and over-engineering |
+| `ks-debt` | Collect `shortcut:` comments into a tech-debt list |
+| `ks-pr` | Take a task all the way to a PR with review-and-fix loops (runs only when you call `/ks-pr`) |
+| `ks` | Switch strength (lite / full / ultra / off) and show help |
 
-| 扩展包 | 专项技能 | 提炼自 |
-|-------|---------|-------|
-| `ks-android` | 测试体系（`ks-android-testing`）、Compose 性能（`ks-android-compose-perf`）、ANR 审计与堆栈诊断（`ks-android-anr`）、R8 规则（`ks-android-r8`）、Intent/权限/JNI 安全（`ks-android-security`）、全面屏/大屏/AGP 9/XML 迁 Compose/Navigation 3（`ks-android-modernize`） | Google 官方 [android/skills](https://github.com/android/skills) |
-| `ks-frontend` | React/Next.js 性能（`ks-frontend-react-perf`）、界面质量审查（`ks-frontend-ui-review`）、组件组合模式（`ks-frontend-components`） | Vercel 的 [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
-| `ks-backend` | PostgreSQL 最佳实践（`ks-backend-postgres`）、接口/错误/鉴权/零停机迁移（`ks-backend-api`） | [supabase/agent-skills](https://github.com/supabase/agent-skills)、[wshobson/agents](https://github.com/wshobson/agents) |
-| `ks-ios` | SwiftUI（`ks-ios-swiftui`）、可访问性与窗口适配（`ks-ios-design`）、Swift 并发（`ks-ios-concurrency`） | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill)、[AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill)、[AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) |
-| `ks-ui` | 界面审核与去 AI 味（`ks-ui-review`，带扫描器 ksui）、风格配色字体选择（`ks-ui-style`），Web、Android、iOS 通用 | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) |
+### Platform packs
 
-扩展包是同一个市场里的独立插件，先装 `knifelfskill`，再装你需要的扩展包，安装命令见下面各宿主。原仓库里更专门的领域（比如 Wear OS、车载、端侧 AI、Supabase 平台功能）没有提炼，入口技能会在遇到时建议安装官方技能。
+The core skills handle process. The packs cover what models tend to get wrong on each platform and what needs specialist knowledge. Each pack is distilled from a well-known open-source skill repo for that platform, rewritten and wired into the KnifelfSkill workflow. Each has an entry skill that loads automatically in a matching project and routes to specialist skills.
 
-### 界面扩展包（`ks-ui`）
+| Pack | Specialist skills | Distilled from |
+|------|-------------------|----------------|
+| `ks-android` | Testing (`ks-android-testing`), Compose performance (`ks-android-compose-perf`), ANR audit and trace triage (`ks-android-anr`), R8 rules (`ks-android-r8`), Intent / permission / JNI security (`ks-android-security`), edge-to-edge, large screens, AGP 9, XML to Compose, Navigation 3 (`ks-android-modernize`) | Google's [android/skills](https://github.com/android/skills) |
+| `ks-frontend` | React / Next.js performance (`ks-frontend-react-perf`), UI quality review (`ks-frontend-ui-review`), component composition (`ks-frontend-components`) | Vercel's [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
+| `ks-backend` | PostgreSQL best practices (`ks-backend-postgres`), API design, errors, auth and zero-downtime migrations (`ks-backend-api`) | [supabase/agent-skills](https://github.com/supabase/agent-skills), [wshobson/agents](https://github.com/wshobson/agents) |
+| `ks-ios` | SwiftUI (`ks-ios-swiftui`), accessibility and window adaptation (`ks-ios-design`), Swift concurrency (`ks-ios-concurrency`) | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill), [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill), [AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) |
+| `ks-ui` | UI review that removes the "AI look" (`ks-ui-review`, with the ksui scanner), style, palette and type choices (`ks-ui-style`); works for Web, Android and iOS | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) |
 
-专治界面的"AI 味"，Web、Android（Compose/XML）、iOS（SwiftUI）通用，提炼自 [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)（MIT）。原作只管生成界面、没有审核，本包补上了：
+Packs are separate plugins in the same marketplace. Install `knifelfskill` first, then the packs you need (commands are under each host below). Narrower areas from the source repos (Wear OS, automotive, on-device AI, Supabase platform features) were not distilled; the entry skills suggest the official skills when they come up.
 
-- `ks-ui-review`：先跑扫描器，再按十类规则（可访问性、触控、性能观感、风格一致、布局、字体颜色、动效、表单、导航、图表）和 AI 痕迹清单人工审查，按 P0～P3 分级，每条给"文件:行"、原因和改法。
-- `ks-ui-style`：新界面先沿用项目的设计系统；没有时按产品品类选风格方向，从品牌色推导色板，定字号阶梯、间距、圆角，遵守各平台惯例。
-- `ksui.js`：零依赖扫描器，只要 `node`，只读文件、不联网。能静态判定的 21 条规则，包括紫蓝渐变、Android Studio 模板配色、默认靛紫主色、emoji 当图标、渐变文字、毛玻璃滥用、发光阴影、套话文案，以及对比度（CSS 规则块和同一行的 Tailwind 类名都算）、无标签图标按钮、触控区域、写死的字号颜色、禁止缩放、去掉焦点框、没处理减弱动效。`--fail-on P1` 可以放进 CI。
+### UI pack (`ks-ui`)
 
-原作的配色表没有照搬：194 套配色里 179 套主色直接是 Tailwind 默认色，给 AI 产品推荐的就是 `#6366F1` 紫色，而默认色板正是 AI 味的来源，所以只保留"按品类定色彩方向"，色值改成从品牌推导。原作的 Python 检索脚本、1.3 MB CSV 库、`cli/` 安装器和 `stack/` 里的 MCP 配置、放宽权限的设置都没带过来；原仓库没有遥测。
+Targets the "AI look" in interfaces, for Web, Android (Compose / XML) and iOS (SwiftUI). Distilled from [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT). The source only generates UI and has no review step, so this pack adds one:
 
-扫描器在真实项目上的结果（本机，node 22）：
+- `ks-ui-review`: runs the scanner first, then a manual pass over ten rule groups (accessibility, touch, perceived performance, style consistency, layout, type and color, motion, forms, navigation, charts) and a checklist of AI tells. Findings are graded P0–P3, each with `file:line`, the reason and the fix.
+- `ks-ui-style`: new screens follow the project's design system first. Without one, it picks a style direction by product category, derives a palette from the brand color, and sets a type scale, spacing and radii that follow each platform's conventions.
+- `ksui.js`: a zero-dependency scanner that needs only `node`, reads files and never touches the network. It checks 21 rules that can be decided statically: purple-blue gradients, Android Studio template colors, default indigo primaries, emoji as icons, gradient text, overused glassmorphism, glow shadows, filler copy, plus contrast (from CSS rule blocks and Tailwind classes on the same line), unlabeled icon buttons, touch target size, hard-coded type and color, disabled zoom, removed focus outlines and missing reduced-motion handling. `--fail-on P1` lets you run it in CI.
 
-| 项目 | 文件 | 结果 | 用时 |
-|------|------|------|------|
-| ui-ux-pro-max-skill 自带的示例页和图库 | 39 | 40 条：紫蓝渐变、渐变文字、模糊光斑、毛玻璃、白字在 blue-500 上 3.68:1、10px 字号 | 0.06 秒 |
-| excalidraw/excalidraw | 728 | 25 条：`maximum-scale=1, user-scalable=no`、白字在粉底上 1.91:1、emoji 当图标、:focus 去掉 outline、10px 字号；品牌紫标 P2 提醒确认 | 0.5 秒 |
-| android/nowinandroid | 254 | 2 条：字符串里的 ⚠️、品牌紫主色（P2 提醒确认） | 0.15 秒 |
-| Dimillian/IceCubesApp（SwiftUI） | 409 | 4 条：9pt 固定字号等 | 0.1 秒 |
+The source's palette table was not copied: 179 of its 194 palettes use Tailwind default colors as the primary, and it recommends `#6366F1` purple for AI products. Default palettes are exactly where the AI look comes from, so only "pick a color direction by category" was kept, with colors derived from the brand. The source's Python search scripts, its 1.3 MB CSV library, the `cli/` installer, and the MCP config and loosened-permission settings in `stack/` were left out. The source repo has no telemetry.
 
-扫描器只看字面量，看不出卡片套卡片、模板式布局、假数据这类问题，这些在 `ks-ui-review` 的人工清单里。它也不做类型推断：颜色、字号定义在变量里时追不到。
+Scanner results on real projects (local machine, node 22):
 
-### 代码图谱（`ks-locate`）
+| Project | Files | Findings | Time |
+|---------|-------|----------|------|
+| ui-ux-pro-max-skill's own demo pages and gallery | 39 | 40: purple-blue gradients, gradient text, blurred blobs, glassmorphism, white on blue-500 at 3.68:1, 10px type | 0.06 s |
+| excalidraw/excalidraw | 728 | 25: `maximum-scale=1, user-scalable=no`, white on pink at 1.91:1, emoji as icons, `:focus` outline removed, 10px type; the brand purple flagged P2 for confirmation | 0.5 s |
+| android/nowinandroid | 254 | 2: a ⚠️ in a string, brand purple primary (P2, for confirmation) | 0.15 s |
+| Dimillian/IceCubesApp (SwiftUI) | 409 | 4, including fixed 9pt type | 0.1 s |
 
-`skills/ks-locate/ksgraph.js` 是一个零依赖的本地代码图谱，只要 `node`，不用账号、不联网。思路来自 [codegraph](https://github.com/colbymchenry/codegraph)：先建符号索引，让助手一次查询就拿到要找的代码，不用一轮轮 grep 再逐个读文件。
+The scanner only reads literals. Cards inside cards, template-looking layouts and fake data are on the manual checklist in `ks-ui-review`. It does no type inference, so colors and sizes defined in variables are not traced.
 
-| 命令 | 返回 |
-|------|------|
-| `explore <名字>` | 定义和带行号的源码、所有引用及其所在函数、它用到的项目内符号、改它的影响面（按层） |
-| `explore "<一段文字>"` | 报错、日志、文案、接口路径出现的位置及所在函数 |
-| `find <关键词>` | 按名字模糊找符号 |
-| `refs` / `callees` / `impact` / `status` / `index` | 单项查询和索引管理 |
+### Code graph (`ks-locate`)
 
-做法比 codegraph 轻：正则抽符号（不用 tree-sitter），索引是 `.ksgraph/index.json`（不用 SQLite），引用不入库、查询时用 `git grep` 现查，每次查询前按文件的修改时间和大小增量更新（不常驻进程、不监听文件）。`.ksgraph/` 自带 `.gitignore`，不会进你的 git。代价是不做类型推断：同名方法会列出多个定义，看不到动态派发和反射的调用关系。
+`skills/ks-locate/ksgraph.js` is a zero-dependency local code graph. It needs only `node`, no account and no network. The idea comes from [codegraph](https://github.com/colbymchenry/codegraph): build a symbol index first so the agent gets the code it needs in one query instead of rounds of grep and file reads.
 
-实测（本机，node 22）：
+| Command | Returns |
+|---------|---------|
+| `explore <name>` | The definition with line-numbered source, every reference and the function it sits in, project symbols it uses, and its impact by layer |
+| `explore "<text>"` | Where an error, log line, UI string or API path appears, and the enclosing function |
+| `find <keywords>` | Fuzzy symbol search by name |
+| `refs` / `callees` / `impact` / `status` / `index` | Single queries and index management |
 
-| 仓库 | 文件 | 符号 | 首次建索引 | 之后每次查询 |
-|------|------|------|-----------|-------------|
-| android/nowinandroid（Kotlin + XML 资源） | 419 | 2080 | 约 0.4 秒 | explore 约 0.45 秒，find 约 0.16 秒 |
-| excalidraw/excalidraw（TypeScript） | 857 | 11101 | 约 1.3 秒 | explore 约 0.6 秒，find 约 0.2 秒，改一个文件后的查询约 0.2 秒 |
+It is lighter than codegraph: symbols come from regular expressions (no tree-sitter), the index is `.ksgraph/index.json` (no SQLite), references are not stored but looked up with `git grep` at query time, and each query first re-parses only files whose modification time or size changed (no daemon, no file watcher). `.ksgraph/` carries its own `.gitignore`, so it never enters your git. The trade-off is no type inference: same-named methods list several definitions, and dynamic dispatch and reflection are invisible.
 
-没有做向量语义检索（要嵌入模型和向量库，太重），也没有在插件里打包语言服务器（要用户本机先装好对应的服务器）；装了 Claude Code 官方 LSP 插件时，技能会让助手在已知位置跳定义、查引用时优先用 LSP。
+Measured on a local machine with node 22:
 
-技能里写了怎么在 Claude Code、Codex、omp 里调用它。平台扩展包补充了各平台的定位入口，比如 Android 按资源名、控件 id、页面和 Gradle 模块找，后端按接口路径找处理函数。ultracode 开着时它照常可用。
+| Repo | Files | Symbols | First index | Each later query |
+|------|-------|---------|-------------|------------------|
+| android/nowinandroid (Kotlin + XML resources) | 419 | 2080 | about 0.4 s | explore about 0.45 s, find about 0.16 s |
+| excalidraw/excalidraw (TypeScript) | 857 | 11101 | about 1.3 s | explore about 0.6 s, find about 0.2 s, about 0.2 s after editing one file |
 
-### 项目初始化（`ks-init`）
+There is no vector search (it needs an embedding model and a vector store, too heavy) and no bundled language server (that needs the server installed on your machine). When Claude Code's official LSP plugin is installed, the skill tells the agent to prefer LSP for go-to-definition and references at a known location.
 
-`skills/ks-init/ksinit.js` 零依赖、只读文件，不跑构建。它认得 Gradle 和 Android（多模块、flavor、build-logic 里的约定插件、detekt / ktlint / spotless）、Node、Python、Go、Rust、Flutter / Dart、Swift Package、Xcode、Maven、.NET 和 Makefile，根目录和下一层子目录都看。Makefile 目标和 CI 里跑的测试命令优先，因为那是团队实际在用的。
+The skill explains how to call it from Claude Code, Codex and omp. Platform packs add entry points for locating code, such as resource names, view ids, screens and Gradle modules on Android, or route paths to handlers on the backend. It stays available when ultracode is on.
 
-结果写成 CLAUDE.md / AGENTS.md 里一段带标记的"项目命令（KnifelfSkill）"，三个宿主都原生读这两个文件，完成拦截也从这里取测试命令。只改标记之间的内容，你自己写的部分不动；补充说明写在标记段外面，重跑不会被覆盖。比如在 android/nowinandroid 上它会给出：
+### Project setup (`ks-init`)
 
-| 用途 | 命令 |
-|------|------|
-| 构建 | `./gradlew :app:assembleDebug` |
-| 测试 | `./gradlew testDemoDebug :lint:test`（取自 CI） |
+`skills/ks-init/ksinit.js` has no dependencies, only reads files and never runs a build. It recognizes Gradle and Android (multi-module, flavors, convention plugins in build-logic, detekt / ktlint / spotless), Node, Python, Go, Rust, Flutter / Dart, Swift Package, Xcode, Maven, .NET and Makefile, in the root and one level of subfolders. Makefile targets and the test command your CI runs take priority, because that is what the team actually uses.
+
+The result is a marked "项目命令（KnifelfSkill）" (project commands) section in CLAUDE.md / AGENTS.md. All three hosts read these files natively, and the completion gate takes its test command from there. Only the text between the markers is ever changed; your own content stays as it is, and notes you add outside the markers survive a re-run. On android/nowinandroid it produces:
+
+| Purpose | Command |
+|---------|---------|
+| Build | `./gradlew :app:assembleDebug` |
+| Test | `./gradlew testDemoDebug :lint:test` (taken from CI) |
 | Lint | `./gradlew lint spotlessCheck` |
-| 设备测试 | `./gradlew connectedCheck`（需要模拟器或真机） |
+| Device tests | `./gradlew connectedCheck` (needs an emulator or device) |
 
-### 完成拦截
+### Completion gate
 
-铁律 3"没跑命令不说完成"原来只是文字，现在三个宿主里都有 hook 兜底：
+Iron law 3, "no command run, no done", used to be words only. Now a hook backs it up on all three hosts:
 
-- 每次改文件和跑命令后记一笔（PostToolUse），每条新消息开始时清空（UserPromptSubmit）。
-- 助手要结束这一轮时（Stop），如果改过代码文件、之后没跑过测试、构建或 lint，就拦一次，告诉它该跑哪条命令（优先用 `ks-init` 记录的命令）。被拦后再结束就放行，不会死循环；确实跑不了时，它要在回复里写明没验证和原因。
-- 只改文档和图片不拦；什么都没改不出声。认得的命令包括 npm / pnpm / yarn / bun、`node --test`、Gradle、Maven、Go、Cargo、pytest、ruff、mypy、Swift、xcodebuild、Flutter、dotnet、make，以及项目里记录的命令。
-- ultracode 开着（设置或本条消息的关键词）时不拦，工作流自己交叉验证；强度 `off` 时不拦；设置环境变量 `KNIFELFSKILL_GATE=off` 可以单独关掉。
-- 开销：每次改文件或跑命令多启动一次 node，本机约 40 毫秒。
-- omp 里是同一套判断，走 omp 自己的 hook 机制：结束时发一条拦截消息并让助手接着干（每条用户消息最多一次），见下面 omp 的安装说明。
-- 局限：用 shell 命令（`sed -i`、`cat >`）改的文件看不到；子 agent 跑的测试在 Claude Code 里算进来，在 Codex 和 omp 里不一定。
+- Each file edit and each command is logged (PostToolUse), and the log is cleared at every new message (UserPromptSubmit).
+- When the agent tries to end the turn (Stop) after editing code files without running tests, a build or lint since, it is blocked once and told which command to run, preferring the one `ks-init` recorded. The next stop goes through, so it cannot loop. If verification really can't run, the agent has to say so and why in its reply.
+- Edits to docs and images don't count, and nothing is said when nothing changed. Recognized commands include npm / pnpm / yarn / bun, `node --test`, Gradle, Maven, Go, Cargo, pytest, ruff, mypy, Swift, xcodebuild, Flutter, dotnet, make, and any command recorded for the project.
+- It stays quiet when ultracode is on (setting or keyword in the message), since the workflow cross-checks itself, and at strength `off`. Set `KNIFELFSKILL_GATE=off` to turn off only the gate.
+- Cost: one extra `node` start per edit or command, about 40 ms locally.
+- omp uses the same logic through omp's own hook system: at the end of a turn it sends a gate message and lets the agent continue, at most once per user message. See the omp install notes below.
+- Limits: files changed through shell commands (`sed -i`, `cat >`) are not seen. Tests run by subagents count in Claude Code, but not necessarily in Codex or omp.
 
-### 效果评测
+### Evaluation
 
-`eval/` 里有一组固定的小任务和评测脚本，装和不装各跑一遍，比验收、是否验证、是否先写失败测试、改动行数和用例数。2026-12-22 用子 agent 各跑了 8 次：两组验收和验证都是 8/8；装插件时业务代码平均 +8.3 行，不装 +15.5 行；先写失败测试 8/8 对 2/8。样本小，详细数据和局限见 [eval/README.md](eval/README.md)。
+`eval/` holds a fixed set of small tasks and the scripts to run them with and without the plugin, comparing acceptance, whether verification ran, whether a failing test came first, lines changed and test cases. On 2026-12-22, 8 runs per group with subagents: both groups passed acceptance and verified 8/8; with the plugin, production code grew by +8.3 lines on average versus +15.5 without; failing test first in 8/8 versus 2/8. The sample is small. See [eval/README.md](eval/README.md) for the data and limits.
 
-### 七步阶梯
+### The seven-step ladder
 
-1. 需要做吗？
-2. 能删掉或改一行配置解决吗？
-3. 仓库里已经有吗？
-4. 标准库或平台能做吗？
-5. 已装的依赖能做吗？
-6. 能写成一眼看懂的一行吗？
-7. 都不行，才写最少的新代码。
+1. Does it need doing?
+2. Can deleting something or changing one line of config solve it?
+3. Does the repo already have it?
+4. Can the standard library or platform do it?
+5. Can an installed dependency do it?
+6. Can it be one obvious line?
+7. Only then write the least new code that works.
 
-### 强度
+### Strength
 
-| 强度 | 做法 |
-|------|------|
-| `lite` | 照用户说的做，更小的方案只提一句让你选 |
-| `full` | 默认，完整执行规范 |
-| `ultra` | 先质疑需求，任何改动都走澄清 → 计划 → TDD → 验证 |
-| `off` | 停用 |
+| Level | Behavior |
+|-------|----------|
+| `lite` | Do what was asked; mention a smaller option in one sentence and let you choose |
+| `full` | Default; the full standard |
+| `ultra` | Challenge the requirement first; every change goes clarify → plan → TDD → verify |
+| `off` | Disabled |
 
-会话内用 `/ks ultra` 这样切换。想一直用某个强度：设置环境变量 `KNIFELFSKILL_LEVEL=lite`，或在项目根目录放一个只写一个词的 `.knifelfskill` 文件。环境变量优先。三个宿主都认这两个设置（omp 从 0.9.0 起）。
+Switch within a session with `/ks ultra` and so on. To keep a level, set `KNIFELFSKILL_LEVEL=lite`, or put a `.knifelfskill` file containing a single word in the project root. The environment variable wins. All three hosts honor both (omp since 0.9.0).
 
-### 和 Claude Code 的 ultracode 一起用
+### Working with Claude Code's ultracode
 
-ultracode 开着时，Claude Code 会自己规划工作流、派 agent、交叉验证，KnifelfSkill 的流程类功能会和它重复，所以默认让路：
+With ultracode on, Claude Code plans its own workflow, dispatches agents and cross-checks the results. KnifelfSkill's process features would duplicate that, so by default it steps aside:
 
-| 关掉 | 保留 |
-|------|------|
-| 流程技能的强制路由、`ks-clarify` 和 `ks-plan` 的前置关卡、`ks-subagent`、`ultra` 档的完整流程链 | 七步阶梯、测试求精、安全底线、"没跑命令不说完成"，工作流里的每个 agent 也照此执行；平台扩展包照常加载；`ks-locate` 照常可用 |
+| Turned off | Kept |
+|------------|------|
+| Forced routing to process skills, the `ks-clarify` and `ks-plan` gates, `ks-subagent`, the full chain at `ultra` | The seven-step ladder, lean testing, the security floor and "no command run, no done", for every agent in the workflow too; platform packs still load; `ks-locate` stays available |
 
-怎么知道 ultracode 开着：Claude Code 没有把 ultracode 的开关传给插件 hook（hook 输入里没有这个字段，也没有对应的环境变量），所以分三层：
+How ultracode is detected: Claude Code doesn't pass the ultracode switch to plugin hooks (no field in the hook input and no environment variable), so there are three layers:
 
-1. 会话开始时，hook 读用户设置 `~/.claude/settings.json`、项目设置 `.claude/settings.json` 和 `.claude/settings.local.json` 里的 `"ultracode"`，开着就在注入的规范后面附一句提示。
-2. 每条消息提交时，hook 检查用户有没有用 `ultracode` 关键词（反引号里的不算，和 Claude Code 自己的规则一致），用了就附一句本轮让路的提示。
-3. 会话中途用 `/effort ultracode` 打开、启动时用 `claude --effort ultracode`、托管设置或 `--settings` 打开的情况 hook 看不到，由核心规范第 7 节让模型根据 Claude Code 自己给出的提示来判断。用户直接说"用工作流做"也按关键词处理，只对那一个任务让路。
+1. At session start the hook reads `"ultracode"` from user settings `~/.claude/settings.json` and project settings `.claude/settings.json` and `.claude/settings.local.json`, and appends a note to the injected rules if it's on.
+2. On each message the hook checks for the `ultracode` keyword (not inside backticks, matching Claude Code's own rule) and adds a note to step aside for that turn.
+3. Turning it on mid-session with `/effort ultracode`, at launch with `claude --effort ultracode`, or through managed settings or `--settings` is invisible to hooks. Section 7 of the core rules tells the model to go by Claude Code's own notice. Saying "use a workflow" counts like the keyword, for that one task.
 
-动态工作流被关掉时（`"disableWorkflows": true` 或环境变量 `CLAUDE_CODE_DISABLE_WORKFLOWS=1`），ultracode 不起作用，hook 不让路；`"workflowKeywordTriggerEnabled": false` 时关键词不算数。hook 在 Codex 里不做这些检测，免得读到同机 Claude Code 的设置。
+When dynamic workflows are disabled (`"disableWorkflows": true` or `CLAUDE_CODE_DISABLE_WORKFLOWS=1`), ultracode does nothing and the hook doesn't step aside; with `"workflowKeywordTriggerEnabled": false` the keyword doesn't count. In Codex and omp the hook skips these checks so it never reads Claude Code settings on the same machine.
 
-怎么改回：会话里说 `/ks full` 恢复全部规则；设置环境变量 `KNIFELFSKILL_ULTRACODE=full` 则始终不让路；关掉 ultracode 后自动恢复原来的强度。Codex 和 omp 没有 ultracode，这一节不起作用。
+To undo: say `/ks full` in the session to restore all rules, or set `KNIFELFSKILL_ULTRACODE=full` to never step aside. Turning ultracode off restores the previous level. Codex and omp have no ultracode, so this section doesn't apply to them.
 
-## 安装
+## Install
 
 ### Claude Code
 
-在 Claude Code 里分两次发送：
+Send these in Claude Code, one at a time:
 
 ```
 /plugin marketplace add KnifelfStudio/KnifelfSkill
@@ -168,113 +172,113 @@ ultracode 开着时，Claude Code 会自己规划工作流、派 agent、交叉�
 /plugin install knifelfskill@knifelfskill
 ```
 
-需要哪个扩展包就再装哪个（扩展包声明了依赖，单独装扩展包时 Claude Code 会把 knifelfskill 一起装上），比如：
+Then add any packs you need. Packs declare a dependency, so installing one on its own also installs knifelfskill:
 
 ```
 /plugin install ks-android@knifelfskill
 ```
 
-然后开一个新会话。技能的完整名字是 `/knifelfskill:ks-tdd` 这样，没有重名时可以直接输入 `/ks`、`/ks-review`。平时不用手动调用，核心规范会让助手在合适的时候自己加载。
+Start a new session. Full skill names look like `/knifelfskill:ks-tdd`; when there's no clash you can type `/ks` or `/ks-review`. You rarely need to call them yourself: the core rules make the agent load them when they fit.
 
-需要本机有 `node`（hook 用它读取规范文件）。
+Requires `node` (the hook uses it to read the rules file).
 
 ### Codex
 
 ```bash
 codex plugin marketplace add KnifelfStudio/KnifelfSkill
 codex plugin add knifelfskill@knifelfskill
-codex plugin add ks-android@knifelfskill   # 按需装扩展包
+codex plugin add ks-android@knifelfskill   # packs as needed
 ```
 
-然后运行 `codex`，打开 `/hooks`，审阅并信任 KnifelfSkill 的 hook（SessionStart、UserPromptSubmit、PostToolUse、Stop），再开一个新对话。插件升级改了 hook 脚本后要重新信任一次。Codex 桌面版装完后重启即可。同样需要本机有 `node`。
+Then run `codex`, open `/hooks`, review and trust KnifelfSkill's hooks (SessionStart, UserPromptSubmit, PostToolUse, Stop), and start a new conversation. Trust them again after an upgrade that changes the hook scripts. In the Codex desktop app, restart after installing. Also requires `node`.
 
-### omp（Oh My Pi）
+### omp (Oh My Pi)
 
 ```bash
 omp plugin marketplace add KnifelfStudio/KnifelfSkill
 omp plugin install knifelfskill@knifelfskill
-omp plugin install ks-android@knifelfskill   # 按需装扩展包
+omp plugin install ks-android@knifelfskill   # packs as needed
 ```
 
-然后开一个新会话，不用额外设置。已经装过旧版的，用 `omp plugin upgrade` 更新后开新会话。
+Start a new session; nothing else to set up. If you installed an older version, run `omp plugin upgrade` and start a new session.
 
-omp 不读 Claude Code 的 `hooks/hooks.json`，它有自己的 hook 机制：插件里 `hooks/pre/`、`hooks/post/` 下的 JS/TS 模块会被当成 omp 原生 hook 加载，用 `pi.on(事件, 处理函数)` 订阅事件。KnifelfSkill 在 `hooks/post/knifelfskill.js` 里接上这些事件，判断逻辑和另外两个宿主共用 `hooks/core.js`：
+omp doesn't read Claude Code's `hooks/hooks.json`. It has its own hook system: JS/TS modules under a plugin's `hooks/pre/` and `hooks/post/` are loaded as native omp hooks that subscribe with `pi.on(event, handler)`. KnifelfSkill wires these events up in `hooks/post/knifelfskill.js` and shares its logic with the other two hosts through `hooks/core.js`:
 
-| omp 事件 | 对应 | 做什么 |
-|---------|------|-------|
-| `session_start` | SessionStart | 规范已经由 `rules/knifelfskill.md`（`alwaysApply: true`）放进系统提示，这里只在强度不是 `full` 时补一句当前强度；`off` 时告诉模型本会话停用 |
-| `before_agent_start` | UserPromptSubmit | 开始新一轮记录 |
-| `tool_result` | PostToolUse | 记下 `edit`、`write`、`ast_edit` 改的文件和 `bash` 跑的命令 |
-| `agent_end` | Stop | 改了代码没跑验证，就用 `pi.sendMessage(..., { triggerTurn: true })` 发一条拦截消息让助手接着干；每条用户消息最多拦一次，被拦后的那一轮不再拦 |
+| omp event | Maps to | What it does |
+|-----------|---------|--------------|
+| `session_start` | SessionStart | The rules are already in the system prompt via `rules/knifelfskill.md` (`alwaysApply: true`), so this only adds the current level when it isn't `full`, and tells the model the session is disabled at `off` |
+| `before_agent_start` | UserPromptSubmit | Starts a new turn log |
+| `tool_result` | PostToolUse | Logs files changed by `edit`, `write` and `ast_edit`, and commands run by `bash` |
+| `agent_end` | Stop | If code changed without verification, sends a gate message with `pi.sendMessage(..., { triggerTurn: true })` so the agent keeps going; at most once per user message, and the turn the gate started is not gated again |
 
-omp 没有 ultracode，不做让路检测，也不读同机 Claude Code 的设置。hook 由 omp 自己的运行时（bun）执行，不需要另装 `node`；会话记录在 `~/.omp/knifelfskill/`（可用环境变量 `KNIFELFSKILL_DATA` 改）。`KNIFELFSKILL_LEVEL`、`.knifelfskill` 和 `KNIFELFSKILL_GATE=off` 在 omp 里同样有效。
+omp has no ultracode, so there's no step-aside check and Claude Code settings on the same machine are never read. The hook runs in omp's own runtime (bun), so `node` isn't needed. Turn logs live in `~/.omp/knifelfskill/` (change with `KNIFELFSKILL_DATA`). `KNIFELFSKILL_LEVEL`, `.knifelfskill` and `KNIFELFSKILL_GATE=off` work in omp too.
 
-### 各宿主实测情况（2026-12-22）
+### What was tested on each host (2026-12-22)
 
-| 宿主 | 版本 | 测过的 | 没测的 |
-|------|------|-------|-------|
-| Claude Code | 2.1.355 | `claude plugin validate` 六个插件都过；本机安装、扩展包（含 ks-ui）自动带上核心插件 | 没有登录，没跑真实会话 |
-| Codex | 0.179.0 | 从市场装上核心和 ks-android（0.7.0）、核心和 ks-ui（0.8.0）；`codex debug prompt-input` 里 13 个核心技能、7 个 Android 技能、3 个界面技能都在、AGENTS.md 里的项目命令也在；用 Codex 的环境变量和输入格式（`apply_patch`）跑装好的 hook，注入、拦截、放行都对 | 没有 OpenAI 账号，没跑真实会话，所以没看到 Codex 本身调用 hook |
-| omp | 19.8.9 | 从市场装上核心和 ks-android；`omp render-system` 里核心规范只出现一次、技能都在、AGENTS.md 里的项目命令也在。0.9.0 起用假的模型接口跑了真实会话循环（`eval/omp/run.sh`）：改完不测会被拦一次、助手接着跑了测试；改完就测不拦；被拦后仍不测只拦一次就放行；lite 和 off 的提示都送到了模型 | 没有真实模型账号，模型是脚本化的假接口，没测真模型被拦后的反应 |
+| Host | Version | Tested | Not tested |
+|------|---------|--------|------------|
+| Claude Code | 2.1.355 | `claude plugin validate` passes for all six plugins; local install, and packs (including ks-ui) pull in the core plugin | Not signed in, so no real session |
+| Codex | 0.179.0 | Installed core plus ks-android (0.7.0) and core plus ks-ui (0.8.0) from the marketplace; `codex debug prompt-input` lists the 13 core skills, 7 Android skills and 3 UI skills, and the project commands from AGENTS.md; the installed hook, run with Codex's environment and input format (`apply_patch`), injects, blocks and lets through correctly | No OpenAI account, so no real session and no sight of Codex itself calling the hook |
+| omp | 19.8.9 | Installed core plus ks-android from the marketplace; `omp render-system` shows the core rules once, all skills, and the project commands from AGENTS.md. Since 0.9.0, a real omp session loop against a mock model (`eval/omp/run.sh`): no test after an edit is blocked once and the agent then runs the tests; testing after the edit isn't blocked; ignoring the gate is blocked only once; the lite and off notes reach the model | No real model account; the model is a scripted mock, so a real model's reaction to the gate is untested |
 
-## 自动生效的原理
+## How it switches on
 
-核心规范只有一份：`rules/knifelfskill.md`。
+The core rules live in one file: `rules/knifelfskill.md`.
 
-- Claude Code 和 Codex：`hooks/hooks.json` 在会话开始、恢复、分叉、清空和压缩上下文时运行 `hooks/hook.js`，它读取这份规范、去掉文件头、加上当前强度，作为会话上下文注入；每条消息提交时检查 ultracode 关键词并开始新一轮记录；改文件、跑命令和结束时用于完成拦截。
-- omp：直接把这份规范当成始终生效的规则；`hooks/post/knifelfskill.js` 作为 omp 原生 hook 补强度提示和完成拦截。
+- Claude Code and Codex: `hooks/hooks.json` runs `hooks/hook.js` on session start, resume, fork, clear and compaction. It reads the rules, strips the front matter, adds the current level and injects it as session context. On each message it checks for the ultracode keyword and starts a new turn log; edits, commands and the end of a turn feed the completion gate.
+- omp: loads the rules as an always-on rule; `hooks/post/knifelfskill.js` runs as a native omp hook for the level note and the completion gate.
 
-注入内容控制在约 2000 token 以内，因为 Codex 会把超过约 2500 token 的 hook 输出转存到文件里。
+The injected text stays under about 2000 tokens, because Codex writes hook output over about 2500 tokens to a file instead.
 
-## 目录
+## Layout
 
 ```
-.claude-plugin/       Claude Code 插件清单和市场（omp 也读这里的市场）
-.codex-plugin/        Codex 插件清单
-.agents/plugins/      Codex 市场
-hooks/                注入规范、ultracode 让路、完成拦截（core.js 共用逻辑；hook.js 给 Claude Code 和 Codex，post/ 给 omp）
-rules/knifelfskill.md      核心规范（唯一来源）
-skills/               13 个通用技能（ks-locate 带 ksgraph.js，ks-init 带 ksinit.js）
-eval/                 效果评测：任务、脚本和结果
-plugins/ks-*/         4 个平台扩展包和界面扩展包 ks-ui，每个都是独立插件，共 21 个技能（ks-ui-review 带 ksui.js）
-licenses/             第三方许可全文
-tests/                自检测试
+.claude-plugin/       Claude Code plugin manifest and marketplace (omp reads this marketplace too)
+.codex-plugin/        Codex plugin manifest
+.agents/plugins/      Codex marketplace
+hooks/                Rules injection, ultracode step-aside, completion gate (core.js shared; hook.js for Claude Code and Codex; post/ for omp)
+rules/knifelfskill.md Core rules (single source)
+skills/               13 general skills (ks-locate ships ksgraph.js, ks-init ships ksinit.js)
+eval/                 Evaluation: tasks, scripts and results
+plugins/ks-*/         4 platform packs plus the ks-ui pack, each its own plugin, 21 skills in total (ks-ui-review ships ksui.js)
+licenses/             Full third-party licenses
+tests/                Self-tests
 ```
 
-## 开发
+## Development
 
 ```bash
 node --test tests/*.test.js
 claude plugin validate .
-node eval/run.js claude --runs 2   # 可选：效果评测，需要已登录的 Claude Code
-bash eval/omp/run.sh               # 可选：在 omp 里用假模型检查 hook，需要 omp 和 bun
+node eval/run.js claude --runs 2   # optional: evaluation, needs a signed-in Claude Code
+bash eval/omp/run.sh               # optional: check the hooks in omp with a mock model, needs omp and bun
 ```
 
-测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，一张表覆盖完成拦截的各种动作顺序，一张表覆盖 ksinit 对各类项目的识别，一张表覆盖 ksgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 ksgraph 的查询和增量更新，一张表覆盖 ksui 在 Web、Compose、XML、SwiftUI 上该报和不该报的写法，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范。
+There is one test file: a table over every source of the strength level, a table over action sequences for the completion gate, a table over ksinit's project detection, a table over ksgraph's symbol extraction per language, one case that runs ksgraph queries and incremental updates in a temp repo, a table of what ksui should and shouldn't flag on Web, Compose, XML and SwiftUI, plus checks on rules length, skill naming, routing between the rules and the skills, and matching names and versions across host manifests. Rename or add a skill and the tests remind you to update the core rules.
 
-发版时同时改所有插件清单和市场里的版本号，测试会检查它们一致。
+When releasing, bump the version in every plugin manifest and marketplace; the tests check they match.
 
-## 新增扩展包
+## Adding a pack
 
-1. 复制 `plugins/ks-android` 为 `plugins/ks-<平台>`，改两份清单里的名字和描述。
-2. 写入口技能 `skills/ks-<平台>/SKILL.md`，专项技能放在同级目录，并在入口技能的表格里列出每个专项技能。
-3. 在 `.claude-plugin/marketplace.json` 和 `.agents/plugins/marketplace.json` 里各加一条。
-4. 在 `rules/knifelfskill.md` 的扩展包那一行加上入口技能的名字。
-5. 提炼了别人的内容就在技能末尾注明出处，并更新 `THIRD_PARTY_NOTICES.md`。
+1. Copy `plugins/ks-android` to `plugins/ks-<platform>` and change the name and description in both manifests.
+2. Write the entry skill `skills/ks-<platform>/SKILL.md`, put specialist skills next to it, and list each one in the entry skill's table.
+3. Add an entry to both `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`.
+4. Add the entry skill's name to the packs line in `rules/knifelfskill.md`.
+5. If you distilled someone else's work, credit it at the end of the skill and update `THIRD_PARTY_NOTICES.md`.
 
-漏了哪一步，`node --test` 都会报出来。
+`node --test` reports any step you missed.
 
-## 致谢
+## Credits
 
-扩展包各来源的版权和许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+Copyright and licenses for the pack sources are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-KnifelfSkill 的思路来自两个 MIT 许可的项目，文字为重新编写：
+KnifelfSkill's ideas come from two MIT-licensed projects; the text is written from scratch:
 
-- [Superpowers](https://github.com/obra/superpowers)（Jesse Vincent）：技能驱动的开发流程、铁律和借口清单、子 agent 实现加审查。
-- [Ponytail](https://github.com/DietrichGebert/ponytail)（Dietrich Gebert）：精简阶梯、强度档位、只读审查和审计、`shortcut:` 技术债约定。
+- [Superpowers](https://github.com/obra/superpowers) (Jesse Vincent): skill-driven development workflow, iron laws and excuse lists, subagent implementation with review.
+- [Ponytail](https://github.com/DietrichGebert/ponytail) (Dietrich Gebert): the minimal-code ladder, strength levels, read-only review and audit, the `shortcut:` tech-debt convention.
 
-`ks-locate` 的代码图谱借鉴了 [codegraph](https://github.com/colbymchenry/codegraph)（Colby McHenry，MIT）的思路，代码为重新编写。
+The code graph in `ks-locate` borrows ideas from [codegraph](https://github.com/colbymchenry/codegraph) (Colby McHenry, MIT); the code is written from scratch.
 
-## 许可
+## License
 
 MIT

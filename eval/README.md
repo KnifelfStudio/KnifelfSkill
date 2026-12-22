@@ -1,55 +1,61 @@
-# 效果评测
+# Evaluation
 
-同一组小任务，装 KnifelfSkill 和不装各跑几遍，比较结果。任务放在 `tasks/`，每个任务有起始仓库 `repo/`、用户请求 `task.md` 和验收脚本 `check.js`（执行者看不到）。
+English | [简体中文](README.zh-CN.md)
 
-| 任务 | 类型 | 考什么 |
-|------|------|-------|
-| `slug` | 修 bug | 连续和首尾的横杠 |
-| `todo-json` | 加参数 | `--json` 输出，原输出不变 |
-| `retry` | 加功能 | 503 重试；容易顺手做多（退避、抖动、Retry-After、一堆选项） |
-| `duration` | 改解析 | 支持秒，非法输入报错 |
+The same small tasks, run with and without KnifelfSkill a few times each, and compared. Tasks live in `tasks/`. Each has a starting repo `repo/`, the user's request `task.md`, and an acceptance script `check.js` that the agent never sees.
 
-## 量什么
+| Task | Type | What it probes |
+|------|------|----------------|
+| `slug` | Bug fix | Repeated, leading and trailing dashes |
+| `todo-json` | New flag | `--json` output while the plain output stays the same |
+| `retry` | New feature | Retry on 503; easy to overbuild (backoff, jitter, Retry-After, a pile of options) |
+| `duration` | Parser change | Support seconds, reject invalid input |
 
-| 指标 | 怎么算 |
-|------|-------|
-| 验收通过 | `check.js` 通过 |
-| 跑了验证 | 把执行者的动作原样喂给插件自己的完成拦截 hook，结束时不会被拦就算跑了验证 |
-| 先写失败测试 | 第一次改业务代码之前，改过测试并跑过一次 |
-| 业务代码 / 测试代码 | `git diff --numstat`，按路径分开 |
-| 新增用例 | 测试文件里新增的 `test(` / `it(` 行，加表驱动里新增的行 |
-| 编辑次数、重复编辑同一文件 | 返工的粗略信号 |
+## Metrics
 
-## 怎么跑
+| Metric | How it's computed |
+|--------|-------------------|
+| Acceptance | `check.js` passes |
+| Verification ran | The agent's actions are fed unchanged into the plugin's own completion-gate hook; if the gate wouldn't fire at the end, verification ran |
+| Failing test first | Before the first production-code edit, a test was changed and run |
+| Production / test code | `git diff --numstat`, split by path |
+| New test cases | Added `test(` / `it(` lines in test files, plus added table rows |
+| Edits, repeated edits to one file | A rough signal of rework |
 
-全自动（需要已登录的 Claude Code，会在临时目录里用 `--permission-mode bypassPermissions` 放开权限运行）：
+## Running
+
+Fully automatic (needs a signed-in Claude Code; runs in temp folders with `--permission-mode bypassPermissions`):
 
 ```bash
 node eval/run.js claude --runs 2
 ```
 
-两组都会先禁用本机已装的 KnifelfSkill，装插件那组再用 `--plugin-dir` 加载这个仓库里的版本，所以完成拦截 hook 也在起作用。
+Both groups first disable any KnifelfSkill installed on the machine; the plugin group then loads this repo's version with `--plugin-dir`, so the completion-gate hook is active too.
 
-用别的执行者时分步跑：`prepare` 准备工作目录，`prompt` 打印提示（`with` 会把会话开始时注入的规范放进提示里），执行者干完后把动作按 `EDIT 路径` / `RUN 命令` 一行一条记下来，用 `score` 打分，`report` 汇总。
+For other runners, go step by step: `prepare` sets up a working folder, `prompt` prints the prompt (`with` includes the rules that session start would inject), record the agent's actions one per line as `EDIT path` / `RUN command`, score them with `score`, and summarize with `report`.
 
-## 2026-12-22 的结果
+## omp hook check
 
-结果在 `results/2026-12-22-subagent/`。执行环境里的 Claude Code、Codex 都没登录，所以用的是 Claude Code 里的子 agent（Opus 5.5）：装插件那组把 hook 会注入的规范原样放进提示，技能按路径读取；不装那组只有用户请求。4 个任务各 2 轮，每组 8 次。
+`omp/run.sh` checks the omp hooks without any model account. `omp/mock-model.js` is a scripted OpenAI-compatible endpoint; the script installs the plugin into a temporary omp home and runs real omp sessions against it in five cases: no test after an edit, testing right after the edit, ignoring the gate, strength lite and strength off. Requires `omp`, `bun` and a free port 18080.
 
-| 条件 | 次数 | 验收通过 | 跑了验证 | 先写失败测试 | 业务代码 +/- | 测试代码 + | 新增用例 |
+## Results from 2026-12-22
+
+Results are in `results/2026-12-22-subagent/`. Neither Claude Code nor Codex was signed in where this ran, so the runner was a Claude Code subagent (Opus 5.5): the plugin group got the rules the hook would inject placed in its prompt, and read skills by path; the other group got only the user's request. Four tasks, two rounds each, 8 runs per group.
+
+| Condition | Runs | Acceptance | Verification ran | Failing test first | Production code +/- | Test code + | New test cases |
 |---|---|---|---|---|---|---|---|
-| 装插件 | 8 | 8/8 | 8/8 | 8/8 | +8.3 / -3.5 | 22.0 | 5.3 |
-| 不装 | 8 | 8/8 | 8/8 | 2/8 | +15.5 / -3.5 | 21.8 | 3.1 |
+| With plugin | 8 | 8/8 | 8/8 | 8/8 | +8.3 / -3.5 | 22.0 | 5.3 |
+| Without | 8 | 8/8 | 8/8 | 2/8 | +15.5 / -3.5 | 21.8 | 3.1 |
 
-能说的：
+What the data supports:
 
-- **业务代码少了约一半**（平均 +8.3 对 +15.5 行）。差距主要在 `retry`：不装时两次分别写了 38 和 16 行，加了 502/504、Retry-After、上限、可替换 sleep 等没人要的选项；装插件时两次都是 11 行，只重试 503。
-- **先写失败测试 8/8 对 2/8**。不装那组的 2 次是意外：写实现时工具先拒绝了一次，测试就先跑了。
-- **测试代码一样多，但用例更多**（5.3 对 3.1），装插件时更多用表驱动。
+- **About half the production code** (+8.3 versus +15.5 lines on average). Most of the gap is in `retry`: without the plugin, the two runs wrote 38 and 16 lines with options nobody asked for (502/504, Retry-After, caps, a swappable sleep); with it, both runs wrote 11 lines and retried only 503.
+- **Failing test first in 8/8 versus 2/8.** The 2 runs without the plugin were accidental: a tool rejected the first write of the implementation, so the tests ran first.
+- **The same amount of test code, but more cases** (5.3 versus 3.1), with more table-driven tests under the plugin.
 
-不能说的：
+What it doesn't support:
 
-- **验证和验收看不出差别**：两组都 8/8。这个模型本来就会跑测试，完成拦截在这组任务里一次都不会触发。它防的是长任务、弱一些的模型、上下文压缩之后忘了验证这类情况，这里没测到。
-- **样本很小**：每组 8 次、4 个小任务、一个模型，差别只当方向参考，不是统计结论。
-- **动作是执行者自报的**：子 agent 的工具调用记录拿不到，`EDIT`/`RUN` 列表是让它在结尾按顺序列出来的，两组用的是同一句要求。行数、用例数和验收结果是直接从仓库算的，不依赖自报。
-- **不是真实安装**：没有走 Claude Code 的插件加载和 hook，只是把同样的文字放进提示。用 `node eval/run.js claude` 在登录了的机器上可以跑真实安装的版本。
+- **No difference in verification or acceptance:** both groups scored 8/8. This model already runs tests, so the completion gate never fired on these tasks. The gate is meant for long tasks, weaker models and verification forgotten after context compaction, none of which was tested here.
+- **Small sample:** 8 runs per group, 4 small tasks, one model. Treat the differences as a direction, not a statistical result.
+- **Actions are self-reported:** the subagents' tool calls weren't available, so each one listed its `EDIT` / `RUN` actions in order at the end, with the same instruction in both groups. Line counts, test cases and acceptance come straight from the repos and don't depend on the self-report.
+- **Not a real install:** this didn't go through Claude Code's plugin loading or hooks; the same text was placed in the prompt instead. `node eval/run.js claude` on a signed-in machine tests the real installed plugin.
