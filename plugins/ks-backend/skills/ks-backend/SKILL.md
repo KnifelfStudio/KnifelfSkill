@@ -1,11 +1,18 @@
 ---
 name: ks-backend
-description: KnifelfSkill 的后端扩展包。在服务端项目（API、Web 服务、后台任务、数据库、消息队列，语言不限）里写接口、数据模型、迁移、测试、调试、验证或审查时使用，补充通用技能的后端做法：接口契约、事务与一致性、并发、性能、可观测性和服务端安全。Use for backend, API, database, server work.
+description: KnifelfSkill 后端扩展包的入口。在服务端项目（API、Web 服务、后台任务、数据库、消息队列，语言不限）里写接口、数据模型、迁移、测试、调试、验证或审查时先加载它：它告诉你通用流程在后端怎么落地，以及该接着加载哪个后端专项技能（PostgreSQL、接口与迁移）。Use for any backend, API, database or server work.
 ---
 
-# 后端扩展
+# 后端扩展入口
 
-这份技能只补充平台做法，流程仍按通用技能走（ks-clarify、ks-plan、ks-tdd、ks-debug、ks-verify、ks-review）。项目已有的约定优先于这里。
+流程仍按通用技能走（ks-clarify、ks-plan、ks-tdd、ks-debug、ks-verify、ks-review）。这里只说后端上的落地方式，以及什么时候转到专项技能。项目已有的约定优先。
+
+## 专项技能
+
+| 情况 | 加载 |
+|------|------|
+| 用 PostgreSQL：建表、选类型、写 SQL、加索引、连接池、RLS、慢查询 | `ks-backend-postgres` |
+| 设计或改接口、错误处理和重试、登录鉴权、线上表结构变更 | `ks-backend-api` |
 
 ## 动手前先看
 
@@ -62,3 +69,7 @@ npm test               # Node
 - 密钥从环境变量或密钥管理服务读取，不进代码、不进日志、不进错误响应。
 - 错误响应不暴露堆栈和内部细节；密码用专门的哈希算法（bcrypt、argon2）。
 - 防丢数据的错误处理不能删：写入失败要报出来，不能吞掉。
+
+## 来源
+
+专项技能提炼自 [supabase/agent-skills](https://github.com/supabase/agent-skills)（Supabase，MIT）和 [wshobson/agents](https://github.com/wshobson/agents)（Seth Hobson，MIT），各技能末尾注明了具体出处。用 Supabase 的项目可以另装 Supabase 官方技能。

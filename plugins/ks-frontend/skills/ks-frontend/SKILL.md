@@ -1,11 +1,19 @@
 ---
 name: ks-frontend
-description: KnifelfSkill 的前端扩展包。在 Web 前端项目（有 package.json 且用 React、Vue、Svelte、Angular 或原生 HTML/CSS/JS）里写页面、组件、样式、测试、调试、验证或审查时使用，补充通用技能的前端做法：组件测试、可访问性、性能、浏览器兼容和前端安全。Use for frontend, React, Vue, CSS, browser work.
+description: KnifelfSkill 前端扩展包的入口。在 Web 前端项目（有 package.json 且用 React、Next.js、Vue、Svelte、Angular 或原生 HTML/CSS/JS）里写页面、组件、样式、测试、调试、验证或审查时先加载它：它告诉你通用流程在前端怎么落地，以及该接着加载哪个前端专项技能（React 性能、界面质量审查、组件设计）。Use for any frontend, React, Next.js, Vue or CSS work.
 ---
 
-# 前端扩展
+# 前端扩展入口
 
-这份技能只补充平台做法，流程仍按通用技能走（ks-clarify、ks-plan、ks-tdd、ks-debug、ks-verify、ks-review）。项目已有的约定优先于这里。
+流程仍按通用技能走（ks-clarify、ks-plan、ks-tdd、ks-debug、ks-verify、ks-review）。这里只说前端上的落地方式，以及什么时候转到专项技能。项目已有的约定优先。
+
+## 专项技能
+
+| 情况 | 加载 |
+|------|------|
+| React/Next.js 的数据获取、包体积、首屏、重渲染性能 | `ks-frontend-react-perf` |
+| 审查或编写页面时检查可访问性、表单、动画、国际化等界面质量 | `ks-frontend-ui-review` |
+| 组件属性越来越多、设计组件库或组件 API | `ks-frontend-components` |
 
 ## 动手前先看
 
@@ -48,11 +56,7 @@ pnpm build
 
 ## 审查时额外看
 
-1. **可访问性**：可点击的元素是 `button` 或 `a` 而不是 `div`；表单控件有 label；图片有 alt；能用键盘操作；焦点可见；颜色对比度够。
-2. **状态和副作用**：effect 依赖不全或多余；请求竞态（后发先至）；组件卸载后还在 setState；列表 key 用了下标。
-3. **性能**：不必要的重复渲染、首屏加载的大依赖、没有懒加载的大图、长列表没有虚拟化（数据量真的大时）。
-4. **兼容**：用到的 API 是否在项目声明支持的浏览器里可用。
-5. **加载、空、错误三种状态**都处理了吗。
+界面相关的改动先过一遍 `ks-frontend-ui-review`，React 代码再对照 `ks-frontend-react-perf` 的前两类（请求瀑布、包体积）。另外看：请求竞态（后发先至）、列表 key 用下标、用到的 API 是否在项目声明支持的浏览器里可用、加载/空/错误三种状态是否都处理了。
 
 ## 安全底线（前端）
 
@@ -61,3 +65,7 @@ pnpm build
 - 令牌优先放 HttpOnly Cookie；放 localStorage 要说明风险。
 - 外链 `target="_blank"` 带 `rel="noopener noreferrer"`；跳转地址来自用户输入时做白名单校验。
 - 前端校验只是体验，后端必须再校验一次。
+
+## 来源
+
+专项技能提炼自 [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)（Vercel，MIT），各技能末尾注明了具体出处。

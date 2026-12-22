@@ -1,62 +1,49 @@
 ---
 name: ks-android
-description: KnifelfSkill 的 Android 扩展包。在 Android 项目（有 build.gradle、build.gradle.kts 或 AndroidManifest.xml）里写代码、写测试、调试、验证或审查时使用，补充通用技能的 Android 做法：Kotlin、Jetpack、Gradle、单元测试与仪器测试、生命周期和主线程问题。Use for Android, Kotlin, Jetpack Compose, Gradle work.
+description: KnifelfSkill Android 扩展包的入口。在 Android 项目（有 build.gradle、build.gradle.kts 或 AndroidManifest.xml）里写代码、测试、调试、验证或审查时先加载它：它告诉你通用流程在 Android 上怎么落地，以及该接着加载哪个 Android 专项技能（测试体系、Compose 性能、ANR、R8、安全、迁移）。Use for any Android, Kotlin, Jetpack Compose or Gradle work.
 ---
 
-# Android 扩展
+# Android 扩展入口
 
-这份技能只补充平台做法，流程仍按通用技能走（ks-clarify、ks-plan、ks-tdd、ks-debug、ks-verify、ks-review）。项目已有的约定优先于这里。
+流程仍按通用技能走（ks-clarify、ks-plan、ks-tdd、ks-debug、ks-verify、ks-review）。这里只说 Android 上的落地方式，以及什么时候转到专项技能。项目已有的约定优先。
 
-## 动手前先看
+## 专项技能
 
-`settings.gradle(.kts)` 的模块划分、`libs.versions.toml`、minSdk 和 targetSdk、用的是 Compose 还是 View、依赖注入（Hilt、Koin 或手写）、异步（协程、Flow 或 RxJava）。新代码跟着项目现有的选择走。
+| 情况 | 加载 |
+|------|------|
+| 建立或审查测试策略，不确定用哪种测试 | `ks-android-testing` |
+| 卡顿、掉帧、重组多、优化 Compose 代码 | `ks-android-compose-perf` |
+| ANR、主线程阻塞、分析 ANR 堆栈 | `ks-android-anr` |
+| 包体积、keep 规则、release 才出的问题 | `ks-android-r8` |
+| 导出组件、Intent、权限、ContentProvider、JNI | `ks-android-security` |
+| 全面屏、大屏适配、升级 AGP 9、XML 迁 Compose、Navigation 3 | `ks-android-modernize` |
 
-## 七步阶梯的 Android 版
+## 通用流程在 Android 上的落地
 
-- 先找平台和 Jetpack 已有的：`ViewModel`、`SavedStateHandle`、`DataStore`、`WorkManager`、`Room`、`Paging`、`Activity Result API`、`registerForActivityResult` 申请权限。
-- 已在用的库能做就不加新库；不为一个工具函数引入整个工具库，Kotlin 标准库（`buildList`、`runCatching`、`takeIf`、集合操作）通常就够。
-- 不为单个页面建 BaseActivity、BaseViewModel 这类基类，不为只有一个实现的仓库写接口，除非测试真的需要替换它。
+- **动手前**：看 `settings.gradle(.kts)` 的模块划分、`libs.versions.toml`、minSdk/targetSdk、Compose 还是 View、依赖注入方式、异步方式（协程、Flow、RxJava）。新代码跟着项目已有的选择走。
+- **七步阶梯**：先找 Jetpack 和平台已有的（`ViewModel`、`SavedStateHandle`、`DataStore`、`WorkManager`、`Room`、Activity Result API、Photo Picker），再看已装的库。不为一个页面建基类，不为只有一个实现的仓库写接口，除非测试要替换它。
+- **TDD**：业务逻辑放在不依赖 Android 框架的类里，用 JVM 单测（`src/test`）；协程用 `runTest` 加 `Dispatchers.setMain`；Kotlin 里用 `listOf(输入 to 期望).forEach` 做表驱动。分层和框架选择见 `ks-android-testing`。
+- **调试**：先读完整的 `adb logcat` 和 `Caused by`；只在 release 复现时先怀疑 R8；配置变更和进程被杀后恢复是常见根因，用开发者选项"不保留活动"复现。ANR 走 `ks-android-anr`。
+- **验证**（按项目实际有的任务跑，以退出码为准）：
 
-## TDD 与测试求精
+  ```bash
+  ./gradlew testDebugUnitTest
+  ./gradlew lintDebug
+  ./gradlew assembleDebug
+  ./gradlew connectedDebugAndroidTest   # 有设备且改动涉及仪器测试时
+  ```
 
-- 业务逻辑放在不依赖 Android 框架的类里，用 JVM 单元测试（`src/test`）测，几毫秒跑完。
-- 协程用 `kotlinx-coroutines-test` 的 `runTest`，主线程调度器用 `Dispatchers.setMain` 替换；Flow 用 `turbine` 或 `first()`/`toList()` 断言。
-- 必须用到 Context 时优先 Robolectric（项目已有的话），真机仪器测试（`src/androidTest`）只留给少数关键流程。
-- Compose 用 `createComposeRule`，按语义（文字、`contentDescription`、`testTag`）找节点，不按布局层级。
-- 表驱动：Kotlin 里用 `listOf(输入 to 期望).forEach { ... }` 或 JUnit5 `@ParameterizedTest` 一个测试覆盖一组边界。
+- **审查时额外看**：生命周期泄漏（长生命周期对象持有 Activity/View、`onDestroyView` 后用 binding）、主线程 I/O、`GlobalScope` 和不绑定生命周期的协程、UI 收集 Flow 没用 `repeatOnLifecycle`、进程被杀后状态丢失、调用高于 minSdk 的 API 没判断版本、targetSdk 升级的行为变化（通知权限、前台服务类型、精确闹钟、分区存储）。安全相关一律走 `ks-android-security`。
 
-## 调试
+## 更专门的领域
 
-- 先读完整的 `adb logcat`（按包名或 PID 过滤），崩溃看 `AndroidRuntime` 的完整堆栈和 `Caused by`。
-- ANR 看 `/data/anr/traces.txt` 或 Play 控制台的 ANR 报告，找主线程在干什么。
-- 只在 release 包复现：先查 R8/ProGuard 规则和反射、序列化用到的类有没有被混淆或裁掉。
-- 配置变更（旋转、深色模式、语言）和进程被杀后恢复是常见根因，用"开发者选项 → 不保留活动"复现。
+Wear OS、Android TV、Android XR、车载、CameraX、Media3 投屏、桌面小组件（Glance）、凭据与身份、端侧 AI（ML Kit GenAI、LiteRT）、Play 结算库升级、Play 政策检查、Perfetto 性能分析，这些 KnifelfSkill 没有提炼。遇到时建议用户安装 Google 官方的 Android skills（[android/skills](https://github.com/android/skills)），它可以和 KnifelfSkill 一起用，Claude Code 里的装法：
 
-## 验证命令
-
-按项目实际有的任务跑，以退出码为准：
-
-```bash
-./gradlew testDebugUnitTest      # JVM 单元测试
-./gradlew lintDebug              # Android Lint
-./gradlew assembleDebug          # 能编译打包
-./gradlew connectedDebugAndroidTest   # 只在有设备或模拟器、且改动涉及仪器测试时
+```
+/plugin marketplace add android/skills
+/plugin install android-skills@android-skills
 ```
 
-多模块项目只改了一个模块时可以先跑 `:模块名:testDebugUnitTest`，交付前跑全量。
+## 来源
 
-## 审查时额外看
-
-1. **生命周期**：Activity、Fragment、View 被长生命周期对象（单例、静态字段、未取消的协程或回调）持有导致泄漏；在 `onDestroyView` 之后访问 binding。
-2. **主线程**：主线程上做磁盘、网络、数据库或大计算；协程在错误的 Dispatcher 上执行；`runBlocking` 出现在主线程。
-3. **协程作用域**：用 `GlobalScope`；没有绑定到 `viewModelScope` 或 `lifecycleScope`；在 UI 里收集 Flow 没用 `repeatOnLifecycle`。
-4. **状态**：进程被杀后状态丢失；配置变更重复请求；Compose 里该 `remember` 的没 remember，或副作用写在组合函数主体里。
-5. **兼容**：调用了高于 minSdk 的 API 却没做版本判断；targetSdk 升级带来的行为变化（通知权限、前台服务类型、精确闹钟、分区存储）。
-
-## 安全底线（Android）
-
-- 不在代码、`BuildConfig` 或资源里放密钥；敏感数据用 `EncryptedSharedPreferences` 或 Keystore。
-- `exported` 的组件要有权限保护，处理外部 Intent 时校验数据；`WebView` 不随意开 `setJavaScriptEnabled` 和 `addJavascriptInterface`。
-- 网络默认 HTTPS，不关闭证书校验，`network_security_config` 不放开明文流量。
-- 日志里不打印令牌、手机号等个人信息；release 包关掉调试日志。
-- 只申请功能需要的权限，并处理用户拒绝的情况。
+专项技能提炼自 [android/skills](https://github.com/android/skills)（Google LLC，Apache-2.0），各技能末尾注明了具体出处。

@@ -26,16 +26,16 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 
 ### 平台扩展包
 
-通用技能之外，可以按需再装平台扩展包。扩展包只补充平台做法（用什么测试工具、跑什么验证命令、调试看哪里、审查多看什么、平台的安全底线），流程仍走通用技能。核心规范知道这四个包，装了的话助手会在对应项目里自动一起加载。
+通用技能管流程，扩展包装的是各平台上模型容易做错、需要专门知识的地方。每个扩展包都提炼自该平台知名的开源技能仓库，用中文重写并接入 KnifelfSkill 的流程。每个包有一个入口技能，在对应项目里自动加载，再按情况转到专项技能。
 
-| 扩展包 | 适用 |
-|-------|------|
-| `ks-frontend` | Web 前端：组件测试、可访问性、性能、前端安全 |
-| `ks-backend` | 服务端：接口契约、事务与幂等、N+1、服务端安全 |
-| `ks-android` | Android：Kotlin、Jetpack、Gradle、生命周期、主线程 |
-| `ks-ios` | iOS：Swift、SwiftUI、XCTest、并发、内存 |
+| 扩展包 | 专项技能 | 提炼自 |
+|-------|---------|-------|
+| `ks-android` | 测试体系（`ks-android-testing`）、Compose 性能（`ks-android-compose-perf`）、ANR 审计与堆栈诊断（`ks-android-anr`）、R8 规则（`ks-android-r8`）、Intent/权限/JNI 安全（`ks-android-security`）、全面屏/大屏/AGP 9/XML 迁 Compose/Navigation 3（`ks-android-modernize`） | Google 官方 [android/skills](https://github.com/android/skills) |
+| `ks-frontend` | React/Next.js 性能（`ks-frontend-react-perf`）、界面质量审查（`ks-frontend-ui-review`）、组件组合模式（`ks-frontend-components`） | Vercel 的 [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
+| `ks-backend` | PostgreSQL 最佳实践（`ks-backend-postgres`）、接口/错误/鉴权/零停机迁移（`ks-backend-api`） | [supabase/agent-skills](https://github.com/supabase/agent-skills)、[wshobson/agents](https://github.com/wshobson/agents) |
+| `ks-ios` | SwiftUI（`ks-ios-swiftui`）、可访问性与窗口适配（`ks-ios-design`）、Swift 并发（`ks-ios-concurrency`） | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill)、[AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill)、[AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) |
 
-扩展包是同一个市场里的独立插件，先装 `knifelfskill`，再装你需要的扩展包，安装命令见下面各宿主。
+扩展包是同一个市场里的独立插件，先装 `knifelfskill`，再装你需要的扩展包，安装命令见下面各宿主。原仓库里更专门的领域（比如 Wear OS、车载、端侧 AI、Supabase 平台功能）没有提炼，入口技能会在遇到时建议安装官方技能。
 
 ### 七步阶梯
 
@@ -122,7 +122,8 @@ omp plugin install ks-android@knifelfskill   # 按需装扩展包
 hooks/                SessionStart hook
 rules/knifelfskill.md      核心规范（唯一来源）
 skills/               11 个通用技能
-plugins/ks-*/         4 个平台扩展包，每个都是独立插件
+plugins/ks-*/         4 个平台扩展包，每个都是独立插件，共 18 个技能
+licenses/             第三方许可全文
 tests/                自检测试
 ```
 
@@ -139,13 +140,17 @@ claude plugin validate .
 
 ## 新增扩展包
 
-1. 复制 `plugins/ks-android` 为 `plugins/ks-<平台>`，改两份清单里的名字和描述，重写 `skills/ks-<平台>/SKILL.md`。
-2. 在 `.claude-plugin/marketplace.json` 和 `.agents/plugins/marketplace.json` 里各加一条。
-3. 在 `rules/knifelfskill.md` 的扩展包那一行加上它的名字。
+1. 复制 `plugins/ks-android` 为 `plugins/ks-<平台>`，改两份清单里的名字和描述。
+2. 写入口技能 `skills/ks-<平台>/SKILL.md`，专项技能放在同级目录，并在入口技能的表格里列出每个专项技能。
+3. 在 `.claude-plugin/marketplace.json` 和 `.agents/plugins/marketplace.json` 里各加一条。
+4. 在 `rules/knifelfskill.md` 的扩展包那一行加上入口技能的名字。
+5. 提炼了别人的内容就在技能末尾注明出处，并更新 `THIRD_PARTY_NOTICES.md`。
 
 漏了哪一步，`node --test` 都会报出来。
 
 ## 致谢
+
+扩展包各来源的版权和许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 KnifelfSkill 的思路来自两个 MIT 许可的项目，文字为重新编写：
 

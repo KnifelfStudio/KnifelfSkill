@@ -1,11 +1,19 @@
 ---
 name: ks-ios
-description: KnifelfSkill 的 iOS 扩展包。在 iOS 或 Apple 平台项目（有 .xcodeproj、.xcworkspace 或 Package.swift）里写代码、写测试、调试、验证或审查时使用，补充通用技能的 iOS 做法：Swift、SwiftUI、UIKit、XCTest、并发、内存和主线程问题。Use for iOS, Swift, SwiftUI, Xcode work.
+description: KnifelfSkill iOS 扩展包的入口。在 iOS 或 Apple 平台项目（有 .xcodeproj、.xcworkspace 或 Package.swift）里写代码、测试、调试、验证或审查时先加载它：它告诉你通用流程在 iOS 上怎么落地，以及该接着加载哪个 iOS 专项技能（SwiftUI、界面适配与可访问性、Swift 并发）。Use for any iOS, Swift, SwiftUI or Xcode work.
 ---
 
-# iOS 扩展
+# iOS 扩展入口
 
-这份技能只补充平台做法，流程仍按通用技能走（ks-clarify、ks-plan、ks-tdd、ks-debug、ks-verify、ks-review）。项目已有的约定优先于这里。
+流程仍按通用技能走（ks-clarify、ks-plan、ks-tdd、ks-debug、ks-verify、ks-review）。这里只说 iOS 上的落地方式，以及什么时候转到专项技能。项目已有的约定优先。
+
+## 专项技能
+
+| 情况 | 加载 |
+|------|------|
+| 写或审查 SwiftUI：状态与数据流、ForEach、导航、废弃 API、性能 | `ks-ios-swiftui` |
+| 可访问性、设计规范、iPad 多任务和折叠屏适配、安全区、工具栏、本地化 | `ks-ios-design` |
+| 并发编译错误、数据竞争、async/await 改写、Swift 6 迁移 | `ks-ios-concurrency` |
 
 ## 动手前先看
 
@@ -59,3 +67,7 @@ swiftlint                                    # 项目配置了的话
 - URL Scheme 和 Universal Link 传进来的参数要校验。
 - 日志里不打印个人信息和令牌，用 `Logger` 的 `privacy` 标注。
 - 只申请需要的权限，Info.plist 里写清用途说明，并处理用户拒绝。
+
+## 来源
+
+专项技能提炼自 [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill)（Paul Hudson，MIT）、[AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill) 和 [AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill)（Antoine van der Lee，MIT），各技能末尾注明了具体出处。SwiftData、Swift Testing 等更多主题可以另装 [twostraws/Swift-Agent-Skills](https://github.com/twostraws/Swift-Agent-Skills) 列出的技能。

@@ -67,7 +67,9 @@ test('核心和扩展包的每个技能 name 与目录一致、有 description�
     const fm = frontmatter(read(`${r}/skills/${dir}/SKILL.md`));
     assert.equal(fm.name, dir);
     assert.ok(fm.description && fm.description.length <= 1024, `${dir} description`);
-    assert.ok(rules.includes(`\`${dir}\``), `核心规范没有提到 ${dir}`);
+    // 核心技能和扩展包入口由核心规范路由；扩展包里的专项技能由该包的入口技能路由。
+    const entry = r === '.' || dir === path.basename(r) ? rules : read(`${r}/skills/${path.basename(r)}/SKILL.md`);
+    assert.ok(entry.includes(`\`${dir}\``), `${dir} 没有被路由到`);
   }
   for (const [, name] of rules.matchAll(/`(ks[\w-]*)`/g)) {
     assert.ok(skills.includes(name), `核心规范提到了不存在的技能 ${name}`);
