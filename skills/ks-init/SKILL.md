@@ -5,7 +5,7 @@ description: Record the project's build, test, lint and run commands and module 
 
 # Project init
 
-Goal: let verify-before-done know which command to run. Output is a marked "项目命令（KnifelfSkill）" block in CLAUDE.md / AGENTS.md, read by all three hosts; the completion-gate hook takes test commands from it too.
+Goal: let verify-before-done know which command to run. Output is a marked "Project commands (KnifelfSkill)" block in CLAUDE.md / AGENTS.md, read by all three hosts; the completion-gate hook takes test commands from it too.
 
 ## Tool: ksinit
 

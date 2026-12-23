@@ -13,7 +13,7 @@ description: Run the command that proves a claim and read its output before sayi
 
 Before saying "done", "passing", "fixed":
 
-1. **Find the command**: what proves the claim? Use the test, build, lint commands in the "项目命令（KnifelfSkill）" section of CLAUDE.md / AGENTS.md; if absent, find them in build files and CI config and suggest the user run `/ks-init` to record them.
+1. **Find the command**: what proves the claim? Use the test, build, lint commands in the "Project commands (KnifelfSkill)" block of CLAUDE.md / AGENTS.md (between `<!-- knifelfskill:init` markers); if absent, find them in build files and CI config and suggest the user run `/ks-init` to record them.
 2. **Run it fully**: now, complete; not a previous result.
 3. **Read the output**: exit code, failure count, warnings.
 4. **Compare**: does the output prove the claim?

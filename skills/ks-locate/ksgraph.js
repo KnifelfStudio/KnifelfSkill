@@ -1,20 +1,20 @@
 #!/usr/bin/env node
-// ksgraph：KnifelfSkill 的本地代码图谱，零依赖，只要 node。
-// 思路借鉴 codegraph（colbymchenry/codegraph，MIT）：先建符号索引，一次查询给出定义、源码、调用方、被调用方和影响面。
-// 代码是重新写的，做法也更轻：正则抽符号（不用 tree-sitter），JSON 存索引（不用 SQLite），
-// 引用不入库、查询时用 git grep 现查，每次查询前按 mtime/size 增量同步（不常驻进程、不监听文件）。
+// ksgraph: KnifelfSkill's local code graph. Zero deps, node only.
+// Idea from codegraph (colbymchenry/codegraph, MIT): build a symbol index; one query gives definition, source, callers, callees and impact.
+// Rewritten and lighter: regex symbol extraction (no tree-sitter), JSON index (no SQLite),
+// refs not stored but found via git grep at query time; incremental sync by mtime/size before each query (no daemon, no watcher).
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-// 解析规则一改（本文件大小变化），旧索引自动作废重建。
+// Parser changes (this file's size changes) invalidate old indexes, which then rebuild.
 const INDEX_VERSION = `1:${fs.statSync(__filename).size}`;
 const DIR = '.ksgraph';
 const MAX_BYTES = 1 << 20;
 const SKIP_DIRS = new Set(['node_modules', 'build', 'dist', 'out', 'target', 'vendor', 'Pods', 'DerivedData', '__pycache__', 'venv', 'coverage']);
 
-// ---------- 语言和定义规则 ----------
+// ---------- Languages and definition rules ----------
 const EXT = {};
 for (const [lang, exts] of Object.entries({
   kotlin: 'kt kts', java: 'java cs dart', scala: 'scala', c: 'c h cc cpp cxx hpp hh m mm', js: 'js jsx mjs cjs ts tsx mts cts vue svelte',
@@ -24,7 +24,7 @@ for (const [lang, exts] of Object.entries({
 const ANN = String.raw`(?:@[\w.]+(?:\([^)]*\))?\s+)*`;
 const mods = (words) => String.raw`(?:(?:${words})\s+)*`;
 const TYPE_KW = 'class|interface|enum|record|struct|union|trait|object|mixin|extension|namespace|protocol|actor|module|impl|type';
-// 每条规则：[正则(带 k 和 n 两个命名组), 固定 kind（可省，省了用 k 组）]。每行只取第一条命中的规则。
+// Each rule: [regex (named groups k and n), fixed kind (optional; defaults to group k)]. First matching rule per line wins.
 const RULES = {
   kotlin: [[String.raw`^\s*${mods('public|private|protected|internal')}companion\s+object\b\s*(?<n>\w*)`, 'object'], [String.raw`^\s*${ANN}${mods('public|private|protected|internal|abstract|open|final|override|data|sealed|enum|annotation|inner|value|inline|suspend|operator|infix|tailrec|external|const|lateinit|expect|actual|fun(?=\s+interface)')}(?<k>class|interface|object|fun|val|var|typealias)\s+(?:<[^>]*>\s*)?(?:[\w.?<>]+\.)?(?<n>\w+)`]],
   java: [
@@ -42,7 +42,7 @@ const RULES = {
     [String.raw`^\s*(?:export\s+)?(?:const|let|var)\s+(?<n>[\w$]+)\s*(?::[^=]+)?=\s*(?:async\s+)?(?:function\b|(?:<.*?>\s*)?\(|[\w$]+\s*=>)`, 'function'],
     [String.raw`^\s*(?:export\s+)?(?:const|let|var)\s+(?<n>[\w$]+)\s*(?::[^=]+)?=`, 'var'],
     [String.raw`^\s*${mods('public|private|protected|static|readonly|async|override|abstract|get|set')}(?<n>#?[\w$]+)\s*(?:<[^>]*>)?\s*\([^)]*\)\s*(?::\s*[^{=;]+)?\{`, 'method'],
-    // 类体里直接一层的 `name(` / `name<T>(` 就是方法，参数可以跨行。
+    // `name(` / `name<T>(` directly in a class body is a method; params may span lines.
     [String.raw`^\s*${mods('public|private|protected|static|readonly|async|override|abstract|get|set')}(?<n>#?[\w$]+)\s*(?:<.*>)?\s*\(`, 'method', 'classBody'],
   ],
   go: [
@@ -74,14 +74,14 @@ for (const k of Object.keys(RULES)) RULES[k] = RULES[k].map(([re, kind, only]) =
 
 const NOT_A_TYPE = new Set('return new else throw case goto await yield delete typeof sizeof using import package if for while switch catch do'.split(' '));
 const NOT_A_NAME = new Set('if for while switch catch return function do else with new typeof sizeof super this constructor'.split(' '));
-const MEMBER_ONLY = new Set(['val', 'var', 'let', 'const', 'prop', 'res', 'id', 'macro']); // 没有自己的代码块
+const MEMBER_ONLY = new Set(['val', 'var', 'let', 'const', 'prop', 'res', 'id', 'macro']); // no body of its own
 const FUNC_KINDS = new Set(['fun', 'func', 'function', 'function*', 'method', 'def', 'init', 'fn']);
 const INDENT_LANGS = new Set(['python', 'ruby']);
-const QUOTE_IS_STRING = new Set(['js', 'python', 'ruby', 'php']); // 其余语言里单引号只用于字符字面量（Rust 还有生命周期 'a）
+const QUOTE_IS_STRING = new Set(['js', 'python', 'ruby', 'php']); // elsewhere single quotes are char literals only (plus Rust lifetimes 'a)
 
-// 去掉字符串和注释，保留长度以外的结构，用于数括号。state 记录跨行的块注释和三引号。
+// Strip strings and comments, keep structure, for brace counting. state tracks multi-line block comments and triple quotes.
 function strip(line, lang, state) {
-  if (lang === 'xml') return line; // XML 的名字都在引号里，原样保留
+  if (lang === 'xml') return line; // XML names are all in quotes; keep as is
   let out = '';
   const hash = lang === 'python' || lang === 'ruby';
   for (let i = 0; i < line.length; i++) {
@@ -103,7 +103,7 @@ function strip(line, lang, state) {
     if (c === '"' || c === "'" || c === '`') {
       let j = i + 1;
       while (j < line.length && line[j] !== c) j += line[j] === '\\' ? 2 : 1;
-      if (j < line.length) { out += c + c; i = j; continue; } // 同一行没闭合的引号（Rust 生命周期等）当普通字符
+      if (j < line.length) { out += c + c; i = j; continue; } // quote unclosed on the same line (Rust lifetime etc.) is a plain char
     }
     out += c;
   }
@@ -115,7 +115,7 @@ function parse(text, lang) {
   const lines = text.split('\n');
   const syms = []; // [name, kind, line, end, parentIndex]
   const state = {};
-  const open = []; // 已经进入代码块的符号 {i, depth}
+  const open = []; // symbols whose body we're inside {i, depth}
   let depth = 0, parens = 0, pending = -1, pendingAge = 0;
   const indents = [];
   const parent = () => (pending >= 0 ? pending : open.length ? open[open.length - 1].i : -1);
@@ -135,7 +135,7 @@ function parse(text, lang) {
       const name = n || { init: 'init', object: 'Companion' }[kind] || '';
       if (!name || NOT_A_NAME.has(name)) break;
       const p = INDENT_LANGS.has(lang) ? -1 : parent();
-      // 函数体里的局部变量不算符号。
+      // Locals inside function bodies are not symbols.
       if (MEMBER_ONLY.has(kind) && p >= 0 && FUNC_KINDS.has(syms[p][1])) break;
       if (lang === 'js' && kind === 'var' && p >= 0) break;
       syms.push([name, kind, ln + 1, ln + 1, p]);
@@ -149,8 +149,8 @@ function parse(text, lang) {
       else if (c === ')') parens = Math.max(0, parens - 1);
       else if (c === '{') {
         depth++;
-        // `} catch {`、`} else {` 这类同一行接着开的块仍属于刚关上的符号。
-        // 参数列表里的 { 是解构或类型，不是函数体。
+        // Blocks reopened on the same line (`} catch {`, `} else {`) still belong to the symbol just closed.
+        // { inside a param list is destructuring or a type, not a body.
         const i = pending >= 0 ? pending : reopen;
         if (i >= 0 && parens === 0) { open.push({ i, depth }); pending = reopen = -1; took = true; }
       } else if (c === '}') {
@@ -159,8 +159,8 @@ function parse(text, lang) {
         if (parens === 0) pending = -1;
       } else if (c === ';' && parens === 0) pending = reopen = -1;
     }
-    // 定义行或紧接着的下一行（括号里的续行不算）没有 { 就当它没有代码块；
-    // `fun x() = expr` 这种一行写完的表达式体当行就结束。
+    // No { on the definition line or the next one (paren continuations excluded) means no body;
+    // one-line expression bodies like `fun x() = expr` end on that line.
     if (pending >= 0 && !took && parens === 0) {
       if (++pendingAge > 1 || (syms[pending][2] === ln + 1 && /=[^=>]*\S/.test(code) && !/[=({,:]\s*$/.test(code))) pending = -1;
     }
@@ -184,7 +184,7 @@ function parse(text, lang) {
   return syms;
 }
 
-// ---------- 索引与增量同步 ----------
+// ---------- Index and incremental sync ----------
 function git(root, args, opts = {}) {
   return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'ignore'], ...opts });
 }
@@ -214,7 +214,7 @@ function load(root, { rebuild = false } = {}) {
   const dir = path.join(root, DIR), file = path.join(dir, 'index.json');
   let idx = { version: INDEX_VERSION, files: {} };
   if (!rebuild) {
-    try { const old = JSON.parse(fs.readFileSync(file, 'utf8')); if (old.version === INDEX_VERSION) idx = old; } catch { /* 没有索引或已损坏：重建 */ }
+    try { const old = JSON.parse(fs.readFileSync(file, 'utf8')); if (old.version === INDEX_VERSION) idx = old; } catch { /* missing or corrupt index: rebuild */ }
   }
   const seen = new Set();
   let changed = 0;
@@ -227,7 +227,7 @@ function load(root, { rebuild = false } = {}) {
     if (old && old.m === st.mtimeMs && old.s === st.size) continue;
     const text = fs.readFileSync(path.join(root, rel), 'utf8');
     const lang = EXT[path.extname(rel).toLowerCase()];
-    // 压缩过的单行大文件没有可读的结构，跳过。
+    // Skip minified single-line files; no readable structure.
     const syms = /\n/.test(text.slice(0, 5000)) || text.length < 5000 ? parse(text, lang) : [];
     idx.files[rel] = { m: st.mtimeMs, s: st.size, l: lang, y: syms };
     changed++;
@@ -235,7 +235,7 @@ function load(root, { rebuild = false } = {}) {
   for (const rel of Object.keys(idx.files)) if (!seen.has(rel)) { delete idx.files[rel]; changed++; }
   if (changed) {
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, '.gitignore'), '*\n'); // 索引永远不进用户的 git
+    fs.writeFileSync(path.join(dir, '.gitignore'), '*\n'); // index never enters the user's git
     const tmp = `${file}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(idx));
     fs.renameSync(tmp, file);
@@ -259,7 +259,7 @@ function flatten(idx) {
   return { all, byName, byFile };
 }
 
-// ---------- 查询 ----------
+// ---------- Queries ----------
 const words = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9\u4e00-\u9fff]+/).filter(Boolean);
 const loc = (s) => (s.end > s.line ? `${s.file}:${s.line}-${s.end}` : `${s.file}:${s.line}`);
 const qualified = (g, s) => (s.parent >= 0 ? `${g.all[s.parent].name}.${s.name}` : s.name);
@@ -287,7 +287,7 @@ function rank(g, query) {
       if (fp.includes(t)) sc += 4;
     }
     if (/[.#:]/.test(query) && s.parent >= 0 && query.startsWith(`${g.all[s.parent].name}`)) sc += 30;
-    if (sc < (terms.length > 1 ? 15 * terms.length - 7 : 1)) continue; // 多个词时要求大多数词都对上
+    if (sc < (terms.length > 1 ? 15 * terms.length - 7 : 1)) continue; // with several terms, most must match
     if (!MEMBER_ONLY.has(s.kind)) sc += 3;
     if (TEST_PATH.test(s.file)) sc -= 5;
     scored.push([sc, s]);
@@ -295,7 +295,7 @@ function rank(g, query) {
   return scored.sort((a, b) => b[0] - a[0] || a[1].file.length - b[1].file.length);
 }
 
-// 按需查引用：git grep 整词，再映射到所在符号。不是 git 仓库时扫已索引的文件。
+// Refs on demand: git grep whole word, map to the enclosing symbol. Outside git, scan indexed files.
 function grep(g, needles, { word = true, ignoreCase = false } = {}) {
   needles = [].concat(needles);
   if (!needles.length) return [];
@@ -316,7 +316,7 @@ function grep(g, needles, { word = true, ignoreCase = false } = {}) {
   }).filter(Boolean);
 }
 
-// 一次 git grep 查多个名字，命中行里不是定义本身的算引用。
+// One git grep for several names; hit lines that aren't the definition itself count as refs.
 function refs(g, names) {
   names = [].concat(names);
   const defs = new Set(names.flatMap((n) => (g.byName.get(n) || []).map((s) => `${s.file}:${s.line}`)));
@@ -325,7 +325,7 @@ function refs(g, names) {
 
 const TEST_PATH = /(^|\/)(test|tests|__tests__|androidTest|testFixtures|[\w-]*-test)\/|(Test|Tests|Spec)\.\w+$|\.(test|spec)\.|_test\.|(^|\/)Fake/;
 
-// 同名定义有多个时挑最可能的：`Foo.bar` / `foo.bar` 里的 Foo 对上父符号优先，其次同文件，其次非测试代码。
+// Pick the likeliest of same-named defs: parent matching Foo in `Foo.bar` / `foo.bar` first, then same file, then non-test code.
 function resolve(g, name, qual, from) {
   const defs = (g.byName.get(name) || []).filter((d) => !MEMBER_ONLY.has(d.kind) && !(d.file === from.file && d.line > from.line && d.end <= from.end));
   const score = (d) => (qual && d.parent >= 0 && g.all[d.parent].name.toLowerCase() === qual.toLowerCase() ? 10 : 0)
@@ -334,7 +334,7 @@ function resolve(g, name, qual, from) {
 }
 
 function callees(g, s) {
-  const lines = readLines(g, s.file).slice(s.line - 1, s.end), state = {}; // 含定义行：参数类型和表达式体也算
+  const lines = readLines(g, s.file).slice(s.line - 1, s.end), state = {}; // include the def line: param types and expression bodies count
   const lang = g.idx.files[s.file].l, seen = new Set(), out = [];
   for (const l of lines) {
     for (const [, qual, id] of strip(l, lang, state).matchAll(/(?:([A-Za-z_$][\w$]*)\s*(?:\?\.|\.|::|->))?([A-Za-z_$][\w$]*)/g)) {
@@ -352,35 +352,35 @@ function impact(g, name, depth = 2, cap = 40) {
   for (let d = 0; d < depth && frontier.length; d++) {
     const next = new Map();
     for (const r of refs(g, frontier)) if (r.in && !done.has(r.in.name)) next.set(`${r.in.name}@${r.in.file}`, r.in);
-    // 测试不会再被别人调用；setup、Factory 这类到处重名的名字沿着往下查只会带出噪音，都不往下展开。
-    // 生产代码排前面，测试排后面。
+    // Tests aren't called by others; common names like setup/Factory only add noise. Don't expand either.
+    // Production code first, tests last.
     const level = [...next.values()].sort((a, b) => TEST_PATH.test(a.file) - TEST_PATH.test(b.file)).slice(0, cap);
     level.forEach((s) => done.add(s.name));
     levels.push(level);
-    // 嵌套类型（Foo.Factory）一般带着外层名字被引用，外层已经算过，也不展开。
+    // Nested types (Foo.Factory) are usually referenced via the outer name, already counted; don't expand.
     frontier = level.filter((s) => !TEST_PATH.test(s.file) && g.byName.get(s.name).length <= 3
       && (s.parent < 0 || FUNC_KINDS.has(s.kind))).map((s) => s.name);
   }
   return levels;
 }
 
-// ---------- 输出 ----------
+// ---------- Output ----------
 function printRefs(g, hits, limit, out) {
-  if (!hits.length) return out.push('  （没有找到）');
+  if (!hits.length) return out.push('  (none found)');
   const byFile = new Map();
   for (const h of hits) { if (!byFile.has(h.file)) byFile.set(h.file, []); byFile.get(h.file).push(h); }
   let n = 0;
   for (const [file, hs] of byFile) {
-    if (n >= limit) { out.push(`  ……还有 ${hits.length - n} 处`); break; }
+    if (n >= limit) { out.push(`  ... ${hits.length - n} more`); break; }
     out.push(`  ${file}`);
-    for (const h of hs) { if (n++ >= limit) break; out.push(`    ${h.line}: ${h.text}${h.in ? `    〔在 ${qualified(g, h.in)}〕` : ''}`); }
+    for (const h of hs) { if (n++ >= limit) break; out.push(`    ${h.line}: ${h.text}${h.in ? `    (in ${qualified(g, h.in)})` : ''}`); }
   }
 }
 
 function printSource(g, s, max, out) {
   const lines = readLines(g, s.file), last = Math.min(s.end, s.line + max - 1);
   for (let i = s.line; i <= last; i++) out.push(`${String(i).padStart(5)}  ${lines[i - 1] ?? ''}`);
-  if (last < s.end) out.push(`  ……省略 ${s.end - last} 行，用 Read 读 ${s.file} 第 ${last + 1}-${s.end} 行`);
+  if (last < s.end) out.push(`  ... ${s.end - last} more lines; Read ${s.file} lines ${last + 1}-${s.end}`);
 }
 
 const listLine = (g, s) => `  ${s.kind.padEnd(9)} ${qualified(g, s).padEnd(36)} ${loc(s)}`;
@@ -391,11 +391,11 @@ function explore(g, query, { limit = 30 } = {}) {
   const text = query.replace(/^["'](.*)["']$/, '$1');
   if (isText) {
     const hits = grep(g, text, { word: false, ignoreCase: true }).map((h) => ({ ...h, in: enclosing(g, h.file, h.line) }));
-    out.push(`## 文本 "${text}" 出现在 ${hits.length} 处`);
+    out.push(`## Text "${text}": ${hits.length} hits`);
     printRefs(g, hits, limit, out);
   }
   const ranked = rank(g, isText ? text : query).map(([, s]) => s);
-  // `Foo.bar` 这样带前缀的名字，先按前缀挑出 Foo 里的 bar。
+  // For a qualified name like `Foo.bar`, prefer bar inside Foo.
   const [, qual, bare] = query.match(/^(?:.*?([\w$]+)[.#:]+)?([\w$]+)$/) || [];
   let exact = ranked.filter((s) => s.name === bare || s.name.toLowerCase() === query.toLowerCase());
   const inQual = exact.filter((s) => s.parent >= 0 && g.all[s.parent].name === qual);
@@ -407,22 +407,22 @@ function explore(g, query, { limit = 30 } = {}) {
     }
     const name = exact[0].name;
     const r = refs(g, name);
-    out.push(`## 引用 ${name} 的地方（${r.length} 处）`);
+    out.push(`## References to ${name} (${r.length})`);
     printRefs(g, r, limit, out);
     if (!MEMBER_ONLY.has(exact[0].kind)) {
       const c = callees(g, exact[0]);
-      if (c.length) { out.push(`## ${name} 用到的项目内符号`); c.slice(0, 20).forEach((s) => out.push(listLine(g, s))); }
+      if (c.length) { out.push(`## Project symbols used by ${name}`); c.slice(0, 20).forEach((s) => out.push(listLine(g, s))); }
     }
     const imp = impact(g, name);
     if (imp.some((l) => l.length)) {
-      out.push(`## 改 ${name} 的影响面`);
-      imp.forEach((level, i) => level.length && out.push(`  第 ${i + 1} 层（${level.length}）：${level.slice(0, 15).map((s) => qualified(g, s)).join('、')}${level.length > 15 ? ' ……' : ''}`));
+      out.push(`## Impact of changing ${name}`);
+      imp.forEach((level, i) => level.length && out.push(`  Level ${i + 1} (${level.length}): ${level.slice(0, 15).map((s) => qualified(g, s)).join(', ')}${level.length > 15 ? ' ...' : ''}`));
     }
   } else {
     const top = ranked.slice(0, 15);
-    out.push(top.length ? `## 名字最接近的符号` : `## 没有名字相近的符号：换个词，或者给查询加上引号按字面搜`);
+    out.push(top.length ? `## Closest symbol names` : `## No similar symbol names: try another word, or quote the query for a literal search`);
     top.forEach((s) => out.push(listLine(g, s)));
-    if (top.length && !isText) { out.push(`## 第一个的源码`); printSource(g, top[0], 40, out); }
+    if (top.length && !isText) { out.push(`## Source of the first`); printSource(g, top[0], 40, out); }
   }
   return out.join('\n');
 }
@@ -440,34 +440,34 @@ function main(argv) {
   const cmd = CMDS.includes(args[0]) ? args.shift() : args.length ? 'explore' : 'help';
   const query = args.join(' ');
   if (cmd === 'help' || (!query && !['status', 'index'].includes(cmd))) {
-    return `用法：ksgraph <命令> <查询> [--root 目录] [--limit 30] [--depth 2]
-  explore <名字|"一段文字">  一次给出定义、源码、引用、用到的符号和影响面（默认命令）
-  find <名字或关键词>        按名字找符号，列出 kind、位置
-  refs <名字>                谁引用了它（含所在函数），别名 callers
-  callees <名字>             它用到了哪些项目内符号
-  impact <名字>              改它会波及哪些符号（按层）
-  text <文字>                按字面搜报错、日志、路由等，标出所在函数
-  status | index             索引状态 | 强制重建`;
+    return `Usage: ksgraph <command> <query> [--root dir] [--limit 30] [--depth 2]
+  explore <name|"some text">  definition, source, refs, callees and impact in one go (default)
+  find <name or keywords>     find symbols by name; shows kind, location
+  refs <name>                 who references it (with enclosing function); alias callers
+  callees <name>              project symbols it uses
+  impact <name>               symbols affected by changing it (by level)
+  text <text>                 literal search for errors, logs, routes etc.; shows enclosing function
+  status | index              index status | force rebuild`;
   }
   const g = load(findRoot(opts.root || process.cwd()), { rebuild: cmd === 'index' });
   const out = [];
   if (cmd === 'status' || cmd === 'index') {
     const langs = {};
     for (const f of Object.values(g.idx.files)) langs[f.l] = (langs[f.l] || 0) + 1;
-    return `项目 ${g.root}\n索引 ${DIR}/index.json：${Object.keys(g.idx.files).length} 个文件，${g.all.length} 个符号，本次更新 ${g.changed} 个文件\n语言：${Object.entries(langs).map(([l, n]) => `${l} ${n}`).join('，')}`;
+    return `Project ${g.root}\nIndex ${DIR}/index.json: ${Object.keys(g.idx.files).length} files, ${g.all.length} symbols, ${g.changed} files updated\nLanguages: ${Object.entries(langs).map(([l, n]) => `${l} ${n}`).join(', ')}`;
   }
   if (cmd === 'explore') return explore(g, query, opts);
-  if (cmd === 'find') { rank(g, query).slice(0, opts.limit).forEach(([, s]) => out.push(listLine(g, s))); return out.join('\n') || '没有找到'; }
+  if (cmd === 'find') { rank(g, query).slice(0, opts.limit).forEach(([, s]) => out.push(listLine(g, s))); return out.join('\n') || 'None found'; }
   if (cmd === 'text') { printRefs(g, grep(g, query, { word: false, ignoreCase: true }).map((h) => ({ ...h, in: enclosing(g, h.file, h.line) })), opts.limit, out); return out.join('\n'); }
   if (cmd === 'refs' || cmd === 'callers') { printRefs(g, refs(g, query.replace(/^.*[.#:]/, '')), opts.limit, out); return out.join('\n'); }
   const [, target] = rank(g, query)[0] || [];
-  if (!target) return '没有找到这个符号';
+  if (!target) return 'Symbol not found';
   if (cmd === 'callees') { out.push(`${target.kind} ${qualified(g, target)}  ${loc(target)}`); callees(g, target).forEach((s) => out.push(listLine(g, s))); }
-  if (cmd === 'impact') impact(g, target.name, opts.depth, opts.limit).forEach((level, i) => { out.push(`第 ${i + 1} 层（${level.length}）`); level.forEach((s) => out.push(listLine(g, s))); });
+  if (cmd === 'impact') impact(g, target.name, opts.depth, opts.limit).forEach((level, i) => { out.push(`Level ${i + 1} (${level.length})`); level.forEach((s) => out.push(listLine(g, s))); });
   return out.join('\n');
 }
 
 if (require.main === module) {
-  try { process.stdout.write(`${main(process.argv.slice(2))}\n`); } catch (e) { process.stderr.write(`ksgraph 出错：${e.message}\n`); process.exit(1); }
+  try { process.stdout.write(`${main(process.argv.slice(2))}\n`); } catch (e) { process.stderr.write(`ksgraph error: ${e.message}\n`); process.exit(1); }
 }
 module.exports = { parse, main };

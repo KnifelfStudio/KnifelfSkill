@@ -92,14 +92,14 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 
 `skills/ks-init/ksinit.js` 零依赖、只读文件，不跑构建。它认得 Gradle 和 Android（多模块、flavor、build-logic 里的约定插件、detekt / ktlint / spotless）、Node、Python、Go、Rust、Flutter / Dart、Swift Package、Xcode、Maven、.NET 和 Makefile，根目录和下一层子目录都看。Makefile 目标和 CI 里跑的测试命令优先，因为那是团队实际在用的。
 
-结果写成 CLAUDE.md / AGENTS.md 里一段带标记的"项目命令（KnifelfSkill）"，三个宿主都原生读这两个文件，完成拦截也从这里取测试命令。只改标记之间的内容，你自己写的部分不动；补充说明写在标记段外面，重跑不会被覆盖。比如在 android/nowinandroid 上它会给出：
+结果写成 CLAUDE.md / AGENTS.md 里一段带标记的"Project commands (KnifelfSkill)"，三个宿主都原生读这两个文件，完成拦截也从这里取测试命令。只改标记之间的内容，你自己写的部分不动；补充说明写在标记段外面，重跑不会被覆盖。比如在 android/nowinandroid 上它会给出：
 
-| 用途 | 命令 |
+| Purpose | Command |
 |------|------|
-| 构建 | `./gradlew :app:assembleDebug` |
-| 测试 | `./gradlew testDemoDebug :lint:test`（取自 CI） |
+| Build | `./gradlew :app:assembleDebug` |
+| Test | `./gradlew testDemoDebug :lint:test` (from CI) |
 | Lint | `./gradlew lint spotlessCheck` |
-| 设备测试 | `./gradlew connectedCheck`（需要模拟器或真机） |
+| Device test | `./gradlew connectedCheck` (needs an emulator or device) |
 
 ### 完成拦截
 

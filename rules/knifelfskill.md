@@ -17,7 +17,7 @@ Before acting, check for a matching KnifelfSkill skill; if one fits, load and fo
 - Error, failing test, wrong behavior → `ks-debug`
 - Where is code, who calls it, what a change affects → `ks-locate` (local code graph first, then Grep)
 - Executing a plan with several tasks → `ks-subagent`
-- Before saying "done / fixed / tests pass" → `ks-verify`. Take verify commands from the "项目命令（KnifelfSkill）" section of CLAUDE.md / AGENTS.md; if it's missing or the user wants project setup → `ks-init`
+- Before saying "done / fixed / tests pass" → `ks-verify`. Take verify commands from the "Project commands (KnifelfSkill)" block of CLAUDE.md / AGENTS.md (between `<!-- knifelfskill:init` markers); if it's missing or the user wants project setup → `ks-init`
 - Review a change → `ks-review`; review the whole repo → `ks-audit`; list shortcuts → `ks-debt`
 - Task all the way to a PR → `ks-pr` (only when the user names it)
 - Switch level or help → `ks`

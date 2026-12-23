@@ -94,7 +94,7 @@ The skill explains how to call it from Claude Code, Codex and omp. Platform pack
 
 `skills/ks-init/ksinit.js` has no dependencies, only reads files and never runs a build. It recognizes Gradle and Android (multi-module, flavors, convention plugins in build-logic, detekt / ktlint / spotless), Node, Python, Go, Rust, Flutter / Dart, Swift Package, Xcode, Maven, .NET and Makefile, in the root and one level of subfolders. Makefile targets and the test command your CI runs take priority, because that is what the team actually uses.
 
-The result is a marked "项目命令（KnifelfSkill）" (project commands) section in CLAUDE.md / AGENTS.md. All three hosts read these files natively, and the completion gate takes its test command from there. Only the text between the markers is ever changed; your own content stays as it is, and notes you add outside the markers survive a re-run. On android/nowinandroid it produces:
+The result is a marked "Project commands (KnifelfSkill)" section in CLAUDE.md / AGENTS.md. All three hosts read these files natively, and the completion gate takes its test command from there. Only the text between the markers is ever changed; your own content stays as it is, and notes you add outside the markers survive a re-run. On android/nowinandroid it produces:
 
 | Purpose | Command |
 |---------|---------|

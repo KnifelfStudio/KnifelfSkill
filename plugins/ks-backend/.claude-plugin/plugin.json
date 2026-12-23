@@ -1,6 +1,6 @@
 {
   "name": "ks-backend",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Backend pack: PostgreSQL, API design, errors, auth and zero-downtime migrations, distilled from supabase/agent-skills and wshobson/agents. Requires knifelfskill.",
   "author": {
     "name": "KnifelfStudio",

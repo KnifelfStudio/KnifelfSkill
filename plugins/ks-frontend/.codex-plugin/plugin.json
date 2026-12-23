@@ -1,6 +1,6 @@
 {
   "name": "ks-frontend",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Frontend pack: React/Next.js performance, UI review and component patterns, distilled from vercel-labs/agent-skills. Requires knifelfskill.",
   "author": {
     "name": "KnifelfStudio",
