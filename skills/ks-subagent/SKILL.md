@@ -3,66 +3,66 @@ name: ks-subagent
 description: "Run a plan task by task: a fresh subagent implements each with TDD, another reviews it. Use when executing a multi-task plan."
 ---
 
-# 子 agent 实现加审查
+# Subagent implement + review
 
-写代码的和审代码的必须是两个互不共享上下文的 agent。自己审自己，看不出自己的盲点。
+The coder and the reviewer must be two agents sharing no context. Self-review misses your own blind spots.
 
-## 每个任务的循环
+## Loop per task
 
-1. **派实现者**：用下面的模板，把任务全文和必要背景直接贴进去，不要让它自己去翻计划。
-2. **处理实现者的回报**：
-   - `完成`：进入审查。
-   - `完成但有疑虑`：先读疑虑，涉及正确性就先解决再审查。
-   - `需要信息`：补上信息重新派。
-   - `卡住`：信息不够就补；任务太大就拆小；计划本身有错就停下问用户。不要让它硬重试。
-3. **派审查者**：一个全新的子 agent，只给它任务要求和这个任务的 diff（基线提交到当前提交）。
-4. **有问题就修**：把审查意见交给实现者修，修完再审，直到审查通过。同一个任务审了三轮还不过，停下告诉用户。
-5. 任务完成，更新进度，进入下一个任务。
+1. **Dispatch implementer** with the template below; paste the full task text and needed context; don't make it dig through the plan.
+2. **Handle its report**:
+   - `DONE`: go to review.
+   - `DONE_WITH_CONCERNS`: read the concerns; resolve correctness ones before review.
+   - `NEEDS_INFO`: add the info and redispatch.
+   - `BLOCKED`: missing info → add it; too big → split; plan is wrong → stop and ask the user. Don't make it retry blindly.
+3. **Dispatch reviewer**: a fresh subagent given only the task requirements and this task's diff (base commit to current).
+4. **Fix issues**: send findings to the implementer, re-review until it passes. Three failed review rounds on one task: stop and tell the user.
+5. Task done: update progress, next task.
 
-全部任务做完后：再派一个审查者看整个分支的 diff，然后用 `ks-verify` 跑全量测试。
+After all tasks: one more reviewer on the whole branch diff, then a full test run with `ks-verify`.
 
-## 规则
+## Rules
 
-- 实现者之间不并行改同一批文件。
-- 每个子 agent 只拿它需要的上下文，不要把整段对话丢给它。
-- 审查意见要么修，要么说明理由不修，不能忽略。
-- 子 agent 说"测试都过了"不算证据，你自己跑一遍。
+- Implementers never edit the same files in parallel.
+- Give each subagent only the context it needs, not the whole conversation.
+- Every review finding is fixed or answered with a reason; none ignored.
+- A subagent saying "tests pass" is not evidence; run them yourself.
 
-## 各宿主怎么派子 agent
+## Dispatching per host
 
-- Claude Code：用 Agent（Task）工具。
-- Codex：开启多 agent 后用它的子 agent 能力。
-- omp：用 `task` 工具。
-- 没有子 agent 能力：在当前会话里逐个实现；每个任务实现完，清空思路，只看任务要求和 diff，单独做一轮审查。
+- Claude Code: Agent (Task) tool.
+- Codex: its subagents, once multi-agent is enabled.
+- omp: the `task` tool.
+- No subagents: implement one by one in this session; after each, clear your head and review it separately using only the task requirements and the diff.
 
-## 实现者模板
-
-```
-你在实现计划中的一个任务。
-
-任务：<任务全文>
-背景：<相关文件、约定、依赖的前序任务>
-工作目录：<路径>
-
-要求：
-- 按 ks-tdd：先写失败测试，看它失败，再写最少的代码让它通过。
-- 按七步阶梯：能复用就复用，不加任务没要求的东西。
-- 不确定就问，不要猜。
-- 完成后自查一遍，提交。
-
-回报：状态（完成 / 完成但有疑虑 / 需要信息 / 卡住），做了什么，测试命令和结果，改了哪些文件，疑虑。
-```
-
-## 审查者模板
+## Implementer template
 
 ```
-你在独立审查一个任务的实现。不要相信实现者的说法，自己读代码。
+You are implementing one task from a plan.
 
-任务要求：<任务全文>
-diff：<基线提交>..<当前提交>
+Task: <full task text>
+Context: <relevant files, conventions, prerequisite tasks>
+Working dir: <path>
 
-先查是否符合要求：有没有漏做的，有没有任务没要求却加上的。
-再按 ks-review 的顺序查质量：正确、安全、负载、测试、速度、精简。
+Requirements:
+- Per ks-tdd: write a failing test, watch it fail, then the least code to pass.
+- Per the seven-step ladder: reuse what exists; add nothing the task didn't ask for.
+- Unsure? Ask; don't guess.
+- Self-review when done, then commit.
 
-回报：通过，或问题列表（严重程度、文件:行、问题、具体会出错的情形、建议改法）。
+Report: status (DONE / DONE_WITH_CONCERNS / NEEDS_INFO / BLOCKED), what you did, test command and result, files changed, concerns.
+```
+
+## Reviewer template
+
+```
+You are independently reviewing one task's implementation. Don't trust the implementer's claims; read the code.
+
+Requirements: <full task text>
+diff: <base commit>..<current commit>
+
+First check spec compliance: anything missing, anything added that wasn't asked for.
+Then quality in ks-review order: correctness, security, load, tests, speed, leanness.
+
+Report: PASS, or a list of issues (severity, file:line, problem, concrete failure scenario, suggested fix).
 ```

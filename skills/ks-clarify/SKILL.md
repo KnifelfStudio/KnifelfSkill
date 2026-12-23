@@ -3,40 +3,40 @@ name: ks-clarify
 description: "Clarify requirements before coding: one question at a time, 2-3 options with a recommendation. Use before building a feature or changing behavior, or when a request is vague."
 ---
 
-# 需求澄清
+# Clarify requirements
 
-把一句模糊的想法变成一份用户点过头的简短设计。
+Turn a vague idea into a short design the user has approved.
 
-## 铁律
+## Iron law
 
-**用户确认设计之前，不写代码、不建项目、不改文件。** 再简单的需求也要先确认理解，简单的需求设计可以只有三句话。
+**No code, no project scaffolding, no file edits until the user confirms the design.** Even simple requests get confirmed; a simple design can be three sentences.
 
-## 流程
+## Process
 
-1. **先看现状**：读相关文件、文档、最近的提交，弄清已经有什么。能自己查到的不要问用户。
-2. **问清目的**：一次只问一个问题，能给选项就给选项。要问清：要解决什么问题、给谁用、什么算做完、有什么约束。
-3. **走阶梯第一步**：这件事真的要做吗？有没有更小的版本能解决核心问题？需求太大就先拆成能独立交付的几块，先做第一块。
-4. **给方案**：列 2 到 3 个方案，各写一句取舍，推荐其中最小又能完整解决问题的那个，说明理由。
-5. **分段讲设计**：按复杂度讲清结构、数据流、错误处理、怎么测。每段讲完问一句"这样对吗"，有偏差就回头改。
-6. **写下来**：确认后把设计写到 `docs/knifelfskill/specs/YYYY-MM-DD-<主题>.md`（用户另有习惯的位置就用用户的），用 git 的项目就提交。
-7. **交给计划**：多步工作转 `ks-plan`；一两步就能做完的小改动直接进 `ks-tdd`。
+1. **Look first**: read relevant files, docs, recent commits. Don't ask what you can look up.
+2. **Ask the purpose**: one question at a time, with options when possible. Learn: the problem, who it's for, what counts as done, constraints.
+3. **Ladder step 1**: does it need doing? Is there a smaller version that solves the core problem? Too big: split into independently shippable pieces; do the first.
+4. **Offer options**: 2–3 approaches, one-line trade-off each; recommend the smallest that fully solves it, with reasons.
+5. **Present design in sections**: structure, data flow, error handling, testing, scaled to complexity. After each, ask "is this right?"; revise on mismatch.
+6. **Write it down**: after approval, save to `docs/knifelfskill/specs/YYYY-MM-DD-<topic>.md` (or the user's preferred location); commit if the project uses git.
+7. **Hand off**: multi-step work → `ks-plan`; a one- or two-step change → straight to `ks-tdd`.
 
-## 原则
+## Principles
 
-- 一条消息只问一个问题。
-- YAGNI：设计里删掉所有没人要的功能。
-- 不确定就问，别替用户做决定。
+- One question per message.
+- YAGNI: remove every unrequested feature from the design.
+- Unsure? Ask; don't decide for the user.
 
-## 借口清单
+## Excuses
 
-| 借口 | 真相 |
+| Excuse | Reality |
 |------|------|
-| "需求很清楚，不用问" | 你理解的和用户想的常常不一样，确认一句只要几秒。 |
-| "先写个原型再说" | 原型会变成正式代码，带着没想清楚的假设。 |
-| "问太多会烦用户" | 一次一个问题不烦；做错了返工才烦。 |
-| "我先看看代码再决定" | 可以看，但看完要回来确认设计，不能顺手就改。 |
+| "It's clear, no need to ask" | Your reading often differs from theirs; confirming takes seconds. |
+| "Prototype first" | Prototypes become production code, carrying unexamined assumptions. |
+| "Too many questions annoy users" | One at a time doesn't; rework does. |
+| "Let me look at the code first" | Fine, but come back to confirm the design; don't edit along the way. |
 
-## 强度
+## Levels
 
-- `lite`：需求清楚时只用一句话复述理解，用户点头即可开工。
-- `ultra`：额外追问"不做会怎样"，需求撑不住的部分先提出来。
+- `lite`: if clear, restate your understanding in one line; start once the user agrees.
+- `ultra`: also ask "what if we don't do it?" and raise parts that don't hold up.

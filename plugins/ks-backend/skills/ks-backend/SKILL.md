@@ -3,55 +3,55 @@ name: ks-backend
 description: "Entry point for backend: how the KnifelfSkill workflow applies and which backend skill to load next. Use for any API, server, database or background-job work."
 ---
 
-# 后端扩展入口
+# Backend pack entry
 
-流程仍按通用技能走（ks-clarify、ks-plan、ks-tdd、ks-debug、ks-verify、ks-review）。这里只说后端上的落地方式，以及什么时候转到专项技能。项目已有的约定优先。
+Follow the general skills (ks-clarify, ks-plan, ks-tdd, ks-debug, ks-verify, ks-review). This covers backend specifics and when to switch to a specialist skill. Existing project conventions win.
 
-## 专项技能
+## Specialist skills
 
-| 情况 | 加载 |
+| Situation | Load |
 |------|------|
-| 用 PostgreSQL：建表、选类型、写 SQL、加索引、连接池、RLS、慢查询 | `ks-backend-postgres` |
-| 设计或改接口、错误处理和重试、登录鉴权、线上表结构变更 | `ks-backend-api` |
+| PostgreSQL: tables, types, SQL, indexes, pooling, RLS, slow queries | `ks-backend-postgres` |
+| Designing/changing APIs, error handling and retries, auth, live schema changes | `ks-backend-api` |
 
-## 动手前先看
+## Check first
 
-语言和框架、分层方式（路由、服务、数据访问）、数据库和 ORM、迁移工具、配置和密钥怎么注入、日志和错误处理约定、部署方式和预期负载。新代码跟着项目现有的选择走。
+Language/framework, layering (routes, services, data access), DB and ORM, migration tool, config/secret injection, logging and error conventions, deployment and expected load. Follow existing choices.
 
-## 定位代码
+## Locating code
 
-用 `ks-locate` 的 ksgraph 查。后端常用的入口：
+Use `ks-locate` ksgraph. Common entries:
 
-- **接口**：`explore "/api/路径"` 找到路由注册（`@GetMapping`、`router.get(`、`@app.get(`、`HandleFunc` 等），再 `explore 处理函数名` 看它往下调了什么。
-- **报错**：用响应里的错误文案或错误码 `explore "..."`，找到抛出的位置再往调用方查。
-- **表和字段**：`explore "表名"` 找迁移文件、ORM 模型和 SQL。
-- **定时任务和消息**：用任务名、队列名或 topic 名按字面搜。
+- **Endpoint**: `explore "/api/path"` to find route registration (`@GetMapping`, `router.get(`, `@app.get(`, `HandleFunc`, etc.), then `explore handlerName` for what it calls.
+- **Error**: `explore "..."` with the response's error text or code; find the throw site, then go up to callers.
+- **Tables/columns**: `explore "table_name"` for migrations, ORM models, SQL.
+- **Cron jobs/messages**: literal search by job, queue or topic name.
 
-## 七步阶梯的后端版
+## Seven-step ladder, backend
 
-- 先用框架和数据库自带的：框架的参数校验、中间件、数据库约束（唯一索引、外键、NOT NULL）、事务、`ON CONFLICT`/`UPSERT`、数据库自带的 JSON 和全文检索。
-- 一个进程能做的不拆服务；一张表能存的不加缓存；数据库能保证的规则不在代码里重复实现一遍。
-- 不为只有一个实现的仓库或服务写接口，除非测试需要替换它。
-- 新依赖、新中间件（Redis、MQ）要有当前负载撑得起的理由。
+- Use framework/DB built-ins first: param validation, middleware, DB constraints (unique index, FK, NOT NULL), transactions, `ON CONFLICT`/`UPSERT`, built-in JSON and full-text search.
+- One process suffices → no new service; one table suffices → no cache; rule the DB guarantees → don't reimplement in code.
+- No interface for a repo/service with one implementation unless tests must swap it.
+- New dependency or middleware (Redis, MQ) needs a reason current load justifies.
 
-## TDD 与测试求精
+## TDD and lean tests
 
-- 业务规则用单元测试，表驱动覆盖边界：空值、重复、上限两侧、非法输入、权限不足。
-- 接口用集成测试从 HTTP 层打进去，断言状态码、响应体和数据库里的结果；一个接口一张用例表。
-- 数据库测试用真实的同种数据库（Testcontainers 或本地实例），不要用别的数据库代替，SQL 方言和约束行为会不一样。
-- 外部服务在网络边界替换（假服务器或录制的响应），不 mock 自己的业务类。
-- 每个 bug 修复先写复现测试，尤其是并发和边界类 bug。
+- Business rules: unit tests, table-driven over edges: null, duplicate, both sides of limits, invalid input, insufficient permission.
+- Endpoints: integration tests through HTTP, asserting status, body and DB result; one case table per endpoint.
+- DB tests on a real DB of the same kind (Testcontainers or local); no substitute DB — dialect and constraint behavior differ.
+- Replace external services at the network boundary (fake server or recorded responses); don't mock your own business classes.
+- Every bug fix starts with a repro test, especially concurrency and edge bugs.
 
-## 调试
+## Debugging
 
-- 先看完整的错误日志和堆栈，用请求 ID 或 trace ID 把一次请求的所有日志串起来。
-- 数据问题先查数据库里的实际数据和执行过的 SQL（打开查询日志或看慢查询），不要只看代码推断。
-- 偶发问题优先怀疑并发：竞态、连接池耗尽、超时重试导致的重复执行。
-- 只在线上复现：对比配置、环境变量、数据量和依赖服务版本。
+- Read full error logs and stack; join a request's logs by request ID or trace ID.
+- Data issues: check actual DB data and executed SQL (query log or slow-query log), not just code.
+- Intermittent: suspect concurrency first — races, pool exhaustion, duplicate execution from timeout retries.
+- Prod-only: compare config, env vars, data volume, dependency versions.
 
-## 验证命令
+## Verify commands
 
-按项目实际有的命令跑，以退出码为准，比如：
+Run the project's real commands; exit code decides, e.g.:
 
 ```bash
 go test ./...          # Go
@@ -60,25 +60,25 @@ pytest                 # Python
 npm test               # Node
 ```
 
-改了迁移要在空库上从头跑一遍迁移，并确认能回滚（项目支持回滚的话）。改了接口要用真实请求打一次，贴出请求和响应。
+Changed migrations: run all from scratch on an empty DB and confirm rollback (if supported). Changed an endpoint: hit it with a real request; paste request and response.
 
-## 审查时额外看
+## Extra review checks
 
-1. **一致性**：多次写入没有放进同一个事务；先查后写没有锁或唯一约束兜底；外部调用放在事务里面。
-2. **幂等**：重试、重复提交、消息重复投递会不会扣两次钱、建两条记录。
-3. **性能**：循环里查数据库（N+1）；缺索引的查询；一次读出全表；没有分页的列表接口；没有超时的外部调用。
-4. **接口契约**：改了字段名、类型或含义却没兼容旧客户端；错误码和错误格式不统一。
-5. **迁移**：大表加列、加索引会不会锁表；先部署代码还是先跑迁移，两种顺序会不会出错。
-6. **可观测性**：失败路径有没有足够定位问题的日志，日志里有没有敏感信息。
+1. **Consistency**: multiple writes not in one transaction; read-then-write without lock or unique constraint; external calls inside a transaction.
+2. **Idempotency**: can retries, double submits, redelivered messages charge twice or create duplicate rows?
+3. **Performance**: DB queries in loops (N+1); unindexed queries; reading whole tables; unpaginated list endpoints; external calls without timeout.
+4. **API contract**: renamed/retyped/redefined fields without old-client compatibility; inconsistent error codes/format.
+5. **Migrations**: does adding a column/index to a big table lock it; code-first vs migration-first — does either order break?
+6. **Observability**: enough logs on failure paths to locate issues; no sensitive data in logs.
 
-## 安全底线（后端）
+## Security floor (backend)
 
-- 所有外部输入在边界校验；SQL 一律参数化，不拼接字符串。
-- 每个接口都做鉴权和资源级授权（这条数据是不是这个用户的），不只检查登录。
-- 密钥从环境变量或密钥管理服务读取，不进代码、不进日志、不进错误响应。
-- 错误响应不暴露堆栈和内部细节；密码用专门的哈希算法（bcrypt、argon2）。
-- 防丢数据的错误处理不能删：写入失败要报出来，不能吞掉。
+- Validate all external input at the boundary; always parameterize SQL, never concatenate.
+- Every endpoint does authn and resource-level authz (does this row belong to this user), not just login check.
+- Secrets from env vars or a secret manager; never in code, logs or error responses.
+- Error responses expose no stack or internals; hash passwords with bcrypt/argon2.
+- Never delete data-loss-preventing error handling: failed writes must surface, not be swallowed.
 
-## 来源
+## Sources
 
-专项技能提炼自 [supabase/agent-skills](https://github.com/supabase/agent-skills)（Supabase，MIT）和 [wshobson/agents](https://github.com/wshobson/agents)（Seth Hobson，MIT），各技能末尾注明了具体出处。用 Supabase 的项目可以另装 Supabase 官方技能。
+Specialist skills distilled from [supabase/agent-skills](https://github.com/supabase/agent-skills) (Supabase, MIT) and [wshobson/agents](https://github.com/wshobson/agents) (Seth Hobson, MIT); each skill cites its exact source at the end. Supabase projects can also install Supabase's official skills.

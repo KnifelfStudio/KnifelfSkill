@@ -1,49 +1,49 @@
-# 风格表
+# Style table
 
-## 按产品品类
+## By product category
 
-色彩方向只说色相和气质，具体色值按 SKILL.md 第 3 节从品牌推导。"避免"一列包括原作反模式表里的条目。
+Color direction gives only hue and mood; derive exact values from the brand per SKILL.md section 3. "Avoid" includes the original's anti-pattern entries.
 
-| 品类 | 主风格方向 | 色彩方向 | 字体方向 | 避免 |
+| Category | Main style | Color direction | Type direction | Avoid |
 |------|-----------|---------|---------|------|
-| 通用 SaaS、B2B 工具 | 瑞士极简 + 扁平 | 中性为主，一个可信的主色，强调色只给主操作 | 专业、层级清楚 | 模板落地页、动画过多、默认深色 |
-| 数据看板、分析 | 高密度看板 | 中性灰底，数据用一组色盲友好的分类色，冷到暖表示数值 | 功能性、等宽数字 | 装饰、渐变、没有筛选 |
-| 开发者工具、IDE | 深色优先 + 极简 | 深灰底、语法高亮色、一个焦点色 | 等宽字体配无衬线 | 只有浅色、拖慢速度的效果 |
-| AI 助手、聊天 | 极简 + 对话界面 | 中性底，品牌色做唯一强调；用户和助手的气泡靠明度区分 | 清楚易读，长文排版好 | 默认靛紫、紫粉渐变、✨ 满屏、响应没有反馈 |
-| 金融、银行、加密 | 瑞士极简 + 无障碍优先 | 深蓝、墨绿或品牌色，少量金色点缀 | 专业可信、等宽数字 | 俏皮风格、费用不清、AI 紫粉渐变 |
-| 医疗健康 | 无障碍优先 + 柔和 | 平静的蓝绿，高对比 | 大字号（16px 起）、易读 | 霓虹色、大量动效、AI 紫粉渐变 |
-| 政务、公共服务、法律 | 无障碍优先 + 极简 | 庄重的蓝或品牌色，高对比 | 清楚、大字号 | 装饰、低对比、动效、AI 紫粉渐变 |
-| 电商 | 色块分区 + 清楚层级 | 品牌主色，成功绿，促销色克制使用 | 吸引但清楚 | 文字堆砌、没有层次的扁平 |
-| 奢侈品、高端品牌 | 极简留白、编辑式 | 黑白加一种品牌色或金属色 | 优雅的衬线标题 | 廉价特效、快节奏动画、鲜艳色块 |
-| 内容、新闻、博客 | 编辑式网格 | 高对比黑白加品牌色 | 衬线正文或优秀的无衬线，长文排版 | 杂乱、加载慢 |
-| 笔记、写作、邮件、日历 | 扁平 + 极简 | 干净的白或米白，少量功能色（优先级、分类） | 清楚高效 | 复杂阴影、3D、装饰 |
-| 社交、内容社区 | 色块分区 + 动效 | 品牌色鲜明，用户内容（图片）是主角 | 现代、偏粗 | 厚重拟物、忽视无障碍 |
-| 音乐、视频、娱乐 | 深色 + 色块 | 深灰底，强调色取自封面或品牌 | 现代、粗体 | 播放器难用、杂乱 |
-| 健身、运动 | 色块 + 深色 | 有能量的橙红或品牌色 | 粗体、有力量 | 静态呆板 |
-| 餐饮、外卖 | 色块 + 动效 | 暖色（橙、红、棕）加地图强调色 | 有食欲、清楚 | 低质图片、灰暗配色 |
-| 教育、儿童 | 黏土风 + 微交互 | 明快的主色，儿童产品用柔和安全的色 | 友好、圆润 | 深色默认、术语堆砌 |
-| 旅行、房产 | 大图 + 极简 | 目的地或房源照片是主角，品牌色点缀 | 有感染力 | 通用图库照片、复杂的预订流程 |
-| 智能家居、物联网 | 深色 + 状态色 | 深色底，状态色（开、关、告警）清楚区分 | 功能性 | 更新慢、状态只靠颜色 |
-| 作品集、个人站 | 编辑式或动效驱动 | 个人品牌色，可以大胆 | 有表现力 | 套用企业模板、千篇一律的布局 |
+| General SaaS, B2B tools | Swiss minimal + flat | Mostly neutral, one trustworthy primary, accent only for primary action | Professional, clear hierarchy | Template landing page, excess animation, dark by default |
+| Dashboards, analytics | Dense dashboard | Neutral gray bg, colorblind-safe categorical set for data, cool→warm for values | Functional, tabular numerals | Decoration, gradients, no filters |
+| Developer tools, IDEs | Dark-first + minimal | Dark gray bg, syntax colors, one focus color | Monospace paired with sans | Light-only, effects that slow things down |
+| AI assistants, chat | Minimal + conversational | Neutral bg, brand color as sole accent; user/assistant bubbles differ by lightness | Clear, readable, good long-text layout | Default indigo/violet, purple-pink gradients, ✨ everywhere, no response feedback |
+| Finance, banking, crypto | Swiss minimal + accessibility-first | Navy, dark green or brand, sparse gold accents | Professional, trustworthy, tabular numerals | Playful style, unclear fees, AI purple-pink gradients |
+| Healthcare | Accessibility-first + soft | Calm blue-green, high contrast | Large type (16px+), readable | Neon, heavy motion, AI purple-pink gradients |
+| Government, public services, legal | Accessibility-first + minimal | Dignified blue or brand, high contrast | Clear, large type | Decoration, low contrast, motion, AI purple-pink gradients |
+| E-commerce | Color blocks + clear hierarchy | Brand primary, success green, restrained promo color | Attractive but clear | Walls of text, flat without hierarchy |
+| Luxury, premium brands | Minimal whitespace, editorial | Black/white plus one brand or metallic color | Elegant serif headings | Cheap effects, fast animation, loud color blocks |
+| Content, news, blogs | Editorial grid | High-contrast black/white plus brand | Serif body or quality sans, long-form layout | Clutter, slow loading |
+| Notes, writing, mail, calendar | Flat + minimal | Clean white or off-white, few functional colors (priority, category) | Clear, efficient | Complex shadows, 3D, decoration |
+| Social, communities | Color blocks + motion | Vivid brand color; user content (images) is the star | Modern, bolder | Heavy skeuomorphism, ignoring accessibility |
+| Music, video, entertainment | Dark + color blocks | Dark gray bg, accent from cover art or brand | Modern, bold | Hard-to-use player, clutter |
+| Fitness, sports | Color blocks + dark | Energetic orange-red or brand | Bold, powerful | Static and dull |
+| Food, delivery | Color blocks + motion | Warm (orange, red, brown) plus map accent | Appetizing, clear | Low-quality images, drab palette |
+| Education, kids | Claymorphism + micro-interactions | Bright primaries; soft safe colors for kids' products | Friendly, rounded | Dark by default, jargon |
+| Travel, real estate | Big imagery + minimal | Destination/listing photos are the star, brand accents | Evocative | Generic stock photos, complex booking flows |
+| Smart home, IoT | Dark + status colors | Dark bg, clearly distinct status colors (on, off, alert) | Functional | Slow updates, status by color only |
+| Portfolio, personal sites | Editorial or motion-driven | Personal brand color, can be bold | Expressive | Corporate templates, cookie-cutter layouts |
 
-## 风格说明
+## Style notes
 
-"AI 味风险"高的风格不是不能用，而是最容易做成模板感；用时要有明确理由，并且克制。
+High "AI-look risk" styles aren't banned but most easily look templated; use only with a clear reason, and with restraint.
 
-| 风格 | 特征 | 适合 | 别用在 | AI 味风险 |
+| Style | Traits | Fits | Not for | AI-look risk |
 |------|------|------|-------|----------|
-| 瑞士极简 | 网格、留白、清楚的字号层级、几乎不用装饰 | 企业应用、看板、文档 | 需要热闹感的娱乐和儿童产品 | 低 |
-| 扁平 | 纯色块、无阴影或极少阴影、简单图标 | 多数应用、跨平台 | 需要高级感的奢侈品 | 低 |
-| 编辑式网格 | 不对称网格、大图、衬线标题、引文 | 内容、媒体、作品集 | 应用界面、看板 | 低 |
-| 无障碍优先 | 高对比、大字号、清楚的焦点和标签 | 政务、医疗、金融、教育 | 无 | 低 |
-| 高密度看板 | 紧凑间距、表格、小图表、等宽数字 | 分析、运维、后台 | 面向大众的落地页 | 低 |
-| 深色优先 | 深灰底、降饱和强调色、表面亮度分层 | 开发工具、媒体、夜间使用 | 默认给所有人用的工具 | 中（容易变霓虹） |
-| 色块分区 | 大块品牌色、强对比、粗字体 | 社交、电商、年轻品牌 | 严肃的金融和医疗 | 中 |
-| 新粗野主义 | 粗黑描边、硬阴影、高饱和纯色 | 创意工具、年轻品牌 | 金融、医疗、政务 | 中 |
-| 便当格 | 大小不一的卡片拼成网格 | 产品亮点、个人主页 | 长流程和表单 | 中（容易变成等大卡片） |
-| 黏土风 | 圆润、柔和的内外阴影、糖果色 | 儿童、教育、轻松的消费应用 | 专业工具、数据密集界面 | 中 |
-| 新拟态 | 同色底上的凸起凹陷 | 极少数硬件控制界面 | 大多数界面（对比度和可访问性差） | 中 |
-| 毛玻璃 | 半透明、背景模糊、细亮边 | 浮层、导航栏、系统级界面 | 卡片和正文区域、低端设备 | 高 |
-| 极光/渐变网格 | 大面积流动渐变、光斑 | 品牌活动页的少量区域 | 应用界面、看板、正文背景 | 高 |
-| "AI 原生"界面 | 对话流、打字指示、流式输出 | 对话类产品的交互模式 | 表单和数据界面 | 高（原作配的靛紫主色就是典型 AI 味，只借交互模式，不借配色） |
-| 平台原生 | Material 3 或 Apple 人机界面规范的组件和语义色 | Android、iOS 原生应用 | 要求两个平台完全一样的品牌页 | 低 |
+| Swiss minimal | Grid, whitespace, clear type hierarchy, almost no decoration | Enterprise apps, dashboards, docs | Entertainment/kids products needing liveliness | Low |
+| Flat | Solid color blocks, no/minimal shadow, simple icons | Most apps, cross-platform | Luxury needing premium feel | Low |
+| Editorial grid | Asymmetric grid, big images, serif headings, pull quotes | Content, media, portfolios | App UIs, dashboards | Low |
+| Accessibility-first | High contrast, large type, clear focus and labels | Government, healthcare, finance, education | None | Low |
+| Dense dashboard | Tight spacing, tables, small charts, tabular numerals | Analytics, ops, admin | Consumer landing pages | Low |
+| Dark-first | Dark gray bg, desaturated accents, surfaces layered by lightness | Dev tools, media, night use | Tools defaulted on everyone | Medium (drifts to neon) |
+| Color blocks | Large brand-color blocks, strong contrast, bold type | Social, e-commerce, young brands | Serious finance and healthcare | Medium |
+| Neubrutalism | Thick black outlines, hard shadows, saturated solids | Creative tools, young brands | Finance, healthcare, government | Medium |
+| Bento grid | Grid of mixed-size cards | Product highlights, personal pages | Long flows and forms | Medium (drifts to equal-size cards) |
+| Claymorphism | Rounded, soft inner/outer shadows, candy colors | Kids, education, casual consumer apps | Pro tools, data-dense UIs | Medium |
+| Neumorphism | Raised/inset shapes on same-color bg | Very few hardware-control UIs | Most UIs (poor contrast and accessibility) | Medium |
+| Glassmorphism | Translucency, backdrop blur, thin bright edge | Overlays, nav bars, system-level UI | Cards and body areas, low-end devices | High |
+| Aurora / gradient mesh | Large flowing gradients, light blobs | Small areas of brand campaign pages | App UIs, dashboards, body backgrounds | High |
+| "AI-native" UI | Chat flow, typing indicator, streaming output | Interaction pattern for chat products | Forms and data UIs | High (the original's paired indigo/violet primary is classic AI look; borrow the interaction pattern, not the palette) |
+| Platform-native | Material 3 or Apple HIG components and semantic colors | Native Android, iOS apps | Brand pages that must be identical on both platforms | Low |

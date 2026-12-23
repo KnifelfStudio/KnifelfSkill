@@ -10,42 +10,42 @@
     {
       "name": "knifelfskill",
       "description": "Development standards for AI coding agents: clarify, plan, TDD, root-cause debugging, code graph, verify before done, minimal code. On by default every session.",
-      "version": "0.9.2",
+      "version": "0.10.0",
       "source": "./",
       "category": "development"
     },
     {
       "name": "ks-frontend",
       "description": "Frontend pack: React/Next.js performance, UI review and component patterns, distilled from vercel-labs/agent-skills. Requires knifelfskill.",
-      "version": "0.9.2",
+      "version": "0.10.0",
       "source": "./plugins/ks-frontend",
       "category": "development"
     },
     {
       "name": "ks-backend",
       "description": "Backend pack: PostgreSQL, API design, errors, auth and zero-downtime migrations, distilled from supabase/agent-skills and wshobson/agents. Requires knifelfskill.",
-      "version": "0.9.2",
+      "version": "0.10.0",
       "source": "./plugins/ks-backend",
       "category": "development"
     },
     {
       "name": "ks-android",
       "description": "Android pack: testing, Compose performance, ANR, R8, security and migrations, distilled from android/skills. Requires knifelfskill.",
-      "version": "0.9.2",
+      "version": "0.10.0",
       "source": "./plugins/ks-android",
       "category": "development"
     },
     {
       "name": "ks-ios",
       "description": "iOS pack: SwiftUI, accessibility and adaptive layout, Swift concurrency, distilled from twostraws and AvdLee skills. Requires knifelfskill.",
-      "version": "0.9.2",
+      "version": "0.10.0",
       "source": "./plugins/ks-ios",
       "category": "development"
     },
     {
       "name": "ks-ui",
       "description": "UI pack: review that removes the AI look (ksui scanner, P0-P3) and style choices for web, Android and iOS, distilled from ui-ux-pro-max-skill. Requires knifelfskill.",
-      "version": "0.9.2",
+      "version": "0.10.0",
       "source": "./plugins/ks-ui",
       "category": "development"
     }

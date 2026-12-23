@@ -1,57 +1,57 @@
-# AI 痕迹清单
+# AI tells checklist
 
-AI 生成的界面像是同一个模板出来的：默认色板、默认字体、默认间距、默认文案。单看每一处都不算错，凑在一起就是"AI 味"。审查时逐条对照；"扫描"一列有规则名的，`ksui` 能抓到，其余要人工看。
+AI-generated UIs look like one template: default palette, font, spacing, copy. Each item alone isn't wrong; together they're the AI look. Check each row; rows with a rule name in "Scan" are caught by `ksui`, the rest are manual.
 
-## 颜色
+## Color
 
-| 痕迹 | 怎么认 | 改法 | 扫描 |
+| Tell | How to spot | Fix | Scan |
 |------|-------|------|------|
-| 紫蓝渐变 | 靛蓝/紫罗兰到蓝或粉的渐变，做背景、按钮、标题 | 品牌色纯色；要过渡就同色相明暗过渡 | `ai-purple-gradient` |
-| 默认靛紫主色 | `#6366F1`、`#7C3AED`、`indigo-600`、`violet-500` 当主色 | 按 `ks-ui-style` 从品牌推主色 | `ai-purple-primary`、`ai-purple-usage` |
-| 模板配色没换 | Android Studio 模板的 `Purple40`、`PurpleGrey80`、`Pink40`，旧模板的 `purple_500`、`teal_200` | 换成自己的色板，或用动态取色 | `ai-template-palette` |
-| Tailwind 默认色原样当品牌色 | 主题里全是 `blue-600`、`slate-900` 这类默认值，没有一个自己的颜色 | 至少主色和中性色调成自己的 | 人工 |
-| 灰上灰 | 浅灰字放在浅灰底上，次要信息几乎看不见 | 次要文字至少 4.5:1 | `contrast`、`low-contrast-text` |
-| 霓虹暗色 | 纯黑底加高饱和青、紫、粉发光 | 深色模式用降饱和的色调，背景用深灰而不是纯黑 | `ai-glow-shadow` 部分 |
+| Purple-blue gradient | Indigo/violet to blue or pink gradient on backgrounds, buttons, headings | Solid brand color; if a transition is needed, same hue light→dark | `ai-purple-gradient` |
+| Default indigo/violet primary | `#6366F1`, `#7C3AED`, `indigo-600`, `violet-500` as primary | Derive primary from brand via `ks-ui-style` | `ai-purple-primary`, `ai-purple-usage` |
+| Unchanged template palette | Android Studio template `Purple40`, `PurpleGrey80`, `Pink40`; old template `purple_500`, `teal_200` | Own palette, or dynamic color | `ai-template-palette` |
+| Tailwind defaults as brand | Theme all `blue-600`, `slate-900` defaults, no own color | Customize at least primary and neutrals | manual |
+| Gray on gray | Light gray text on light gray bg; secondary info nearly invisible | Secondary text ≥ 4.5:1 | `contrast`, `low-contrast-text` |
+| Neon dark | Pure black bg with saturated cyan/purple/pink glow | Dark mode: desaturated tones, dark gray not pure black | `ai-glow-shadow` partly |
 
-## 装饰
+## Decoration
 
-| 痕迹 | 怎么认 | 改法 | 扫描 |
+| Tell | How to spot | Fix | Scan |
 |------|-------|------|------|
-| 渐变文字 | 大标题用 `bg-clip-text` 渐变填充 | 实色，靠字号和字重区分层级 | `ai-gradient-text` |
-| 模糊光斑、极光背景 | 绝对定位的大圆加 `blur-3xl`，或循环流动的渐变 | 删掉，或换成跟产品内容有关的图 | `ai-blob-background` |
-| 毛玻璃到处用 | 卡片、按钮、标签都是半透明加模糊 | 只用在需要透出底层的浮层和导航栏 | `ai-glass-everywhere` |
-| 彩色发光阴影 | 零偏移大模糊、带颜色的阴影 | 中性色阴影，层级不超过三档 | `ai-glow-shadow` |
-| emoji 当图标 | 🚀 ✨ ⚡ 📊 放在导航、按钮、功能卡片上 | 用项目图标库，一套线宽、一种填充风格 | `ai-emoji-icon` |
-| 星星图标代表 AI | ✨ `Sparkles`、`AutoAwesome` 标在每个 AI 功能上 | 用说明具体动作的图标或文字 | `ai-sparkles` |
-| 每个图标套个彩色圆底 | 功能卡片左上角一律"浅色圆 + 图标" | 图标直接放，或用跟内容相关的插图 | 人工 |
-| 悬停就放大上浮 | 所有卡片 `hover:scale-105 hover:-translate-y-1` | 只给能点的元素，反馈用颜色或边框 | `ai-hover-lift` |
+| Gradient text | Big headings with `bg-clip-text` gradient fill | Solid color; hierarchy via size and weight | `ai-gradient-text` |
+| Blurred blobs, aurora bg | Absolutely positioned big circles with `blur-3xl`, or looping flowing gradients | Remove, or use product-relevant imagery | `ai-blob-background` |
+| Glassmorphism everywhere | Cards, buttons, tags all translucent + blur | Only on overlays and nav bars that must show what's beneath | `ai-glass-everywhere` |
+| Colored glow shadows | Zero-offset, big-blur, colored shadows | Neutral shadows, ≤ 3 tiers | `ai-glow-shadow` |
+| Emoji as icons | 🚀 ✨ ⚡ 📊 in nav, buttons, feature cards | Project icon library, one stroke and fill style | `ai-emoji-icon` |
+| Sparkles = AI | ✨ `Sparkles`, `AutoAwesome` on every AI feature | Icon or text naming the concrete action | `ai-sparkles` |
+| Colored circle behind every icon | Every feature card top-left "light circle + icon" | Place icon directly, or content-relevant illustration | manual |
+| Hover scale/lift | All cards `hover:scale-105 hover:-translate-y-1` | Only on clickable elements; feedback via color or border | `ai-hover-lift` |
 
-## 布局
+## Layout
 
-| 痕迹 | 怎么认 | 改法 |
+| Tell | How to spot | Fix |
 |------|-------|------|
-| 模板式落地页 | 居中大标题 + 副标题 + 两个按钮 → 三张一样的功能卡 → 评价 → 价格表 → 页脚 | 按产品真正要讲的事排结构，先给最有说服力的内容（截图、演示、数据） |
-| 三张一样的卡 | 功能、优点、数据都塞进等宽等高的三列卡片 | 内容分量不同就给不同大小，能用列表或表格就别用卡片 |
-| 卡片套卡片 | 卡片里再放带边框和阴影的卡片 | 内层用分隔线或留白分组 |
-| 样样居中 | 正文、列表、表单都居中对齐 | 正文和表单左对齐，居中只给短标题 |
-| 千篇一律的大圆角 | 所有东西都是 `rounded-2xl` | 圆角随尺寸变：小控件小圆角，大容器大一点，嵌套时内圆角 = 外圆角 − 间距 |
-| 间距全一样 | 所有区块之间同一个大间距，组内组间分不清 | 组内紧、组间松，按 4/8 的阶梯取值 |
-| 一屏多个主按钮 | 每个区块都有个醒目的主按钮 | 一屏一个主操作，其余降为次要样式 |
-| 假数据 | "10,000+ 用户""99.9% 可用"之类没有出处的数字，假头像假评价 | 用真实数据；没有就不放 |
+| Template landing page | Centered hero + subtitle + two buttons → three identical feature cards → testimonials → pricing → footer | Structure by what the product must say; lead with the most convincing content (screenshots, demo, data) |
+| Three identical cards | Features, benefits, stats crammed into equal three-column cards | Size by content weight; use lists or tables where possible |
+| Cards in cards | Bordered, shadowed cards inside cards | Group inner content with dividers or whitespace |
+| Everything centered | Body, lists, forms center-aligned | Left-align body and forms; center only short headings |
+| Uniform large radius | Everything `rounded-2xl` | Radius scales with size: small controls small, big containers larger; nested inner radius = outer radius − padding |
+| Uniform spacing | Same big gap between all sections; groups indistinct | Tight within groups, loose between, 4/8 scale |
+| Multiple primary buttons per screen | Every section has a prominent primary button | One primary action per screen; others secondary style |
+| Fake data | Unsourced numbers like "10,000+ users", "99.9% uptime", fake avatars/testimonials | Real data; omit if none |
 
-## 字体和文案
+## Type and copy
 
-| 痕迹 | 怎么认 | 改法 | 扫描 |
+| Tell | How to spot | Fix | Scan |
 |------|-------|------|------|
-| 一种字体、一种字重到底 | 全站 Inter 400，标题只是放大 | 建立字号阶梯，标题 600～700、正文 400、标签 500；需要个性就选一款标题字体 | 人工 |
-| 套话 | "释放潜能""一站式""赋能""无缝""Unlock the power""Supercharge your workflow" | 说清楚做什么、给谁、快多少，用具体数字和动词 | `ai-copy` |
-| 空泛按钮 | "开始使用""了解更多"并排出现在每个区块 | 按钮写具体动作："创建第一个标签模板" | 人工 |
-| 英文排版硬套到中文 | 中文用斜体、大写字母间距、过紧行高 | 中文不斜体，行高 1.6 左右，字间距不调 | 人工 |
+| One font, one weight throughout | Inter 400 everywhere; headings just bigger | Type scale; headings 600–700, body 400, labels 500; pick a display font if personality needed | manual |
+| Clichés | "释放潜能", "一站式", "赋能", "无缝", "Unlock the power", "Supercharge your workflow" | Say what it does, for whom, how much faster; concrete numbers and verbs | `ai-copy` |
+| Vague buttons | "Get started", "Learn more" side by side in every section | Name the concrete action: "Create your first label template" | manual |
+| Latin typography forced on CJK | Italic, letter-spaced caps, tight line height on Chinese text | No italics for CJK, line height ~1.6, no letter-spacing | manual |
 
-## 平台
+## Platform
 
-| 痕迹 | 怎么认 | 改法 |
+| Tell | How to spot | Fix |
 |------|-------|------|
-| 原生应用长得像网页 | Android 上用网页式顶栏、自绘按钮，iOS 上用 Material 风格 | 用平台组件：Material 3 的顶栏、导航栏、FAB；iOS 的 NavigationStack、TabView、SF Symbols |
-| 两个平台一模一样 | iOS 和 Android 共用同一套自绘控件和返回行为 | 返回、导航、开关、日期选择跟随各自平台 |
-| 系统材质乱用 | SwiftUI 里到处 `.ultraThinMaterial`，Compose 里到处 `blur` | 只在系统也这么用的地方用（浮层、导航栏、底部栏） |
+| Native app looks like a web page | Web-style top bar and custom buttons on Android; Material style on iOS | Platform components: Material 3 top app bar, navigation bar, FAB; iOS NavigationStack, TabView, SF Symbols |
+| Identical on both platforms | iOS and Android share the same custom controls and back behavior | Back, navigation, switches, date pickers follow each platform |
+| System materials misused | `.ultraThinMaterial` everywhere in SwiftUI, `blur` everywhere in Compose | Only where the system uses them (overlays, nav bars, bottom bars) |

@@ -1,6 +1,6 @@
 # 第三方来源说明
 
-KnifelfSkill 的文字是重新编写的中文内容。核心技能借鉴了 Superpowers 和 Ponytail 的思路，代码图谱借鉴了 codegraph 的思路；平台扩展包和界面扩展包里的专项技能提炼自下面这些开源技能仓库：保留了原作的规则分类和要点，用中文重写、删减并按 KnifelfSkill 的流程整理，没有整段复制原文。每个专项技能的末尾都注明了具体出处。
+KnifelfSkill 的文字是重新编写的内容（技能和规范正文为精简英文）。核心技能借鉴了 Superpowers 和 Ponytail 的思路，代码图谱借鉴了 codegraph 的思路；平台扩展包和界面扩展包里的专项技能提炼自下面这些开源技能仓库：保留了原作的规则分类和要点，重写、删减并按 KnifelfSkill 的流程整理，没有整段复制原文。每个专项技能的末尾都注明了具体出处。
 
 | 来源 | 版权 | 许可 | 用在 |
 |------|------|------|------|
@@ -17,7 +17,7 @@ KnifelfSkill 的文字是重新编写的中文内容。核心技能借鉴了 Sup
 | [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill) | Copyright (c) 2026 Antoine van der Lee | MIT | `ks-ios-swiftui` |
 | [AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) | Copyright (c) 2026 Antoine van der Lee | MIT | `ks-ios-concurrency` |
 
-关于 Apache-2.0 来源的修改说明：`ks-android-*` 技能是对 android/skills 相应技能的中文改写和提炼，删去了原作的脚本、参考文件和英文原文，并加入了 KnifelfSkill 的流程衔接。
+关于 Apache-2.0 来源的修改说明：`ks-android-*` 技能是对 android/skills 相应技能的精简改写和提炼，删去了原作的脚本、参考文件和原文，并加入了 KnifelfSkill 的流程衔接。
 
 MIT 许可的条款（适用于上表中标为 MIT 的来源，版权归各自作者）：
 

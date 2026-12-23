@@ -9,7 +9,7 @@ KnifelfSkill is a general development-standards plugin for AI coding agents. It 
 
 Works with Claude Code, Codex and omp (Oh My Pi).
 
-> The core rules and skills are written in Chinese. Models read them fine whatever language you work in.
+> The core rules and skills are written in concise English to keep input tokens low. They work whatever language you use.
 
 ## Features
 

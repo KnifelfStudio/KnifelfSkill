@@ -3,37 +3,37 @@ name: ks-audit
 description: Read-only audit of a whole repo for bugs, security risks, fragile code and over-engineering. Use for "audit this repo" or "what can be deleted".
 ---
 
-# 仓库审计（只读）
+# Repo audit (read-only)
 
-像刚接手这个仓库、出了事要负责的资深开发一样审计。只出报告，不改任何文件。
+Audit like a senior dev who just inherited the repo and answers for outages. Report only; change no files.
 
-## 1. 先画地图
+## 1. Map first
 
-- 审计用户点名的范围：一个目录、一个包，或整个仓库。没点名就是整个仓库。
-- 读 README、构建和部署配置、依赖列表、入口（main、路由、处理函数、定时任务、命令行）和测试。
-- 判断预期负载，并在报告里写明你的假设。
-- 把主要流程从头追到尾：数据从哪进、存在哪、从哪出。重点读用户输入、金额、鉴权、数据写入、后台任务、跨进程共享的部分。
-- 仓库大就挑出错代价最高的地方深读，不要逐个文件扫。在报告里写明哪些部分没读。
+- Scope: what the user named (a dir, a package or the whole repo); default whole repo.
+- Read README, build and deploy config, dependencies, entry points (main, routes, handlers, cron jobs, CLI) and tests.
+- Estimate expected load; state your assumption in the report.
+- Trace main flows end to end: where data enters, is stored, leaves. Read closely: user input, money, auth, data writes, background jobs, cross-process shared state.
+- Large repo: read deeply where failure costs most; don't skim every file. List unread parts in the report.
 
-## 2. 找什么
+## 2. What to look for
 
-和 `ks-review` 同样的六类，同样的顺序：正确、安全、负载、缺测试、速度、精简。审计额外关注：
+Same six categories and order as `ks-review`: correctness, security, load, missing tests, speed, leanness. Audits also look for:
 
-- 同一条规则在两处实现得不一样。
-- 调用方和函数对返回值的理解不一致。
-- 只有一个实现的接口、只生产一种产品的工厂、只转发调用的包装层。
-- 没人设置的开关、配置项和功能。
-- 依赖做的事几行代码或平台能力就能做。
+- One rule implemented differently in two places.
+- Caller and callee disagree on what a return value means.
+- Interfaces with one implementation, factories making one product, pass-through wrappers.
+- Flags, config options and features nobody sets.
+- Dependencies doing what a few lines or the platform could.
 
-## 3. 核实
+## 3. Verify
 
-每条发现都要有具体情形，说不出就不报。精简建议要确认没有调用方依赖。
+Every finding needs a concrete scenario; if you can't state one, don't report it. For removal suggestions, confirm no caller depends on it.
 
-## 4. 报告格式
+## 4. Report format
 
-1. 一段话总结：仓库是做什么的、假设的负载、整体状况、没读的部分。
-2. **前十条**，按"出错代价 × 发生可能"排序。每条：`文件:行`、问题、具体情形、建议改法、改动大小（小 / 中 / 大）。
-3. **可以删掉的代码**：列出文件或函数，估计能删多少行。
-4. 下一步建议：先修哪三条。
+1. One paragraph: what the repo does, assumed load, overall state, unread parts.
+2. **Top ten**, ranked by cost of failure × likelihood. Each: `file:line`, problem, concrete scenario, suggested fix, size (S / M / L).
+3. **Deletable code**: files or functions, estimated lines removable.
+4. Next step: which three to fix first.
 
-用户要求时才把报告写进文件（比如 `KNIFELFSKILL-AUDIT.md`）。
+Write the report to a file (e.g. `KNIFELFSKILL-AUDIT.md`) only if the user asks.

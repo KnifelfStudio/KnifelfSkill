@@ -4,57 +4,57 @@ description: Switch KnifelfSkill level (lite, full, ultra, off) or show help. Us
 argument-hint: "[lite|full|ultra|off|help]"
 ---
 
-# KnifelfSkill 强度与帮助
+# KnifelfSkill level and help
 
-## 切换强度
+## Switch level
 
-参数是 `lite`、`full`、`ultra`、`off` 之一：从现在起本会话按这个强度工作，回一句话确认，比如"已切到 ultra：会先质疑需求，再走完整流程"。
+Argument is `lite`, `full`, `ultra` or `off`: work at that level for the rest of the session and confirm in one line, e.g. "Switched to ultra: I'll challenge the requirement first, then run the full process."
 
-| 强度 | 做法 |
+| Level | Behavior |
 |------|------|
-| `lite` | 照用户说的做，更小的方案用一句话提出让用户选。只有非琐碎的逻辑才走 TDD 和计划。 |
-| `full` | 默认。完整执行 KnifelfSkill 规范。 |
-| `ultra` | 先质疑需求，撑不住的部分先反驳；任何改动都走 ks-clarify → ks-plan → ks-tdd → ks-verify。 |
-| `off` | 本会话停用 KnifelfSkill，按你的默认方式工作，直到用户再次切换。 |
+| `lite` | Do what the user says; offer a smaller option in one line. TDD and planning only for non-trivial logic. |
+| `full` | Default. Full KnifelfSkill rules. |
+| `ultra` | Challenge the requirement first, push back on weak parts; every change goes ks-clarify → ks-plan → ks-tdd → ks-verify. |
+| `off` | KnifelfSkill disabled for the session; work your default way until the user switches again. |
 
-铁律和安全底线在 `lite` 下照样生效，只有 `off` 才不管。
+Iron laws and security floor still apply in `lite`; only `off` drops them.
 
-**和 ultracode 的关系**：Claude Code 的 ultracode 开着时，KnifelfSkill 按核心规范第 7 节让路（关掉流程技能的强制路由、澄清和计划的前置关卡、`ks-subagent` 和 ultra 档的流程链，保留七步阶梯、测试求精、安全底线、"没跑命令不说完成"和平台扩展包）。用户在 ultracode 下说 `/ks full`，表示本会话要恢复全部规则；想一直不让路就设置环境变量 `KNIFELFSKILL_ULTRACODE=full`。
+**ultracode:** when Claude Code's ultracode is on, KnifelfSkill yields per core rules section 7 (drops forced process-skill routing, clarify/plan gates, `ks-subagent` and the ultra chain; keeps seven-step ladder, lean tests, security floor, "no done without running it" and platform packs). `/ks full` under ultracode restores all rules for the session; env var `KNIFELFSKILL_ULTRACODE=full` means never yield.
 
-会话内切换在上下文压缩或新会话后会恢复默认。用户想一直用某个强度，告诉他两种办法（由用户自己选，不要擅自写文件）：
+An in-session switch resets after context compaction or a new session. To make a level stick, tell the user the two options (they choose; don't write files yourself):
 
-- 设置环境变量 `KNIFELFSKILL_LEVEL=lite`（对所有项目生效）。
-- 在项目根目录放一个 `.knifelfskill` 文件，内容只写一个词，比如 `ultra`（只对这个项目生效）。
+- Env var `KNIFELFSKILL_LEVEL=lite` (all projects).
+- A `.knifelfskill` file in the project root containing one word, e.g. `ultra` (this project only).
 
-环境变量优先于文件。Claude Code、Codex 和 omp 都认这两个设置。
+The env var beats the file. Claude Code, Codex and omp all read both.
 
-## 帮助
+## Help
 
-参数是 `help` 或没有参数：列出下面的表，并说明当前强度。
+Argument `help` or none: show this table and the current level.
 
-| 技能 | 什么时候用 |
+| Skill | When |
 |------|-----------|
-| `ks-clarify` | 新功能、需求模糊，写代码前先澄清 |
-| `ks-plan` | 需求清楚的多步任务，拆成小任务 |
-| `ks-tdd` | 写任何新逻辑或修 bug |
-| `ks-debug` | 报错、测试失败、行为不对 |
-| `ks-locate` | 找代码在哪、谁调用它、改它影响哪里 |
-| `ks-init` | 记录项目的构建、测试、lint 命令和模块结构 |
-| `ks-subagent` | 按计划用子 agent 实现并独立审查 |
-| `ks-verify` | 说"完成"之前跑命令验证 |
-| `ks-review` | 只读审查一次改动 |
-| `ks-audit` | 只读审计整个仓库 |
-| `ks-debt` | 列出所有 `shortcut:` 技术债 |
-| `ks-pr` | 从任务做到 PR（只在点名时运行） |
+| `ks-clarify` | New feature or vague request; clarify before coding |
+| `ks-plan` | Clear multi-step task; split into small tasks |
+| `ks-tdd` | Any new logic or bug fix |
+| `ks-debug` | Error, failing test, wrong behavior |
+| `ks-locate` | Where is code, who calls it, what a change affects |
+| `ks-init` | Record build, test, lint commands and module layout |
+| `ks-subagent` | Implement a plan with subagents plus independent review |
+| `ks-verify` | Run commands before saying "done" |
+| `ks-review` | Read-only review of a change |
+| `ks-audit` | Read-only audit of the whole repo |
+| `ks-debt` | List all `shortcut:` debt |
+| `ks-pr` | Task to PR (only when named) |
 
-平台扩展包（单独安装，装了才有）：
+Platform packs (installed separately):
 
-| 技能 | 什么时候用 |
+| Skill | When |
 |------|-----------|
-| `ks-frontend` | Web 前端项目 |
-| `ks-backend` | 服务端、API、数据库 |
-| `ks-android` | Android 项目 |
-| `ks-ios` | iOS 和 Apple 平台项目 |
-| `ks-ui` | 写或审查界面（Web、Android、iOS），去 AI 味、定风格 |
+| `ks-frontend` | Web frontend projects |
+| `ks-backend` | Servers, APIs, databases |
+| `ks-android` | Android projects |
+| `ks-ios` | iOS and Apple platform projects |
+| `ks-ui` | Writing or reviewing UI (Web, Android, iOS): remove AI look, set a style |
 
-列帮助时说明哪些扩展包已经装了（看你能用的技能列表里有没有它们）。
+Say which packs are installed (check whether they're in your available skills).

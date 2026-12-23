@@ -3,77 +3,77 @@ name: ks-android-anr
 description: Audit main-thread blocking and triage ANR traces. Use for ANR risk reviews or ANR reports; not for ordinary crashes or jank.
 ---
 
-# ANR 审计与诊断
+# ANR audit and diagnosis
 
-按用户的请求选一条路。两条路都遵守 `ks-debug` 的铁律：没有证据不下结论。
+Pick a route by the user's request. Both follow `ks-debug`'s iron law: no conclusion without evidence.
 
-## 路线 A：静态审计代码里的 ANR 风险
+## Route A: static audit of ANR risk in code
 
-一个候选只有通过第 2、3、5 步才算发现（第 4 步有自己的证明方式）。
+A candidate is a finding only if it passes steps 2, 3 and 5 (step 4 has its own proof).
 
-**第 1 步 列候选**
+**Step 1: list candidates**
 
-- 阻塞原语和锁：`runBlocking`、阻塞的 Future、Latch、`synchronized` 等待、`Thread.sleep`、RxJava 的 `blocking*`、和后台线程争用的锁。
-- 同步 I/O 或重计算：网络、磁盘、文件、数据库读写（`SharedPreferences.Editor.commit()`、`ContentResolver.query`、非 suspend 的 DAO 调用）、位图解码、大 JSON/XML 解析、`MediaPlayer.prepare()`、无上界的循环。
-- 同步 IPC 或很慢的组件生命周期：跨进程 Binder 或 ContentProvider 调用；在 `Application`、`Activity`、`Service`、`BroadcastReceiver`、`ContentProvider` 的生命周期回调里做重活。
-- 在后台线程修改已挂到窗口上的 View（第 4 步）。
+- Blocking primitives and locks: `runBlocking`, blocking Futures, Latches, `synchronized` waits, `Thread.sleep`, RxJava `blocking*`, locks contended with background threads.
+- Sync I/O or heavy compute: network, disk, file, DB (`SharedPreferences.Editor.commit()`, `ContentResolver.query`, non-suspend DAO calls), bitmap decoding, large JSON/XML parsing, `MediaPlayer.prepare()`, unbounded loops.
+- Sync IPC or slow component lifecycle: cross-process Binder or ContentProvider calls; heavy work in lifecycle callbacks of `Application`, `Activity`, `Service`, `BroadcastReceiver`, `ContentProvider`.
+- Modifying window-attached Views from a background thread (step 4).
 
-**第 2 步 证明它在哪个线程执行（必做）**
+**Step 2: prove which thread runs it (mandatory)**
 
-- 看外层作用域：`lifecycleScope`、`viewModelScope` 默认在主线程；看 Rx 调度器、Executor、Handler；ContentProvider 的 query 跨进程时在 Binder 线程，同进程时在调用方线程。
-- 线程取决于调用方时，往上追一到两层调用者，写出验证过的调用链。
-- 监听器和回调要确认是谁在哪个线程分发的。
-- 证明不了在主线程（或被同步等待的 Binder 线程）上，就列为"线程未确认"并排除。
+- Check enclosing scope: `lifecycleScope`, `viewModelScope` default to main; check Rx schedulers, Executors, Handlers; ContentProvider query runs on a Binder thread cross-process, on the caller's thread in-process.
+- If the thread depends on the caller, trace 1–2 caller levels up and write the verified call chain.
+- For listeners/callbacks, confirm who dispatches them on which thread.
+- If you can't prove main thread (or a Binder thread being synchronously waited on), mark "thread unconfirmed" and exclude.
 
-**第 3 步 证明它真的会阻塞**
+**Step 3: prove it really blocks**
 
-- 已有初值的内存数据读取会立即返回：`StateFlow.value`、对 `StateFlow` 或 `replay >= 1` 的 `SharedFlow` 调 `first()`、已有初值的 `BehaviorSubject`/`BehaviorRelay` 的 `blockingFirst()`。先看数据源怎么初始化的再判断。
-- 挂起不是阻塞：suspend 函数、`delay`、协程的 `Mutex`/`Semaphore` 不占线程。
-- `runBlocking` 只阻塞调用它的线程；在后台线程里调用，除非主线程在等这个后台线程，否则不会卡主线程。
-- 一次性、不在循环和热路径上的几十到一百毫秒左右的等待只会掉几帧，不算 ANR 发现，最多列在排除项里。
-- 主线程上的阻塞原语，但里面目前只做内存操作：算 LOW，写清楚今天为什么不卡、什么改动会让它卡。
+- Reads of already-initialized in-memory data return immediately: `StateFlow.value`, `first()` on `StateFlow` or `SharedFlow` with `replay >= 1`, `blockingFirst()` on initialized `BehaviorSubject`/`BehaviorRelay`. Check how the source is initialized before judging.
+- Suspending ≠ blocking: suspend functions, `delay`, coroutine `Mutex`/`Semaphore` don't hold a thread.
+- `runBlocking` blocks only its calling thread; on a background thread it doesn't stall main unless main waits on that thread.
+- A one-off wait of tens to ~100 ms, not in a loop or hot path, drops only a few frames: not an ANR finding; at most list as excluded.
+- Blocking primitive on main that currently does only in-memory work: LOW; state why it doesn't stall today and what change would make it.
 
-**第 4 步 后台线程改 View：同步屏障泄漏**
+**Step 4: background View mutation — sync barrier leak**
 
-在后台线程修改已挂载的 View，不只是可能抛 `CalledFromWrongThreadException`，还会造成 ANR：`invalidate()` 一路走到 `scheduleTraversals()` 时不做线程检查，后台线程和主线程并发进入后会互相覆盖同步屏障的 token，留下一个永远不会被移除的同步屏障，主线程的同步消息全部饿死（Android 17 修复了这个竞态，16 及以下仍然有）。在后台创建或配置还没挂载的 View 不会触发。
+Mutating an attached View off the main thread can throw `CalledFromWrongThreadException`, and also cause ANR: `invalidate()` reaches `scheduleTraversals()` without a thread check; concurrent entry from background and main overwrites the sync barrier token, leaving a barrier that's never removed, starving all main-thread sync messages (fixed in Android 17; 16 and below affected). Creating/configuring not-yet-attached Views in background doesn't trigger it.
 
-- 查找：`Dispatchers.Default`/`IO` 协程、后台 Rx 调度器、线程池、以及在工作线程回调的网络、图片加载、媒体、传感器、Binder 监听器里对 View 或 Adapter 的修改。
-- 检测手段：Android 17 的 `View#registerCalledFromWrongThreadListener`（需 compileSdk 37 并判断 SDK 版本）；debug 包上 `adb shell am compat enable ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS <包名>`；Robolectric 单测加 `-Drobolectric.enforceViewMethodsCalledOnMainThread=true`。
-- 修法：在根作用域修正线程。协程在主线程启动，只把慢的 I/O 和计算包进 `withContext(Dispatchers.IO/Default)`；线程池和回调先在主线程做完 UI 读写再提交后台任务，或者让上游在主线程交付结果。
+- Find: View or Adapter mutations in `Dispatchers.Default`/`IO` coroutines, background Rx schedulers, thread pools, and network, image loading, media, sensor, Binder listeners called back on worker threads.
+- Detect: Android 17 `View#registerCalledFromWrongThreadListener` (needs compileSdk 37 and SDK check); on debug builds `adb shell am compat enable ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS <package>`; Robolectric unit tests with `-Drobolectric.enforceViewMethodsCalledOnMainThread=true`.
+- Fix the thread at the root scope: launch coroutines on main, wrap only slow I/O/compute in `withContext(Dispatchers.IO/Default)`; for pools/callbacks, do UI reads/writes on main before submitting background work, or have upstream deliver results on main.
 
-**第 5 步 归属和定级**
+**Step 5: ownership and severity**
 
-- 只报阻塞语句或越线程 View 修改出现在本文件里的问题。如果是外部调用方在本文件定义的回调里自己阻塞，归给那个文件。
-- HIGH：启动、生命周期、输入等主路径上的主线程 I/O 或长等待，或后台修改已挂载 View。
-- MEDIUM：次要路径上的主线程阻塞，或几百毫秒级的有界卡顿。
-- LOW：今天只做内存操作的潜在隐患，或只会被外部进程调到的 Binder 线程阻塞。
+- Report only issues whose blocking statement or off-thread View mutation is in this file. If an external caller blocks inside a callback defined here, attribute it to that file.
+- HIGH: main-thread I/O or long waits on main paths (startup, lifecycle, input), or background mutation of attached Views.
+- MEDIUM: main-thread blocking on secondary paths, or bounded stalls of a few hundred ms.
+- LOW: latent hazards that do only in-memory work today, or Binder-thread blocking reachable only by external processes.
 
-**输出**：第一行给结论（`ANR 风险：有（最高 HIGH）` 或 `ANR 风险：本文件未发现`）；每条发现写行号、执行线程和调用链、为什么阻塞、级别、改法；最后一行一条列出排除的候选和原因。
+**Output**: first line is the verdict (`ANR risk: yes (max HIGH)` or `ANR risk: none found in this file`); each finding: line number, executing thread and call chain, why it blocks, severity, fix; last line lists excluded candidates and reasons.
 
-## 路线 B：根据 ANR 堆栈诊断
+## Route B: diagnose from an ANR trace
 
-**先做三项上下文检查**
+**First, three context checks**
 
-1. 转储的进程（`--- pid N` 和 `Cmd line:`）是否就是 ANR 的那个进程。`Input dispatching timed out` 常常不带包名，记为未知，不要因此放弃。
-2. 抓取是否及时：ANR 时间和转储时间差很多，或者 Android 15+ 的 Debug Store 记录了一条刚结束的慢 `LooperMsg` 而主线程此刻在 `nativePollOnce` 空闲，就是"延迟快照"。这时主线程堆栈不代表卡住时的状态，**不能据此说没问题**，也不能误判成同步屏障泄漏。
-3. 用户是否感知：输入超时的 ANR，以及前台进程的任何组件 ANR，都是用户可见的。
+1. Is the dumped process (`--- pid N` and `Cmd line:`) the ANR process? `Input dispatching timed out` often lacks a package name; record as unknown, don't give up.
+2. Was capture timely? A large gap between ANR time and dump time, or Android 15+ Debug Store showing a just-finished slow `LooperMsg` while main is idle in `nativePollOnce`, means a "late snapshot". The main stack then doesn't reflect the stall: **don't conclude no problem**, and don't misread it as a sync barrier leak.
+3. User-perceived? Input-timeout ANRs and any component ANR in a foreground process are user-visible.
 
-**只给一个主结论**，按顺序判断，命中就停，次要因素写进"促成因素"：
+**Give exactly one primary verdict**; check in order, stop at first match; put secondary factors under "contributing factors":
 
-1. `APP_DEFECT`（应用代码问题）：卡住的线程（主线程；ContentProvider ANR 看 binder 线程；广播看处理它的 Handler 或 `goAsync()` 线程）上有应用自己造成的阻塞：直接 I/O 或重计算、同步等待（`Future.get()`、Latch、同步初始化 SDK、可避免的同步 Binder 调用）、持锁者正在执行应用代码的锁等待、死锁、或第 4 步的同步屏障泄漏。即使等待的工作是因为应用自己占满 CPU 或 GC 才变慢，也算这一类。
-   - 例外：持锁的线程（或 GC 线程）本身被外部负载饿着，而且**设备确实已经饱和**，才往下看。CPU 有余量但应用把持锁线程的优先级设得比主线程低很多，这是应用自己造成的优先级反转，仍算 `APP_DEFECT`。
-2. `APP_RESOURCE_OVERLOAD`（应用自己把资源耗尽）：设备 CPU、内存或 I/O 饱和，而且本应用是主要消耗者（CPU 占比最高并伴随大量缺页、GC 抖动、成百上千个线程）。
-3. `EXTERNAL_BOTTLENECK`（外部瓶颈，应用是受害者）：前两条都不成立，其他进程或内核占满资源，本应用 CPU 占比很低也没有自身阻塞。**这种情况不提出任何应用代码修改。**
+1. `APP_DEFECT`: the stuck thread (main; binder thread for ContentProvider ANRs; the handling Handler or `goAsync()` thread for broadcasts) has app-caused blocking: direct I/O or heavy compute, sync waits (`Future.get()`, Latch, sync SDK init, avoidable sync Binder calls), lock waits where the holder runs app code, deadlock, or step 4's sync barrier leak. Counts even if the awaited work is slow because the app itself saturates CPU or GC.
+   - Exception: go further only if the lock holder (or GC thread) is starved by external load and **the device is truly saturated**. If CPU has headroom but the app set the holder's priority far below main, that's app-caused priority inversion, still `APP_DEFECT`.
+2. `APP_RESOURCE_OVERLOAD`: device CPU, memory or I/O saturated and this app is the main consumer (top CPU share with heavy page faults, GC thrashing, hundreds/thousands of threads).
+3. `EXTERNAL_BOTTLENECK` (app is the victim): neither above holds; other processes or the kernel saturate resources; app CPU share is low with no self-blocking. **Propose no app code changes in this case.**
 
-**常见模式**
+**Common patterns**
 
-- 主线程在 `nativePollOnce` 或在渲染 VSYNC：先排除全部线程被 cgroup 冻结（外部）、延迟快照；`goAsync()` 没调 `finish()`、`JobService` 超时、`SHORT_SERVICE` 超时没 `stopSelf()` 属于"异步生命周期超时"，必须在堆栈或 Debug Store 里有证据才能下这个结论。
-- 同步屏障泄漏确认：抓到后台线程正在改 View；或者主线程在 `doFrame -> doTraversal` 渲染帧，同时有同步消息在饿着、后台线程在空转。后台线程已经退出时不能只靠排除法，需要渲染仍在继续的佐证。
-- 主线程 `Blocked` 在锁上：去看持锁的线程在做什么，修法取决于持锁线程的工作。
-- 找不到 `tid=1`：在 `(not attached)` 里找 `sysTid == PID` 的那个线程。
-- 没有 Java 堆栈：看内核等待通道。主线程在磁盘等待且应用 CPU 很低 → 外部；主线程和一批工作线程都停在 `futex_*` 且应用在吃 CPU → 应用锁争用；应用占满 CPU 但没有 futex 队列 → 应用资源过载。
-- ART 自带的 `Signal Catcher` 线程停在 `sigtimedwait` 是正常的，不要单独报。
+- Main in `nativePollOnce` or rendering VSYNC: first rule out all threads cgroup-frozen (external) and late snapshot; `goAsync()` without `finish()`, `JobService` timeout, `SHORT_SERVICE` timeout without `stopSelf()` are "async lifecycle timeout" — conclude only with evidence in the stack or Debug Store.
+- Confirm sync barrier leak: a background thread caught mutating a View; or main rendering in `doFrame -> doTraversal` while sync messages starve and the background thread spins. If the background thread already exited, elimination alone isn't enough; need evidence rendering continues.
+- Main `Blocked` on a lock: inspect what the holder is doing; the fix depends on its work.
+- No `tid=1`: in `(not attached)` find the thread with `sysTid == PID`.
+- No Java stack: check kernel wait channels. Main in disk wait with low app CPU → external; main plus many workers in `futex_*` with app burning CPU → app lock contention; app saturating CPU without futex queues → app resource overload.
+- ART's `Signal Catcher` thread in `sigtimedwait` is normal; don't report it alone.
 
-## 来源
+## Source
 
-提炼自 [android/skills](https://github.com/android/skills) 的 `performance/anr-audit-and-fix` 及其 references（Google LLC，Apache-2.0），用中文重写。
+Distilled from [android/skills](https://github.com/android/skills) `performance/anr-audit-and-fix` and its references (Google LLC, Apache-2.0), rewritten.

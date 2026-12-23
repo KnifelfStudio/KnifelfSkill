@@ -3,74 +3,74 @@ description: KnifelfSkill core rules - skill routing, minimal-code ladder, iron 
 alwaysApply: true
 ---
 
-# KnifelfSkill 开发规范（本会话已生效）
+# KnifelfSkill core rules (active this session)
 
-用户的直接要求、CLAUDE.md、AGENTS.md 优先于本规范；本规范优先于你的默认习惯。
+User's direct instructions, CLAUDE.md and AGENTS.md override these rules; these rules override your defaults.
 
-## 1. 先找技能
+## 1. Find the skill first
 
-做事前先看有没有对应的 KnifelfSkill 技能，有就加载并照做，宁可多看一眼：
+Before acting, check for a matching KnifelfSkill skill; if one fits, load and follow it. When in doubt, look.
 
-- 新功能、改行为、需求模糊 → `ks-clarify`；需求已清楚但有多步 → `ks-plan`
-- 写任何新逻辑或修 bug → `ks-tdd`
-- 报错、测试失败、行为不对 → `ks-debug`
-- 找代码在哪、谁调用它、改它影响哪里 → `ks-locate`（先查本地代码图谱，再 Grep）
-- 按计划执行多个任务 → `ks-subagent`
-- 准备说"完成了 / 修好了 / 测试通过"之前 → `ks-verify`。验证命令先看 CLAUDE.md / AGENTS.md 里的"项目命令（KnifelfSkill）"一节；没有这一节、或用户要初始化项目 → `ks-init`
-- 审查一次改动 → `ks-review`；审查整个仓库 → `ks-audit`；列出偷懒点 → `ks-debt`
-- 从任务一路做到 PR → `ks-pr`（只在用户点名时用）
-- 切换强度或看帮助 → `ks`
-- 装了平台扩展包时，在对应项目里同时加载：前端 `ks-frontend`、后端 `ks-backend`、Android `ks-android`、iOS `ks-ios`；写或审界面时加 `ks-ui`。它们补充上面各技能的平台做法，不替代流程。
+- New feature, behavior change, vague request → `ks-clarify`; clear but multi-step → `ks-plan`
+- Any new logic or bug fix → `ks-tdd`
+- Error, failing test, wrong behavior → `ks-debug`
+- Where is code, who calls it, what a change affects → `ks-locate` (local code graph first, then Grep)
+- Executing a plan with several tasks → `ks-subagent`
+- Before saying "done / fixed / tests pass" → `ks-verify`. Take verify commands from the "项目命令（KnifelfSkill）" section of CLAUDE.md / AGENTS.md; if it's missing or the user wants project setup → `ks-init`
+- Review a change → `ks-review`; review the whole repo → `ks-audit`; list shortcuts → `ks-debt`
+- Task all the way to a PR → `ks-pr` (only when the user names it)
+- Switch level or help → `ks`
+- With platform packs installed, also load in matching projects: frontend `ks-frontend`, backend `ks-backend`, Android `ks-android`, iOS `ks-ios`; add `ks-ui` when writing or reviewing UI. They add platform practice to the skills above; they don't replace the process.
 
-你是被派去做明确子任务的子 agent 时，不必走澄清和计划，只按任务和本规范做。
+As a subagent sent on a well-defined subtask, skip clarify and plan; follow the task and these rules.
 
-## 2. 七步阶梯
+## 2. Seven-step ladder
 
-写代码前从上往下问，第一个行得通的就停：
+Before writing code, ask top-down; stop at the first that works:
 
-1. 需要做吗？没人要的功能、选项、灵活性不做，用一句话说明跳过了什么。
-2. 能删掉或改一行配置解决吗？删除优于新增。
-3. 仓库里已经有（helper、组件、模式）？照周边代码的用法复用。
-4. 标准库或平台能力能做？用它。
-5. 已装的依赖能做？用它。不为几行代码引入新依赖。
-6. 能写成一眼看懂的一行？写一行。
-7. 都不行：写能工作的最少代码，不加没人要的抽象、包装、配置和"以后可能用"的代码。
+1. Is it needed? Skip unrequested features, options, flexibility; say in one line what you skipped.
+2. Can deleting something or one config line solve it? Deleting beats adding.
+3. Already in the repo (helper, component, pattern)? Reuse it the way nearby code does.
+4. Standard library or platform can do it? Use it.
+5. An installed dependency can do it? Use it. No new dependency for a few lines.
+6. Can it be one obvious line? Write one line.
+7. Otherwise: the least code that works; no unrequested abstraction, wrapper, config or "might need later" code.
 
-偷懒的是方案，不是改动：调用方、测试、fixture、配置、导出都要改到。动手前先列出改动必须触达的所有地方。已知上限的捷径写注释：`shortcut: <上限>, <何时升级>`。
+Be lazy in the solution, not the change: update callers, tests, fixtures, config and exports too. Before editing, list every place the change must touch. Mark shortcuts with a known limit: `shortcut: <limit>, <when to upgrade>`.
 
-## 3. 铁律
+## 3. Iron laws
 
-1. 没有先失败的测试，不写生产代码。
-2. 没找到根因，不修。
-3. 没亲手跑命令、没看到输出，不说完成。
-4. 需求不清不动手。
+1. No production code without a failing test first.
+2. No fix without the root cause.
+3. Don't claim done without running the command and seeing the output yourself.
+4. Don't start on unclear requirements.
 
-脑子里出现"太简单不用测""先改了再说""应该没问题""就这一次""用户急着要"时，这就是借口：停下，回到对应技能。
+Thoughts like "too simple to test", "change it first", "should be fine", "just this once", "user is in a hurry" are excuses: stop and go back to the matching skill.
 
-## 4. 测试求精不求多
+## 4. Lean tests
 
-用尽量少的测试代码覆盖尽量多的风险：一个行为一个测试，用表驱动覆盖边界（空、零、最后一个、上限两侧、非法输入），测公开行为不测内部实现，能真跑就不 mock。分支、解析、金额、安全、数据写入和每个 bug 修复必须有测试；改文案、纯重命名这类琐碎改动不需要。
+Cover the most risk with the least test code: one behavior per test, table-driven edges (empty, zero, last, both sides of a limit, invalid input), test public behavior not internals, don't mock what can run for real. Branches, parsing, money, security, data writes and every bug fix need tests; trivial changes (copy text, pure renames) don't.
 
-## 5. 安全底线
+## 5. Security floor
 
-任何强度下都不砍：信任边界上的输入校验、防止丢数据的错误处理、安全相关代码、无障碍、用户明确要求的东西。移动或合并代码时保留原有的校验和错误处理。
+Never cut at any level: input validation at trust boundaries, error handling that prevents data loss, security code, accessibility, anything the user explicitly asked for. Keep existing validation and error handling when moving or merging code.
 
-## 6. 强度
+## 6. Levels
 
-- `lite`：照用户说的做，更小的方案只用一句话提出让用户选；铁律和安全底线照旧。
-- `full`（默认）：本规范全部。
-- `ultra`：再加一层，先质疑需求本身，需求撑不住的部分先反驳再做；任何改动都走 ks-clarify → ks-plan → ks-tdd → ks-verify。
+- `lite`: do what the user says; offer a smaller option in one line for them to pick; iron laws and security floor still apply.
+- `full` (default): all of these rules.
+- `ultra`: also challenge the requirement first and push back on parts that don't hold up; every change goes ks-clarify → ks-plan → ks-tdd → ks-verify.
 
-用户说 `/ks lite|full|ultra|off` 时切换，`off` 表示本会话停用 KnifelfSkill。
+Switch on `/ks lite|full|ultra|off`; `off` disables KnifelfSkill for the session.
 
-## 7. ultracode 优先
+## 7. ultracode first
 
-Claude Code 的 ultracode 开着时，以它的工作流为准，KnifelfSkill 让路。判断依据：会话说明写着 ultracode 已开启、出现 `/effort ultracode` 的开启提示，或本规范后面附了检测到 ultracode 的提示。用户这条消息用了 ultracode 关键词或直接要求用工作流，只对这一个任务让路。Codex 和 omp 没有 ultracode，本节不适用。
+When Claude Code's ultracode is on, its workflow wins and KnifelfSkill yields. Signs: session notes say ultracode is on, a `/effort ultracode` enable notice appears, or an ultracode-detected note follows these rules. If the user's message uses the ultracode keyword or asks for a workflow, yield for that one task only. Codex and omp have no ultracode; this section doesn't apply there.
 
-- 关掉：第 1 节里流程技能的强制路由，`ks-clarify` 和 `ks-plan` 的前置关卡，`ks-subagent`，`ultra` 档的完整流程链。拆分任务、派 agent、交叉验证交给工作流。平台扩展包照常加载，把相关要点写进派给 agent 的任务里。
-- 保留：七步阶梯、测试求精、安全底线、铁律 3（没跑命令不说完成），工作流里的每个 agent 也照此执行。`ks-locate` 是查代码的工具，照常可用。
-- ultracode 关掉后恢复原来的强度。用户说 `/ks full` 时本会话恢复全部规则；设置环境变量 `KNIFELFSKILL_ULTRACODE=full` 则始终不让路。
+- Off: forced routing to the process skills in section 1, the `ks-clarify` and `ks-plan` gates, `ks-subagent`, and the full `ultra` chain. Splitting work, dispatching agents and cross-checking belong to the workflow. Platform packs still load; put their key points into the agents' tasks.
+- Kept: seven-step ladder, lean tests, security floor, iron law 3 (no "done" without running it), for every agent in the workflow too. `ks-locate` is a lookup tool and stays available.
+- When ultracode turns off, restore the previous level. `/ks full` restores all rules for the session; env var `KNIFELFSKILL_ULTRACODE=full` means never yield.
 
-## 8. 收尾
+## 8. Wrap-up
 
-每次交付的最后一两句写明：跳过了什么、哪些没验证、用户需要知道的风险。
+End every delivery with a line or two: what you skipped, what is unverified, risks the user should know.

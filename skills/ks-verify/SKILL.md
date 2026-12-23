@@ -3,53 +3,53 @@ name: ks-verify
 description: Run the command that proves a claim and read its output before saying done. Use before claiming work is done, fixed or passing, and before committing or opening a PR.
 ---
 
-# 完成前验证
+# Verify before done
 
-## 铁律
+## Iron law
 
-**没亲手跑命令、没看到输出，不说完成。** 这条消息里没跑过验证命令，就不能说它通过。
+**Don't claim done without running the command and seeing the output yourself.** No verify command run in this message → you can't say it passes.
 
-## 关卡
+## Gate
 
-说任何"完成""通过""修好了"之前：
+Before saying "done", "passing", "fixed":
 
-1. **找命令**：什么命令能证明这句话？先用 CLAUDE.md / AGENTS.md 里"项目命令（KnifelfSkill）"一节记录的测试、构建、Lint 命令；没有这一节就从构建文件和 CI 配置里找，并建议用户跑一次 `/ks-init` 记下来。
-2. **完整跑一次**：现在、完整地跑，不用上次的结果。
-3. **读输出**：看退出码、失败数、警告。
-4. **对照**：输出能证明这句话吗？
-   - 不能：如实说现状，附上证据。
-   - 能：说结论，同时附上证据（命令和关键输出）。
+1. **Find the command**: what proves the claim? Use the test, build, lint commands in the "项目命令（KnifelfSkill）" section of CLAUDE.md / AGENTS.md; if absent, find them in build files and CI config and suggest the user run `/ks-init` to record them.
+2. **Run it fully**: now, complete; not a previous result.
+3. **Read the output**: exit code, failure count, warnings.
+4. **Compare**: does the output prove the claim?
+   - No: state the actual status with evidence.
+   - Yes: state the conclusion with evidence (command and key output).
 
-## 完成拦截
+## Completion gate
 
-Claude Code 和 Codex 里，你在一轮里改了代码、之后没跑测试或构建就想结束时，KnifelfSkill 的 hook 会拦一次，把你送回这个关卡。被拦了就照关卡做；确实跑不了（缺环境、要真机、用户说过不用跑），在回复里写明没验证和原因，不要硬说完成。
+In Claude Code and Codex, if you edited code in a turn and try to end without running tests or a build, the KnifelfSkill hook blocks once and sends you back to this gate. When blocked, follow the gate; if you truly can't run it (missing environment, needs a real device, user said not to), state in the reply that it's unverified and why; don't claim done.
 
-## 什么话需要什么证据
+## Evidence per claim
 
-| 说法 | 需要 | 不够 |
+| Claim | Needs | Not enough |
 |------|------|------|
-| 测试通过 | 测试命令输出，0 失败 | 上次跑的结果、"应该能过" |
-| 构建成功 | 构建命令退出码 0 | lint 通过、日志看着没问题 |
-| bug 修好了 | 复现原症状的测试现在通过 | 改了代码、觉得修好了 |
-| 回归测试有效 | 撤掉修复测试变红，恢复后变绿 | 测试写了一次就过了 |
-| 需求做完了 | 逐条对照需求打勾 | 测试过了 |
-| 子 agent 做完了 | 你自己看过 diff 并跑过测试 | 子 agent 说做完了 |
+| Tests pass | Test command output, 0 failures | Last run's result, "should pass" |
+| Build succeeds | Build command exit code 0 | Lint passing, logs look fine |
+| Bug fixed | Test reproducing the original symptom now passes | Code changed, feels fixed |
+| Regression test works | Red with the fix reverted, green with it restored | Test passed on first write |
+| Requirement done | Each requirement checked off | Tests pass |
+| Subagent done | You read the diff and ran the tests | Subagent says done |
 
-## 危险信号
+## Red flags
 
-出现这些就停下来跑验证：
+Stop and verify when:
 
-- 用了"应该""大概""看起来""估计没问题"。
-- 验证之前就想说"好了""搞定"。
-- 准备提交、推送、开 PR，但这条消息里没跑过测试。
-- 累了，想赶紧收尾。
+- You use "should", "probably", "looks like", "likely fine".
+- You want to say "done" before verifying.
+- You're about to commit, push or open a PR with no test run in this message.
+- You're tired and want to wrap up.
 
-## 借口清单
+## Excuses
 
-| 借口 | 真相 |
+| Excuse | Reality |
 |------|------|
-| "现在肯定能过" | 跑一遍。 |
-| "我很有把握" | 把握不是证据。 |
-| "就这一次不跑" | 没有例外。 |
-| "lint 过了" | lint 不是编译，更不是测试。 |
-| "改动很小" | 小改动也会挂，跑一遍只要几秒。 |
+| "It'll pass now" | Run it. |
+| "I'm confident" | Confidence isn't evidence. |
+| "Skip it just this once" | No exceptions. |
+| "Lint passed" | Lint isn't a compile, let alone a test. |
+| "Tiny change" | Tiny changes break too; running takes seconds. |

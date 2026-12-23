@@ -3,47 +3,47 @@ name: ks-plan
 description: Write an implementation plan of small tasks with files, a failing test and a verify command each. Use when a multi-step task is clear, before touching code.
 ---
 
-# 写计划
+# Write a plan
 
-写一份别人（或另一个 agent）拿着就能照做的计划。假设执行者不了解这个仓库，但很会写代码。
+Write a plan someone else (or another agent) can follow as-is. Assume the executor doesn't know the repo but codes well.
 
-## 计划放哪
+## Location
 
-`docs/knifelfskill/plans/YYYY-MM-DD-<功能名>.md`，用户另有习惯就听用户的。
+`docs/knifelfskill/plans/YYYY-MM-DD-<feature>.md`, unless the user prefers elsewhere.
 
-## 结构
+## Structure
 
-开头三行：**目标**（一句话）、**做法**（两三句）、**涉及文件**（列表）。
+Three lines up top: **Goal** (one sentence), **Approach** (two or three sentences), **Files** (list).
 
-然后是任务列表。每个任务：
+Then tasks. Each:
 
 ```markdown
-### 任务 N：<名字>
+### Task N: <name>
 
-文件：新建 `path/a`；修改 `path/b:行号范围`；测试 `tests/path/c`
+Files: create `path/a`; modify `path/b:line range`; test `tests/path/c`
 
-- [ ] 写失败测试：<测试名>，断言 <具体行为>（给出关键代码）
-- [ ] 跑 `<命令>`，预期失败，原因是 <什么>
-- [ ] 写最少的实现让它通过（给出关键代码）
-- [ ] 跑 `<命令>`，预期通过
-- [ ] 提交：`<提交信息>`
+- [ ] Write failing test: <test name>, asserting <specific behavior> (key code)
+- [ ] Run `<command>`, expect failure because <reason>
+- [ ] Write the least code to pass (key code)
+- [ ] Run `<command>`, expect pass
+- [ ] Commit: `<commit message>`
 ```
 
-## 规则
+## Rules
 
-- **每步几分钟**：一步只做一件事。
-- **不留空洞**：不写"TODO""后面补""同任务 3"。每一步都写清文件、代码要点和命令。
-- **按阶梯筛任务**：每个任务过一遍七步阶梯，不需要的删掉，能复用的写明复用哪个。
-- **测试求精**：一个行为一个测试，用表驱动覆盖边界，琐碎改动不加测试。
-- **先底层后上层**：被依赖的任务排前面，每个任务做完仓库都能编译、测试都能通过。
+- **Minutes per step**: one thing per step.
+- **No gaps**: no "TODO", "fill in later", "same as task 3". Every step names files, key code and commands.
+- **Filter tasks with the ladder**: run each task through the seven-step ladder; drop unneeded ones, name what to reuse.
+- **Lean tests**: one behavior per test, table-driven edges, no tests for trivial changes.
+- **Bottom-up**: dependencies first; after every task the repo builds and tests pass.
 
-## 自查
+## Self-check
 
-写完对照需求逐条看：每条需求都有任务覆盖吗？有没有需求里没有的任务？命名前后一致吗？有问题直接改。
+Check against the requirements: does every requirement have a task? Any task not in the requirements? Consistent naming? Fix issues directly.
 
-## 交接
+## Handoff
 
-计划写完后问用户怎么执行：
+After writing, ask the user how to execute:
 
-1. 用 `ks-subagent`：每个任务派一个子 agent 实现，再派一个独立审查（推荐，适合任务多的情况）。
-2. 在当前会话里按顺序逐个做，每个任务做完用 `ks-verify` 确认。
+1. `ks-subagent`: one subagent implements each task, another reviews it independently (recommended for many tasks).
+2. In this session, task by task, confirming each with `ks-verify`.

@@ -3,44 +3,44 @@ name: ks-debug
 description: "Systematic debugging: find the root cause before fixing. Use for any error, failing test, crash, build failure or unexpected behavior."
 ---
 
-# 系统化调试
+# Systematic debugging
 
-## 铁律
+## Iron law
 
-**没找到根因，不修。** 猜着改，改好了也不知道为什么，还会引出新 bug。
+**No fix without the root cause.** Guess-fixes that work leave you not knowing why, and breed new bugs.
 
-越着急越要按流程来，按流程比乱试快。
+The more urgent, the more you follow the process; it's faster than flailing.
 
-## 第 1 步：查根因
+## Step 1: root cause
 
-1. **读完整报错**：堆栈、行号、错误码都要看，很多时候答案就在里面。
-2. **稳定复现**：写下复现步骤。复现不了就继续收集信息，不要猜。
-3. **看最近改了什么**：`git diff`、最近的提交、新加的依赖和配置。
-4. **多组件系统先找哪一层坏了**：在每个组件的进出口打日志，跑一次，看数据在哪一层变坏。
-5. **沿着数据往上追**：坏值从哪来？谁传的？一直追到源头，在源头修，不在症状处打补丁。
+1. **Read the full error**: stack, line numbers, error codes; the answer is often there.
+2. **Reproduce reliably**: write down the steps. Can't reproduce? Gather more data; don't guess.
+3. **Check recent changes**: `git diff`, recent commits, new dependencies and config.
+4. **Multi-component systems: find the broken layer**: log at each component's inputs/outputs, run once, see where data goes bad.
+5. **Trace the data upstream**: where does the bad value come from, who passed it? Follow to the source and fix there, not at the symptom.
 
-## 第 2 步：找对照
+## Step 2: find a working counterpart
 
-找仓库里类似但正常工作的代码，逐项列出两者的差异，再小的差异也列。用到的库要读完它的文档，不要略读。
+Find similar working code in the repo and list every difference, however small. Read the docs of libraries involved fully; don't skim.
 
-## 第 3 步：一次验证一个假设
+## Step 3: test one hypothesis at a time
 
-写下"我认为根因是 X，因为 Y"。做最小的改动验证它，一次只改一个变量。不对就换假设，不要在上面再叠改动。不懂就直说不懂。
+Write "I think the root cause is X because Y". Make the smallest change to test it, one variable at a time. Wrong? Pick a new hypothesis; don't stack changes. Say so when you don't understand.
 
-## 第 4 步：修
+## Step 4: fix
 
-1. 先用 `ks-tdd` 写一个能复现 bug 的失败测试。
-2. 修根因，一次修好。被修的函数如果是共享的，在共享代码里修，并 grep 出它的所有调用方确认都没被改坏。
-3. 跑全部测试，用 `ks-verify` 确认。
+1. Write a failing test that reproduces the bug, via `ks-tdd`.
+2. Fix the root cause once. If the function is shared, fix it in the shared code and grep all callers to confirm none broke.
+3. Run all tests; confirm with `ks-verify`.
 
-**试了三次都没修好**：停下。这通常是设计问题，不是 bug。把三次尝试和结论告诉用户，一起决定要不要改结构。
+**Three failed attempts**: stop. It's usually a design problem, not a bug. Tell the user the three attempts and conclusions; decide together whether to restructure.
 
-## 借口清单
+## Excuses
 
-| 借口 | 真相 |
+| Excuse | Reality |
 |------|------|
-| "问题很明显，直接改" | 明显的问题也有根因，先花两分钟确认。 |
-| "先改了试试，不行再查" | 第一次乱改会把线索弄乱。 |
-| "一次改几处，快一点" | 改好了你不知道是哪处起作用。 |
-| "再试一次就好了"（已经三次） | 三次失败说明方向错了，该停下来想结构。 |
-| "复现太麻烦，先修" | 不能复现，就证明不了修好了。 |
+| "It's obvious, just fix it" | Obvious problems have root causes too; spend two minutes confirming. |
+| "Try a change, investigate if it fails" | The first random change muddies the clues. |
+| "Change several things, it's faster" | If it works you won't know which one did it. |
+| "One more try" (after three) | Three failures mean the direction is wrong; rethink the structure. |
+| "Reproducing is a pain, fix first" | Without a repro you can't prove it's fixed. |

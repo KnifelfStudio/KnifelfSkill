@@ -12,7 +12,7 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const { handle } = require('../core.js');
 
-const GATE_PREFIX = 'KnifelfSkill 完成拦截';
+const GATE_PREFIX = 'KnifelfSkill completion gate';
 const unwrap = (p) => String(p).replace(/^\[(.+?)(?:#[0-9A-Fa-f]{4})?\]$/, '$1'); // hashline 的 [路径#TAG] 写法
 
 // omp 的工具调用换成 Claude Code 的 PostToolUse 输入：bash → Bash；改文件的工具 → Edit 或 apply_patch。

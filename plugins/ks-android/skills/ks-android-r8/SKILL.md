@@ -3,41 +3,41 @@ name: ks-android-r8
 description: Review R8 / ProGuard keep rules and release optimization. Use to shrink app size or clean up overly broad keep rules.
 ---
 
-# R8 配置审查
+# R8 config review
 
-只读审查，给出报告，不改项目文件（用户同意后才动手改，改完用 `ks-verify` 跑 release 构建并验证关键功能）。
+Read-only: report, don't edit project files (edit only after user agrees; then `ks-verify` runs a release build and checks key features).
 
-## 1. 构建配置有没有开全
+## 1. Build config fully enabled?
 
-查 app 模块的 `build.gradle(.kts)` 和 `gradle.properties`：
+Check app module `build.gradle(.kts)` and `gradle.properties`:
 
-- **AGP 9.3 及以上**：release 构建类型里 `optimization { enable = true }` 一项就同时开启代码压缩、资源压缩和 `proguard-android-optimize.txt`。有它就不要再报缺少这三项，也不要建议改回旧写法。
-- **AGP 9.3 以下**：release 里要有 `isMinifyEnabled = true`、`isShrinkResources = true`，并使用 `getDefaultProguardFile("proguard-android-optimize.txt")`（不是不带 optimize 的那个）。可以建议升级到 9.3 用新 DSL。
-- **R8 完整模式**：AGP 8.0 起默认开启，`gradle.properties` 里不应出现 `android.enableR8.fullMode=false`；8.0 以前要显式设为 true。
-- **优化后的资源压缩**：AGP 8.12、8.13 需要 `android.r8.optimizedResourceShrinking=true`，9.0 起默认开启。
+- **AGP 9.3+**: `optimization { enable = true }` in release enables code shrinking, resource shrinking and `proguard-android-optimize.txt` at once. If present, don't report those three missing or suggest the old form.
+- **AGP < 9.3**: release needs `isMinifyEnabled = true`, `isShrinkResources = true`, and `getDefaultProguardFile("proguard-android-optimize.txt")` (not the non-optimize one). May suggest upgrading to 9.3 for the new DSL.
+- **R8 full mode**: default since AGP 8.0; `gradle.properties` must not contain `android.enableR8.fullMode=false`; before 8.0 set it true explicitly.
+- **Optimized resource shrinking**: AGP 8.12/8.13 need `android.r8.optimizedResourceShrinking=true`; default from 9.0.
 
-## 2. 常见的多余或有害规则
+## 2. Common redundant or harmful rules
 
-| 规则 | 问题 | 改法 |
+| Rule | Problem | Fix |
 |------|------|------|
-| `-dontshrink`、`-dontobfuscate`、`-dontoptimize` | 全局关掉优化 | 删除，必要时换成针对具体类的窄规则 |
-| `-keep class !com.example.** { *; }` 这类取反规则 | 匹配到除某包外的所有类，等于全关 | 删除 |
-| 保留 Activity、Service、View、Fragment 子类 | AAPT2 已为清单里声明的组件和 XML 里引用的类生成规则；AndroidX 自带反射所需规则 | 删除。只有被反射访问的类才需要规则 |
-| `-keep class androidx.**`、`kotlin.**`、`kotlinx.**` | 这些库自带消费者规则，手写的更宽 | 删除 |
-| 整包保留数据模型（`-keep class com.x.models.** { *; }`） | 阻止删除未用代码、方法和混淆 | Gson 2.11 起自带规则会保留 `@SerializedName` 字段：给字段加注解、升级到 2.11+ 后删掉；没有无参构造的类留一条窄规则 |
-| 保留 Gson 的 `TypeAdapter`、`TypeToken`、`internal` 包 | 库已覆盖，且阻止删掉没用的适配器 | 删除 |
-| 保留 Retrofit 或依赖它的接口 | Retrofit 2.10 起自带规则（2.9 已覆盖接口注解） | 删除 |
+| `-dontshrink`, `-dontobfuscate`, `-dontoptimize` | Disables optimization globally | Delete; if needed, narrow rules for specific classes |
+| Negated rules like `-keep class !com.example.** { *; }` | Matches every class outside one package = disables all | Delete |
+| Keeping Activity, Service, View, Fragment subclasses | AAPT2 already generates rules for manifest components and XML-referenced classes; AndroidX ships its reflection rules | Delete. Only reflectively accessed classes need rules |
+| `-keep class androidx.**`, `kotlin.**`, `kotlinx.**` | Libraries ship consumer rules; handwritten ones are broader | Delete |
+| Keeping whole model packages (`-keep class com.x.models.** { *; }`) | Blocks unused code/method removal and obfuscation | Gson 2.11+ ships rules keeping `@SerializedName` fields: annotate fields, upgrade to 2.11+, delete; keep one narrow rule for classes without a no-arg constructor |
+| Keeping Gson `TypeAdapter`, `TypeToken`, `internal` package | Library covers it; blocks removing unused adapters | Delete |
+| Keeping Retrofit or interfaces using it | Retrofit 2.10+ ships rules (2.9 already covers interface annotations) | Delete |
 
-通用判断：一条规则如果是为某个库写的，先看那个库的版本是否已经自带消费者规则；如果是为自己的代码写的，问"这个类是被反射、JNI 或序列化访问的吗"，不是就不需要。
+General test: rule for a library → check whether that library version already ships consumer rules. Rule for own code → "is this class accessed via reflection, JNI or serialization?" If not, no rule needed.
 
-## 3. 量化分析
+## 3. Quantitative analysis
 
-需要按每条规则对包体积的影响打分时，使用官方 r8-analyzer 技能：AGP 9.3+ 用 `./gradlew :app:analyzeReleaseR8Config` 生成报告，再用该技能自带的脚本转换和分析（需要 Python 和 protobuf 6.33.4+）。KnifelfSkill 不复制这些脚本，需要时安装官方技能（见 `ks-android`）。
+To score each rule's size impact, use the official r8-analyzer skill: on AGP 9.3+ `./gradlew :app:analyzeReleaseR8Config` generates a report, then that skill's scripts convert/analyze it (needs Python and protobuf 6.33.4+). KnifelfSkill doesn't copy the scripts; install the official skill when needed (see `ks-android`).
 
-## 报告格式
+## Report format
 
-按"配置问题""可删除的规则""可收窄的规则"分组，每条写：文件和规则原文、为什么多余或过宽、建议怎么改、需要的前提（比如先升级某个库）。没有发现的分组省略。不输出解释 R8 好处的套话。
+Groups: "Config issues", "Removable rules", "Narrowable rules". Each item: file and verbatim rule, why redundant/too broad, suggested fix, prerequisites (e.g. upgrade a library first). Omit empty groups. No boilerplate about R8 benefits.
 
-## 来源
+## Source
 
-提炼自 [android/skills](https://github.com/android/skills) 的 `performance/r8-analyzer` 及其 references（Google LLC，Apache-2.0），用中文重写。
+Distilled from [android/skills](https://github.com/android/skills) `performance/r8-analyzer` and its references (Google LLC, Apache-2.0), rewritten.

@@ -54,7 +54,7 @@ test('hook 按环境变量 > .knifelfskill 文件 > 默认 full 选强度', () =
     const ctx = runHook(input);
     if (!level) { assert.equal(ctx, '', JSON.stringify(input)); continue; }
     assert.match(ctx, new RegExp(`^<KNIFELFSKILL level="${level}">`), JSON.stringify(input));
-    assert.match(ctx, /# KnifelfSkill 开发规范/);
+    assert.match(ctx, /# KnifelfSkill core rules/);
     assert.doesNotMatch(ctx, /alwaysApply/, '注入内容不该带 frontmatter');
   }
 });
@@ -85,7 +85,7 @@ test('hook 在 ultracode 设置开启或用了关键词时提示让路，可用�
     const ctx = runHook(input);
     const label = JSON.stringify(input);
     if (yields === null) { assert.equal(ctx, '', label); continue; }
-    assert.equal(/检测到 ultracode 设置已开启|ultracode 关键词，本轮/.test(ctx), yields, label);
+    assert.equal(/ultracode setting detected as on|uses the ultracode keyword; for this turn/.test(ctx), yields, label);
   }
 });
 
@@ -223,7 +223,7 @@ test('完成拦截：改了代码之后没跑测试或构建才拦，只拦一�
       res = runHook({ dir, env, event, stdin: JSON.stringify({ hook_event_name: event, session_id: 's/1', cwd: dir, ...body }) });
     }
     assert.equal(res.decision || '', want, label);
-    if (want) assert.match(res.reason, /完成拦截.*铁律 3/, label);
+    if (want) assert.match(res.reason, /completion gate.*iron law 3/, label);
   }
 });
 
@@ -233,7 +233,7 @@ test('完成拦截提示里带上 /ks-init 记录的测试命令', () => {
   const run = (event, body = {}) => runHook({ dir, event, stdin: JSON.stringify({ hook_event_name: event, session_id: 'x', cwd: dir, ...body }) });
   run('UserPromptSubmit', { prompt: 'x' });
   run('PostToolUse', { tool_name: 'Edit', tool_input: { file_path: path.join(dir, 'app/src/A.kt') } });
-  assert.match(run('Stop').reason, /改了 app\/src\/A\.kt，.*`\.\/gradlew testDebugUnitTest`/);
+  assert.match(run('Stop').reason, /edited app\/src\/A\.kt .*`\.\/gradlew testDebugUnitTest`/);
 });
 
 // ---------- ks-init ----------
@@ -390,7 +390,7 @@ test('omp hook：改了代码没验证时发消息让助手接着干，每条用
 
   const lite = session({ KNIFELFSKILL_LEVEL: 'lite' });
   lite.fire('session_start');
-  assert.match(lite.sent[0][0].content, /当前强度：lite/);
+  assert.match(lite.sent[0][0].content, /KnifelfSkill level: lite/);
   const off = session({ KNIFELFSKILL_LEVEL: 'off' });
   off.fire('session_start');
   off.fire('before_agent_start', { prompt: 'x' });

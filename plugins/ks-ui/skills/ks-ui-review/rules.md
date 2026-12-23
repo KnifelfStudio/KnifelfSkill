@@ -1,101 +1,101 @@
-# 界面规则（十类，按优先级）
+# UI rules (ten categories, by priority)
 
-每条后面括号里是默认级别。数值按平台写：Web 用 px，Android 用 dp/sp，iOS 用 pt。项目设计系统有更严的规定时按项目来。
+Default severity in parentheses. Values per platform: Web px, Android dp/sp, iOS pt. Stricter project design-system rules win.
 
-## 1. 可访问性（P0 为主）
+## 1. Accessibility (mostly P0)
 
-- 正文对比度 ≥ 4.5:1，大字（24px 以上或 18.66px 粗体）和图标、控件边框 ≥ 3:1；深色模式单独测，不能拿浅色的结果推。（P0）
-- 只有图标的按钮要有无障碍文字：Web `aria-label`，Compose `contentDescription`，SwiftUI `Button("删除", systemImage:)` 或 `.accessibilityLabel`。装饰性图标反过来要对读屏隐藏。（P0）
-- 不只靠颜色表达信息：错误、成功、选中、图表分类都要再加图标、文字或形状。（P0）
-- 键盘能走完所有操作，焦点顺序和视觉顺序一致，焦点框看得见；吸顶栏和浮层不能盖住当前焦点。（P0）
-- 跟随系统字号：Web 不禁止缩放；Android 字号用 sp 并测 200%；iOS 用动态字体并测最大档。放大后不截断、不重叠。（P0）
-- 尊重减弱动态效果：Web `prefers-reduced-motion`，iOS `accessibilityReduceMotion`，Android 系统动画缩放为 0 时也能用。（P1）
-- 拖拽、滑动操作要有按钮或键盘的替代方式。（P1）
-- 登录允许密码管理器和粘贴，不禁止粘贴验证码。（P1）
-- 自动轮播、循环动画要能暂停，获得焦点时停下。（P1）
+- Body contrast ≥ 4.5:1; large text (≥ 24px or 18.66px bold), icons and control borders ≥ 3:1; test dark mode separately, don't infer from light. (P0)
+- Icon-only buttons need accessible text: Web `aria-label`, Compose `contentDescription`, SwiftUI `Button("Delete", systemImage:)` or `.accessibilityLabel`. Decorative icons hidden from screen readers. (P0)
+- Never color alone: errors, success, selection, chart categories also get icon, text or shape. (P0)
+- Keyboard completes every action; focus order matches visual order; focus ring visible; sticky bars and overlays never cover the focused element. (P0)
+- Follow system font size: Web doesn't block zoom; Android uses sp and tests 200%; iOS uses Dynamic Type and tests largest. No truncation or overlap when enlarged. (P0)
+- Respect reduced motion: Web `prefers-reduced-motion`, iOS `accessibilityReduceMotion`, Android still usable at animation scale 0. (P1)
+- Drag/swipe actions have button or keyboard alternatives. (P1)
+- Login allows password managers and paste; don't block pasting codes. (P1)
+- Auto carousels/looping animations pausable; stop on focus. (P1)
 
-## 2. 触控和交互（P0～P1）
+## 2. Touch and interaction (P0–P1)
 
-- 触控区域：iOS ≥ 44×44pt，Android ≥ 48×48dp，Web 指针目标 ≥ 24×24px（触屏页面按 44 算）。图标小就扩大点击区域，不要缩按钮。（P1）
-- 相邻可点元素间距 ≥ 8dp/8px。（P2）
-- 按下要有反馈，100ms 内出现：涟漪、高亮、透明度。按下的效果不能改变布局尺寸。（P2）
-- 关键操作不能只能靠悬停或手势完成，要有看得见的控件。（P0）
-- 异步操作期间按钮显示加载并防重复提交；超过 1 秒用骨架屏或进度，不要长时间只转圈。（P1）
-- 不要改写平台手势：iOS 边缘右滑返回、Android 预测性返回、双指缩放。（P1）
-- 可点的东西看起来要可点（Web 加 `cursor: pointer`），不可点的不要做成按钮样子。（P2）
+- Touch targets: iOS ≥ 44×44pt, Android ≥ 48×48dp, Web pointer ≥ 24×24px (44 on touch pages). Small icons: enlarge hit area, don't shrink buttons. (P1)
+- Adjacent tappables ≥ 8dp/8px apart. (P2)
+- Press feedback within 100ms: ripple, highlight, opacity. Pressed state must not change layout size. (P2)
+- Key actions never hover- or gesture-only; provide visible controls. (P0)
+- During async actions, button shows loading and blocks double submit; > 1s use skeleton or progress, not a long spinner. (P1)
+- Don't override platform gestures: iOS edge swipe back, Android predictive back, pinch zoom. (P1)
+- Tappable looks tappable (Web `cursor: pointer`); non-tappable doesn't look like a button. (P2)
 
-## 3. 性能观感（P1～P2）
+## 3. Perceived performance (P1–P2)
 
-- 图片和异步内容预留尺寸，加载时不跳动（Web 写宽高或 `aspect-ratio`）。（P1）
-- 超过 50 项的列表用懒加载/虚拟化：Compose `LazyColumn`，SwiftUI `List`/`LazyVStack`。（P1）
-- 字体加载不出现长时间空白（`font-display: swap`），只预加载关键字体。（P2）
-- 动画只动 `transform`/`opacity`（或平台等价的图层属性），不动宽高和位置。（P2）
-- 弱网和离线要有提示和降级。（P2）
+- Reserve size for images/async content; no layout jumps (Web width/height or `aspect-ratio`). (P1)
+- Lists > 50 items lazy/virtualized: Compose `LazyColumn`, SwiftUI `List`/`LazyVStack`. (P1)
+- No long blank while fonts load (`font-display: swap`); preload only critical fonts. (P2)
+- Animate only `transform`/`opacity` (or platform layer equivalents), not size/position. (P2)
+- Slow network/offline: show notice and degrade. (P2)
 
-## 4. 风格一致（P1～P2）
+## 4. Consistent style (P1–P2)
 
-- 风格跟产品类型匹配，全应用一种风格，不把扁平和拟物、毛玻璃和粗野主义随手混用。（P1）
-- 一套图标库，统一线宽、圆角和填充风格；同一层级不混用线性和填充图标。（P2）
-- 阴影和层级用一套固定的档位（卡片、浮层、对话框），不要每处一个值。（P2）
-- 每屏只有一个主操作，次要操作视觉上明显弱一级。（P1）
-- 尽量用系统和组件库的原生控件，品牌需要时才自定义。（P2）
-- 毛玻璃只用来表示"后面还有一层可以回去"（浮层、底部弹窗、导航栏），不当装饰。（P2）
-- 浅色和深色主题一起设计，不是浅色反转。（P2）
+- Style matches product type; one style app-wide; don't casually mix flat with skeuomorphic, or glassmorphism with brutalism. (P1)
+- One icon library, consistent stroke, radius and fill; don't mix outline and filled icons at one level. (P2)
+- Shadows/elevation from a fixed set of tiers (card, overlay, dialog), not per-spot values. (P2)
+- One primary action per screen; secondary actions visibly a step weaker. (P1)
+- Prefer system/component-library native controls; customize only for brand needs. (P2)
+- Glassmorphism only to signal "a layer behind you can return to" (overlays, bottom sheets, nav bars), not decoration. (P2)
+- Design light and dark themes together, not dark as inverted light. (P2)
 
-## 5. 布局和适配（P1）
+## 5. Layout and adaptivity (P1)
 
-- Web：`width=device-width, initial-scale=1`，不禁止缩放；手机上不出现横向滚动；用 `min-h-dvh` 而不是 `100vh`。（P0～P1）
-- 固定断点（如 375/768/1024/1440），大屏有最大内容宽度，长文每行 60～75 个字符（中文约 35～45 字）。（P2）
-- 间距按 4/8 阶梯取值，组内紧、组间松。（P2）
-- 固定顶栏、底栏、悬浮按钮给内容留出空间；避开刘海、灵动岛、手势条（安全区、`WindowInsets`）。（P1）
-- 不嵌套同方向的滚动区域。（P1）
-- 横屏和平板也能用：Android 大屏用导航栏轨道或侧栏，iPad 用 `NavigationSplitView`。（P2）
-- 层级靠字号、间距、对比建立，不靠颜色。（P2）
-- 标签、徽标、筛选片太长时先换行再截断，截断要能看到全文。（P2）
+- Web: `width=device-width, initial-scale=1`, zoom allowed; no horizontal scroll on phones; `min-h-dvh` not `100vh`. (P0–P1)
+- Fixed breakpoints (e.g. 375/768/1024/1440); max content width on large screens; long text 60–75 chars per line (CJK ~35–45). (P2)
+- Spacing on a 4/8 scale; tight within groups, loose between. (P2)
+- Fixed top/bottom bars and FABs leave room for content; avoid notch, Dynamic Island, gesture bar (safe area, `WindowInsets`). (P1)
+- No nested same-direction scroll areas. (P1)
+- Works in landscape and on tablets: Android large screens use navigation rail or sidebar, iPad `NavigationSplitView`. (P2)
+- Hierarchy via size, spacing, contrast, not color. (P2)
+- Long tags/badges/filter chips wrap before truncating; truncated text viewable in full. (P2)
 
-## 6. 字体和颜色（P1～P2）
+## 6. Type and color (P1–P2)
 
-- 正文：Web 16px，Android 14～16sp，iOS 用 `.body`；最小 12px/12sp/11pt，说明文字也不低于这个。（P1）
-- 正文行高 1.5～1.75（中文 1.6 左右）。（P2）
-- 用平台的文字层级：Material 3 的 display/headline/title/body/label，iOS 的文字样式；不在组件里写死字号。（P2）
-- 字重表达层级：标题 600～700，正文 400，标签 500。（P2）
-- 颜色用语义令牌（primary、surface、onSurface、error），组件里不写死色值。（P2）
-- 深色模式用降饱和、提亮的色调，背景用深灰；分隔线和状态在两种主题下都看得见。（P2）
-- 数字列、价格、计时用等宽数字，避免跳动。（P3）
-- 能换行就不截断；截断时用省略号并能看到全文。（P2）
+- Body: Web 16px, Android 14–16sp, iOS `.body`; minimum 12px/12sp/11pt, captions included. (P1)
+- Body line height 1.5–1.75 (CJK ~1.6). (P2)
+- Use platform type scales: Material 3 display/headline/title/body/label, iOS text styles; no hard-coded sizes in components. (P2)
+- Weight for hierarchy: headings 600–700, body 400, labels 500. (P2)
+- Colors via semantic tokens (primary, surface, onSurface, error); no hard-coded values in components. (P2)
+- Dark mode: desaturated, lightened tones on dark gray; dividers and states visible in both themes. (P2)
+- Tabular numerals for number columns, prices, timers to avoid jitter. (P3)
+- Wrap rather than truncate; truncation uses ellipsis with full text viewable. (P2)
 
-## 7. 动效（P2）
+## 7. Motion (P2)
 
-- 动效要表达因果（从哪来、到哪去），一个视图里同时动的元素不超过一两个。（P2）
-- 时长按距离和复杂度定，用全局统一的时长和缓动令牌；退出比进入快（约 60%～70%）。（P2）
-- 动画可以被打断，进行中也不阻塞操作。（P1）
-- 弹窗、底部弹层从触发位置出来；前进和返回方向一致。（P3）
-- 循环装饰动画尊重减弱动态效果。（P2）
+- Motion conveys cause and effect (where from, where to); at most one or two elements animating at once per view. (P2)
+- Duration by distance and complexity, from global duration/easing tokens; exit faster than enter (~60–70%). (P2)
+- Animations interruptible and never block input. (P1)
+- Dialogs/bottom sheets emerge from their trigger; forward and back directions consistent. (P3)
+- Looping decorative animations respect reduced motion. (P2)
 
-## 8. 表单和反馈（P1）
+## 8. Forms and feedback (P1)
 
-- 每个输入框有看得见的标签，不只用占位文字。（P1）
-- 错误显示在字段旁边，说明原因和怎么改；提交失败聚焦第一个错误或错误汇总；改对后错误立刻消失。（P1）
-- 输入后离开再校验，不在用户还没输入时就报错；提交失败保留已填内容。（P1）
-- 用对键盘类型和自动填充（`type`/`inputmode`/`autocomplete`，`KeyboardOptions`，`textContentType`）。（P2）
-- 破坏性操作要确认或能撤销，用危险色并和主操作分开。（P1）
-- 空状态给说明和下一步操作，不留白屏。（P2）
-- 提示消息不抢焦点；关键错误不要自动消失。（P2）
+- Every input has a visible label, not just placeholder. (P1)
+- Errors beside the field, stating cause and fix; on failed submit focus first error or the error summary; errors clear as soon as fixed. (P1)
+- Validate on blur, not before the user types; keep entered data after failed submit. (P1)
+- Right keyboard type and autofill (`type`/`inputmode`/`autocomplete`, `KeyboardOptions`, `textContentType`). (P2)
+- Destructive actions confirm or allow undo, use danger color, separated from primary action. (P1)
+- Empty states explain and offer a next step; no blank screen. (P2)
+- Toasts don't steal focus; critical errors don't auto-dismiss. (P2)
 
-## 9. 导航（P1）
+## 9. Navigation (P1)
 
-- 底部导航 3～5 项，图标加文字，当前项高亮；只放一级页面。（P1）
-- 返回行为可预期，返回后恢复滚动位置、筛选和输入。（P1）
-- 平台惯例：iOS 用底部标签栏，Android 用 Material 3 顶栏加导航栏；大屏改侧栏。（P2）
-- 同一层级不混用标签页、侧栏和底部导航。（P2）
-- 弹窗和底部弹层要有明显的关闭方式，不拿弹窗做主流程导航。（P1）
-- 主要页面能深链接。（P2）
-- 危险操作（删除账号、退出）和普通导航项分开放。（P2）
+- Bottom nav 3–5 items, icon plus text, current item highlighted; top-level pages only. (P1)
+- Predictable back; restore scroll position, filters and input on return. (P1)
+- Platform conventions: iOS bottom tab bar; Android Material 3 top app bar plus navigation bar; sidebar on large screens. (P2)
+- Don't mix tabs, sidebar and bottom nav at one level. (P2)
+- Dialogs/bottom sheets have an obvious close; don't use dialogs for main-flow navigation. (P1)
+- Main screens deep-linkable. (P2)
+- Dangerous actions (delete account, sign out) separated from normal nav items. (P2)
 
-## 10. 图表和数据（P2）
+## 10. Charts and data (P2)
 
-- 图表类型匹配数据：趋势用折线，比较用柱状，占比用饼图且不超过 5 类。（P2）
-- 不只靠颜色区分系列，配图例、直接标注或纹理；避免只用红绿区分。（P1）
-- 提供表格或文字摘要给读屏用户；数据点可键盘访问。（P2）
-- 有加载、空数据、出错三种状态。（P2）
-- 坐标轴带单位，网格线低对比，数字按地区格式化。（P3）
+- Chart type fits data: trends line, comparison bar, proportion pie with ≤ 5 categories. (P2)
+- Never color alone for series; add legend, direct labels or patterns; avoid red/green-only distinction. (P1)
+- Provide a table or text summary for screen readers; data points keyboard-accessible. (P2)
+- Loading, empty and error states. (P2)
+- Axes with units, low-contrast gridlines, locale-formatted numbers. (P3)

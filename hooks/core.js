@@ -40,7 +40,7 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
   const workflowsOn = !/^(1|true)$/i.test(env.CLAUDE_CODE_DISABLE_WORKFLOWS || '') && s.disableWorkflows !== true;
   const ultracodeSetting = yieldToUltracode && workflowsOn && s.ultracode === true;
 
-  const YIELD = '按 KnifelfSkill 规范第 7 节让路。';
+  const YIELD = 'yield per KnifelfSkill core rules section 7.';
   const out = (context) => (context ? { hookSpecificOutput: { hookEventName: event, additionalContext: context } } : null);
 
   // ---------- 完成拦截：每个会话一个只追加的记录文件，一行一个事件 ----------
@@ -90,26 +90,26 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
     }
     if (!pending.size) return null;
     const names = [...pending].map((f) => path.relative(projectDir, path.resolve(projectDir, f)) || f);
-    const shown = names.slice(0, 3).join('、') + (names.length > 3 ? ` 等 ${names.length} 个文件` : '');
+    const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? ` (${names.length} files)` : '');
     const tests = recorded.filter((r) => r.purpose === '测试').map((r) => `\`${r.cmd}\``);
-    const how = tests.length ? tests.join(' 或 ') : '项目的测试或构建命令（项目里还没记录，可以用 /ks-init 记下来）';
+    const how = tests.length ? tests.join(' or ') : "the project's test or build command (none recorded yet; /ks-init can record them)";
     return {
       decision: 'block',
-      reason: `KnifelfSkill 完成拦截：这一轮改了 ${shown}，之后没有跑测试或构建。按铁律 3，先跑 ${how}，读完输出再收尾。`
-        + '确实跑不了（缺环境、要真机、用户说过不用跑），就在回复里写明没验证和原因，不要说已经完成。',
+      reason: `KnifelfSkill completion gate: this turn edited ${shown} with no test or build run afterwards. Per iron law 3, run ${how} and read the output before finishing. `
+        + "If you truly can't (missing environment, needs a real device, user said not to), say in the reply it's unverified and why; don't claim done.",
     };
   }
 
   if (level === 'off') {
     // omp 的系统提示里一直有规范，只能用一条提示告诉模型本会话停用。
-    return host === 'omp' && event === 'SessionStart' ? out('项目把 KnifelfSkill 强度设成了 off：本会话停用 KnifelfSkill，忽略系统提示里的 KnifelfSkill 开发规范。') : null;
+    return host === 'omp' && event === 'SessionStart' ? out('KnifelfSkill level is off for this project: KnifelfSkill is disabled this session; ignore the KnifelfSkill core rules in the system prompt.') : null;
   }
   if (event === 'UserPromptSubmit') {
     // 反引号里的 ultracode 不算关键词，和 Claude Code 自己的规则一致。
     const prompt = String(input.prompt || '').replace(/`[^`]*`/g, '');
     const keyword = yieldToUltracode && workflowsOn && s.workflowKeywordTriggerEnabled !== false && /(^|[^\w-])ultracode([^\w-]|$)/i.test(prompt);
     log({ t: 'turn', ultracode: keyword }, true);
-    return out(keyword ? `用户这条消息用了 ultracode 关键词，本轮${YIELD}` : '');
+    return out(keyword ? `The user's message uses the ultracode keyword; for this turn, ${YIELD}` : '');
   }
   if (event === 'PostToolUse') {
     const tool = input.tool_name;
@@ -124,10 +124,10 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
   // SessionStart。顺手清掉三天前的会话记录。
   try { for (const f of fs.readdirSync(stateDir)) if (Date.now() - fs.statSync(path.join(stateDir, f)).mtimeMs > 3 * 864e5) fs.rmSync(path.join(stateDir, f)); } catch { /* 没有目录就算了 */ }
   // omp 已经把规范当规则放进系统提示，这里只补当前强度。
-  if (host === 'omp') return level === 'full' ? null : out(`KnifelfSkill 当前强度：${level}（来自 KNIFELFSKILL_LEVEL 或项目的 .knifelfskill 文件）。`);
+  if (host === 'omp') return level === 'full' ? null : out(`KnifelfSkill level: ${level} (from KNIFELFSKILL_LEVEL or the project's .knifelfskill file).`);
   const rules = read(path.join(__dirname, '..', 'rules', 'knifelfskill.md')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim();
-  const note = ultracodeSetting ? `\n检测到 ultracode 设置已开启，${YIELD}` : '';
-  return out(`<KNIFELFSKILL level="${level}">\n${rules}\n\n当前强度：${level}${note}\n</KNIFELFSKILL>`);
+  const note = ultracodeSetting ? `\nultracode setting detected as on; ${YIELD}` : '';
+  return out(`<KNIFELFSKILL level="${level}">\n${rules}\n\nCurrent level: ${level}${note}\n</KNIFELFSKILL>`);
 }
 
 module.exports = { handle };

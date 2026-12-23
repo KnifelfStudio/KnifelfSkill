@@ -3,35 +3,35 @@ name: ks-frontend-components
 description: React component composition patterns instead of boolean-prop sprawl. Use when designing component APIs or refactoring components with too many props.
 ---
 
-# React 组件组合模式
+# React component composition
 
-目标是组件 API 随需求增长时不失控。和七步阶梯不冲突：只有一个用法的组件不要提前抽象，等第二、第三个变体出现、布尔属性开始堆积时再用这些模式。
+Goal: component APIs stay manageable as requirements grow. Consistent with the seven-step ladder: don't pre-abstract a single-use component; apply these once a second/third variant appears and boolean props pile up.
 
-## 1. 架构（影响高）
+## 1. Architecture (high)
 
-- **不要靠加布尔属性定制行为**。`<Composer isThread isEditing showAttachments />` 这种属性组合会指数级膨胀，每个组合都要测。改成组合：调用方拼装自己需要的部分。
-- **复杂组件做成复合组件**：父组件通过 context 共享状态，子组件（`Composer.Input`、`Composer.Submit`）各管一块，调用方自由组合和排列。
+- **Don't customize behavior with boolean props.** `<Composer isThread isEditing showAttachments />` combinations grow exponentially, each needing tests. Use composition: callers assemble the parts they need.
+- **Complex components as compound components**: parent shares state via context; children (`Composer.Input`, `Composer.Submit`) own one piece each; callers compose and arrange freely.
 
-## 2. 状态管理（中）
+## 2. State management (medium)
 
-- **只有 Provider 知道状态怎么管理**：子组件通过统一接口读写，不关心背后是 `useState`、全局 store 还是服务端同步。换实现时子组件不用动。
-- **context 接口分三部分**：`state`（数据）、`actions`（操作）、`meta`（引用、配置等），方便替换实现和测试。
-- **兄弟组件要共享的状态提升到 Provider**，不要通过 ref 或回调互相同步。
+- **Only the Provider knows how state is managed**: children read/write via one interface, agnostic to `useState`, global store or server sync. Swapping implementations leaves children untouched.
+- **Context interface in three parts**: `state` (data), `actions` (operations), `meta` (refs, config, etc.), easing swaps and tests.
+- **Lift sibling-shared state into the Provider**; don't sync siblings via refs or callbacks.
 
-## 3. 实现模式（中）
+## 3. Implementation patterns (medium)
 
-- **用显式的变体组件代替布尔模式**：`<ThreadComposer />`、`<EditComposer />` 各自组合好需要的部分，比一个带 `mode` 开关的大组件更好读、更好测。
-- **组合用 children，不用 `renderHeader` 这类 render props**；只有需要把子组件的数据回传给调用方时才用 render props。
+- **Explicit variant components over boolean modes**: `<ThreadComposer />`, `<EditComposer />` each compose their parts; more readable and testable than one big component with a `mode` switch.
+- **Compose with children, not render props like `renderHeader`**; use render props only to pass child data back to the caller.
 
-## 4. React 19（仅 React 19 及以上）
+## 4. React 19 (React 19+ only)
 
-- 不再需要 `forwardRef`，`ref` 直接作为普通属性传。
-- 用 `use(Context)` 代替 `useContext(Context)`，它还能在条件分支里调用。
+- No `forwardRef`; pass `ref` as a normal prop.
+- `use(Context)` instead of `useContext(Context)`; it also works in conditionals.
 
-## 测试
+## Testing
 
-组合后的每个变体组件写一个行为测试（Testing Library 按角色和文字查找），不再需要为布尔属性的每种组合写测试，这正是测试求精的好处。
+One behavior test per composed variant (Testing Library, query by role and text); no tests per boolean-prop combination — the lean-tests payoff.
 
-## 来源
+## Sources
 
-提炼自 [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) 的 `skills/composition-patterns`（Vercel，MIT），用中文重写。
+Distilled from [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) `skills/composition-patterns` (Vercel, MIT); rewritten.

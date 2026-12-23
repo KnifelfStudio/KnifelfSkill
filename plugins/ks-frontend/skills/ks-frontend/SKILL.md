@@ -3,80 +3,80 @@ name: ks-frontend
 description: "Entry point for web frontend: how the KnifelfSkill workflow applies and which frontend skill to load next. Use for any React, Next.js, Vue, Svelte, Angular or CSS work."
 ---
 
-# 前端扩展入口
+# Frontend pack entry
 
-流程仍按通用技能走（ks-clarify、ks-plan、ks-tdd、ks-debug、ks-verify、ks-review）。这里只说前端上的落地方式，以及什么时候转到专项技能。项目已有的约定优先。
+Follow the general skills (ks-clarify, ks-plan, ks-tdd, ks-debug, ks-verify, ks-review). This covers frontend specifics and when to switch to a specialist skill. Existing project conventions win.
 
-## 专项技能
+## Specialist skills
 
-| 情况 | 加载 |
+| Situation | Load |
 |------|------|
-| React/Next.js 的数据获取、包体积、首屏、重渲染性能 | `ks-frontend-react-perf` |
-| 审查或编写页面时检查可访问性、表单、动画、国际化等界面质量 | `ks-frontend-ui-review` |
-| 组件属性越来越多、设计组件库或组件 API | `ks-frontend-components` |
+| React/Next.js data fetching, bundle size, first paint, re-render perf | `ks-frontend-react-perf` |
+| Reviewing/writing pages: accessibility, forms, motion, i18n and other UI quality | `ks-frontend-ui-review` |
+| Growing component props, designing a component library or component API | `ks-frontend-components` |
 
-## 动手前先看
+## Check first
 
-`package.json` 的框架、构建工具（Vite、Next、Webpack）、包管理器（看锁文件：pnpm、yarn、npm、bun）、状态管理、样式方案（CSS Modules、Tailwind、CSS-in-JS）、组件库，以及项目里已有的组件和 hooks。新代码跟着项目现有的选择走，用项目的包管理器。
+`package.json` framework, build tool (Vite, Next, Webpack), package manager (by lockfile: pnpm, yarn, npm, bun), state management, styling (CSS Modules, Tailwind, CSS-in-JS), component library, and existing components and hooks. Follow existing choices; use the project's package manager.
 
-## 定位代码
+## Locating code
 
-用 `ks-locate` 的 ksgraph 查。前端常用的入口：
+Use `ks-locate` ksgraph. Common entries:
 
-- **页面**：文件路由（Next.js 的 `app/**/page.tsx`、`pages/`）按路径找；路由表（`<Route path=`、`createBrowserRouter`）用 `explore "/那个路径"`。
-- **界面文字**：`explore "那段文字"`；用了 i18n 时先找到 key，再 `explore "key"` 找组件。
-- **组件**：`explore 组件名` 看定义和谁在用它，顺着引用找到父组件；CSS 类名用 `explore "类名"` 按字面搜。
-- **状态和请求**：`explore` store、hook（`useXxx`）或接口路径，找到读写它的组件。
+- **Pages**: file routing (Next.js `app/**/page.tsx`, `pages/`) by path; route tables (`<Route path=`, `createBrowserRouter`) via `explore "/that/path"`.
+- **UI text**: `explore "that text"`; with i18n, find the key first, then `explore "key"` for the component.
+- **Components**: `explore ComponentName` for definition and users; follow references up to parents; CSS classes via literal `explore "class-name"`.
+- **State/requests**: `explore` the store, hook (`useXxx`) or API path to find components reading/writing it.
 
-## 七步阶梯的前端版
+## Seven-step ladder, frontend
 
-- 先用平台：原生表单校验、`<dialog>`、`<details>`、CSS（`:has()`、容器查询、`gap`）、`Intl` 格式化、`fetch`、`URLSearchParams`、`structuredClone`。
-- 项目的组件库已有的组件优先于原生控件，原生控件优先于新装的库。
-- 不为几行代码装依赖（日期格式化、深拷贝、防抖这类先看平台和现有依赖）。
-- 能由已有状态算出来的值不存成新状态；没有共享需求就不上全局状态。
+- Platform first: native form validation, `<dialog>`, `<details>`, CSS (`:has()`, container queries, `gap`), `Intl` formatting, `fetch`, `URLSearchParams`, `structuredClone`.
+- Project component library > native controls > newly installed library.
+- No dependency for a few lines (date formatting, deep clone, debounce: check platform and existing deps first).
+- Don't store values derivable from existing state; no global state without a sharing need.
 
-## TDD 与测试求精
+## TDD and lean tests
 
-- 纯逻辑（格式化、校验、数据转换）用 Vitest 或 Jest 做单元测试，表驱动：`it.each` 一张表覆盖所有边界。
-- 组件用 Testing Library，按用户能感知的方式找元素（`getByRole`、`getByLabelText`），断言用户看到的结果，不测内部 state 和实现细节。
-- 网络用 MSW 之类在网络层拦截，不 mock 自己的 fetch 封装。
-- 端到端（Playwright、Cypress）只留给少数关键流程，比如登录、下单。
-- 快照测试只用于确实稳定的小输出，不对整页拍快照。
+- Pure logic (formatting, validation, transforms): Vitest or Jest unit tests, table-driven: one `it.each` table covering all edges.
+- Components: Testing Library, query as users perceive (`getByRole`, `getByLabelText`), assert what users see; don't test internal state or implementation.
+- Network: intercept at the network layer (MSW etc.); don't mock your own fetch wrapper.
+- E2E (Playwright, Cypress) only for a few critical flows, e.g. login, checkout.
+- Snapshots only for small, truly stable output; never whole pages.
 
-## 调试
+## Debugging
 
-- 先看浏览器控制台的完整报错和 Network 面板的请求与响应，再看框架的开发者工具。
-- 水合不一致（SSR）：找服务端和客户端渲染结果不同的地方，常见是时间、随机数、`window` 判断。
-- 样式问题在开发者工具里看计算后的样式和层叠来源，不靠加 `!important` 解决。
-- 只在生产构建复现：检查环境变量、tree-shaking、代码分割和缓存。
+- First read the full browser console error and Network request/response, then framework devtools.
+- Hydration mismatch (SSR): find where server and client output differ — usually time, randomness, `window` checks.
+- Styles: inspect computed styles and cascade source in devtools; don't fix with `!important`.
+- Prod-build-only: check env vars, tree-shaking, code splitting, caching.
 
-## 验证命令
+## Verify commands
 
-按 `package.json` 里实际有的脚本跑，以退出码为准：
+Run scripts actually in `package.json`; exit code decides:
 
 ```bash
-pnpm test        # 或 npm test / yarn test，按锁文件选
+pnpm test        # or npm test / yarn test, per lockfile
 pnpm lint
-pnpm typecheck   # 或 tsc --noEmit
+pnpm typecheck   # or tsc --noEmit
 pnpm build
 ```
 
-改了界面就在浏览器里实际打开看一眼，并说明看了哪些页面和状态。
+Changed UI: open it in a browser and state which pages and states you checked.
 
-## 审查时额外看
+## Extra review checks
 
-装了界面扩展包时，视觉风格和"AI 味"问题（配色、渐变、emoji 图标、字号层级、模板化布局）交给 `ks-ui-review`，本包只看平台实现。
+With the UI pack installed, visual style and AI look issues (palette, gradients, emoji icons, type scale, template layouts) go to `ks-ui-review`; this pack covers platform implementation only.
 
-界面相关的改动先过一遍 `ks-frontend-ui-review`，React 代码再对照 `ks-frontend-react-perf` 的前两类（请求瀑布、包体积）。另外看：请求竞态（后发先至）、列表 key 用下标、用到的 API 是否在项目声明支持的浏览器里可用、加载/空/错误三种状态是否都处理了。
+Run UI changes through `ks-frontend-ui-review`; check React code against the first two categories of `ks-frontend-react-perf` (request waterfalls, bundle size). Also check: request races (later request resolves first), index as list key, APIs available in the project's declared browsers, loading/empty/error states all handled.
 
-## 安全底线（前端）
+## Security floor (frontend)
 
-- 不用 `innerHTML`、`dangerouslySetInnerHTML`、`v-html` 渲染不可信内容，必须用时先清洗。
-- 不把密钥放进前端代码或以 `VITE_`、`NEXT_PUBLIC_` 开头的环境变量。
-- 令牌优先放 HttpOnly Cookie；放 localStorage 要说明风险。
-- 外链 `target="_blank"` 带 `rel="noopener noreferrer"`；跳转地址来自用户输入时做白名单校验。
-- 前端校验只是体验，后端必须再校验一次。
+- Never render untrusted content via `innerHTML`, `dangerouslySetInnerHTML`, `v-html`; sanitize first if unavoidable.
+- No secrets in frontend code or env vars prefixed `VITE_`, `NEXT_PUBLIC_`.
+- Prefer HttpOnly cookies for tokens; state the risk if using localStorage.
+- External `target="_blank"` links get `rel="noopener noreferrer"`; allowlist redirect targets from user input.
+- Frontend validation is UX only; backend must validate again.
 
-## 来源
+## Sources
 
-专项技能提炼自 [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)（Vercel，MIT），各技能末尾注明了具体出处。
+Specialist skills distilled from [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) (Vercel, MIT); each skill cites its exact source at the end.

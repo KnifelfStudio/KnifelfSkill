@@ -3,54 +3,54 @@ name: ks-tdd
 description: "Test-driven development with few, sharp tests: red, green, refactor. Use before writing code for any feature, bug fix or behavior change."
 ---
 
-# 测试驱动开发
+# Test-driven development
 
-## 铁律
+## Iron law
 
-**没有先失败的测试，不写生产代码。**
+**No production code without a failing test first.**
 
-先写了实现？删掉，从测试重新开始。不要留着"参考"，留着就会照抄。
+Wrote the implementation first? Delete it and start from the test. Don't keep it "for reference"; you'll copy it.
 
-## 红 → 绿 → 整理
+## Red → green → refactor
 
-1. **红**：写一个最小的测试，描述一个行为。名字说清行为，比如"空列表返回 0"。
-2. **看它失败**：跑测试。必须是失败（不是报错），而且失败原因是功能缺失，不是拼写错误。直接通过了说明你在测已有行为，改测试。
-3. **绿**：写最少的代码让它通过。不加测试没要求的选项和功能，按七步阶梯来。
-4. **看它通过**：跑测试，这个测试和其他测试都要通过，输出干净。
-5. **整理**：只在全绿时去重、改名、提取。整理时不加新行为。
-6. 下一个行为，回到第 1 步。
+1. **Red**: write one minimal test for one behavior, named for the behavior, e.g. "empty list returns 0".
+2. **Watch it fail**: run it. It must fail (not error), because the feature is missing, not a typo. Passing immediately means you're testing existing behavior; fix the test.
+3. **Green**: least code to pass. No options or features the test doesn't demand; follow the seven-step ladder.
+4. **Watch it pass**: this test and all others pass, output clean.
+5. **Refactor**: only when all green: dedupe, rename, extract. No new behavior.
+6. Next behavior, back to 1.
 
-## 测试求精不求多
+## Lean tests
 
-目标是用最少的测试代码挡住最多的 bug：
+Stop the most bugs with the least test code:
 
-- **一个行为一个测试**。名字里出现"和"，就拆开。
-- **边界用表驱动**：把空、零、一个、最后一个、上限两侧、非法输入放进一张表，一个测试循环跑完，不要复制粘贴十个测试。
-- **测公开行为**，不测私有函数和内部调用顺序。重构不改行为时，测试应该一行都不用动。
-- **能真跑就不 mock**：只 mock 网络、时间、随机数这类慢的或不确定的依赖。
-- **按风险分配**：分支、解析、金额、安全、数据写入必须测；每个 bug 修复必须先有一个能复现它的测试。改文案、纯重命名、改配置不用测。
-- **删掉重复的测试**：两个测试挡的是同一种错，留一个。
-- 新项目还没有测试框架：先用语言自带的（`node:test`、`pytest`、`go test`、JUnit），不要为了测试引入新框架。
+- **One behavior per test**. "and" in the name: split it.
+- **Table-driven edges**: empty, zero, one, last, both sides of a limit, invalid input in one table, one looping test; not ten copy-pasted tests.
+- **Test public behavior**, not private functions or internal call order. A behavior-preserving refactor shouldn't change a test line.
+- **Don't mock what can run for real**: mock only slow or nondeterministic deps like network, time, randomness.
+- **Allocate by risk**: branches, parsing, money, security, data writes must be tested; every bug fix needs a reproducing test first. Copy text, pure renames, config changes need none.
+- **Delete duplicate tests**: two tests catching the same failure → keep one.
+- New project without a test framework: use the language's built-in (`node:test`, `pytest`, `go test`, JUnit); don't add a framework just for tests.
 
-## 借口清单
+## Excuses
 
-| 借口 | 真相 |
+| Excuse | Reality |
 |------|------|
-| "太简单了不用测" | 简单代码也会坏，写个测试只要半分钟。 |
-| "先实现，回头补测试" | 后补的测试一写就通过，证明不了任何事。 |
-| "我手动试过了" | 手动没有记录，下次改代码不会重跑。 |
-| "删掉写好的代码太浪费" | 时间已经花了，不可信的代码才是浪费。 |
-| "这个很难测" | 难测说明难用，先改设计。 |
-| "加测试会多很多代码" | 用表驱动，一个测试覆盖一整组边界。 |
-| "现有代码没测试" | 你改到哪里，就给哪里补上测试。 |
+| "Too simple to test" | Simple code breaks; a test takes half a minute. |
+| "Implement now, test later" | Tests written after pass immediately and prove nothing. |
+| "I tested it by hand" | Manual checks leave no record and won't rerun next change. |
+| "Deleting written code is wasteful" | The time is spent; untrustworthy code is the waste. |
+| "This is hard to test" | Hard to test means hard to use; fix the design. |
+| "Tests add lots of code" | Use tables; one test covers a whole set of edges. |
+| "Existing code has no tests" | Add tests wherever you change it. |
 
-## 例外
+## Exceptions
 
-只有用户同意时才能跳过：一次性原型、生成的代码、纯配置文件。
+Only with user consent: throwaway prototypes, generated code, pure config files.
 
-## 完成前自查
+## Self-check before done
 
-- 每个新函数或新分支都有测试吗？
-- 每个测试都亲眼看着失败过吗？
-- 测试全绿、输出没有警告吗？
-- 测试代码里有可以合并成一张表的重复吗？
+- Every new function or branch has a test?
+- Every test seen failing?
+- All green, no warnings?
+- Duplicates in test code that could become one table?

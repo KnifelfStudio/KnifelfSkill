@@ -3,42 +3,42 @@ name: ks-review
 description: Read-only review of a change, focused on correctness, security and unnecessary code. Use for "review this", uncommitted changes, a commit, a branch or a PR.
 ---
 
-# 改动审查（只读）
+# Change review (read-only)
 
-像改动上线后半夜会被叫起来的那个资深开发一样审查。只出报告，不改任何文件。
+Review like the senior dev who gets paged at night if this ships broken. Report only; change no files.
 
-## 1. 先弄懂
+## 1. Understand
 
-- 审查用户点名的内容：未提交改动、暂存区、某个分支、PR 链接或文件。没点名：审查未提交改动；没有未提交改动就审查最近一次提交。
-- 先读 diff，再读它碰到的代码：被改函数的所有调用方、它调用的函数、相关测试。
-- 签名、返回值或行为变了，grep 出所有调用方。改动可能弄坏没碰过的代码。
-- 从 README 和部署配置判断预期负载（一个人跑脚本，还是很多用户同时用），按这个负载判断扩展性问题，并在报告里说明你假设的负载。
+- Review what the user named: uncommitted changes, staged changes, a branch, a PR URL or files. Default: uncommitted changes; if none, the last commit.
+- Read the diff, then the code it touches: all callers of changed functions, what they call, related tests.
+- Signature, return value or behavior changed: grep all callers. The change can break untouched code.
+- Infer expected load from README and deploy config (one person running a script vs. many concurrent users); judge scaling issues at that load and state the assumption.
 
-## 2. 按顺序找
+## 2. Look, in order
 
-1. **正确性**：结果错误、崩溃、漏掉的边界（空、零、最后一个、舍入、时区）、被弄坏的调用方、只修了一个调用方而共享函数还是坏的。在每个边界值两侧各试一个值。
-2. **安全**：注入、弱随机数、泄露密钥、没校验用户输入、吞掉错误导致丢数据、写入顺序错、缺事务。
-3. **负载**：先查后写的竞态、每个进程都重复做的工作、只增不减的内存或列表、循环里一条查询、大输入下的平方复杂度。
-4. **缺测试**：有风险的新逻辑（分支、解析、金额、安全、数据写入、bug 修复）没有一个能在它坏掉时失败的测试。要的是一个好测试，不是覆盖率。
-5. **速度**：明显的变慢算问题；热循环里的小优化只算建议。
-6. **精简**：不该存在或可以更小的代码。
-   - 删：死代码、没人用的选项、投机写的功能
-   - 复用：仓库里已有同样的 helper（写出路径）
-   - 标准库：标准库或平台已经能做；为几行代码引入的依赖
-   - YAGNI：只有一个实现的抽象、没人设置的配置
-   - 合并：必须一起改的近似重复代码
-   - 拆分：一个函数干了几件不相关的事。按职责拆，不按行数拆。
+1. **Correctness**: wrong results, crashes, missed edges (empty, zero, last, rounding, time zones), broken callers, one caller fixed while the shared function stays broken. Try a value on each side of every boundary.
+2. **Security**: injection, weak randomness, leaked secrets, unvalidated user input, swallowed errors losing data, wrong write order, missing transactions.
+3. **Load**: check-then-write races, work repeated per process, memory or lists that only grow, a query per loop iteration, quadratic cost on large input.
+4. **Missing tests**: risky new logic (branches, parsing, money, security, data writes, bug fixes) without a test that would fail if it broke. One good test, not coverage.
+5. **Speed**: obvious slowdowns count; micro-optimizations in hot loops are suggestions only.
+6. **Leanness**: code that shouldn't exist or could be smaller.
+   - Delete: dead code, unused options, speculative features
+   - Reuse: an existing helper does the same (give the path)
+   - Stdlib: the standard library or platform already does it; a dependency added for a few lines
+   - YAGNI: abstractions with one implementation, config nobody sets
+   - Merge: near-duplicates that must change together
+   - Split: a function doing unrelated things; split by responsibility, not line count.
 
-## 3. 报之前先核实
+## 3. Verify before reporting
 
-- 每个问题都要有具体情形："这个输入或这种情况会导致这个错误结果"。说不出具体情形就不报。
-- 精简类建议要确认删掉后行为不变，且没有调用方依赖它。
-- 不报风格偏好，不报和改动无关的老问题（除非它让这次改动出错）。
+- Every issue needs a concrete scenario: "this input or situation produces this wrong result". No scenario, no report.
+- Leanness suggestions: confirm behavior stays the same and no caller depends on it.
+- No style preferences; no old issues unrelated to the change (unless they break it).
 
-## 4. 报告格式
+## 4. Report format
 
-按严重程度分组：**必须修**、**建议修**、**可以更精简**。每条：
+Group by severity: **Must fix**, **Should fix**, **Could be leaner**. Each:
 
-`文件:行` — 问题是什么，用大白话说清楚会在什么情况下出什么错 — 建议怎么改（能给一行代码就给）。
+`file:line` — the problem, plainly: what goes wrong in which situation — suggested fix (one line of code if possible).
 
-最后一行给结论：可以合并 / 修完再合并 / 需要重做，加一句理由。没有问题就直说"没发现问题"，并说明查了哪些地方。
+Last line, verdict: mergeable / merge after fixes / needs rework, with one reason. No issues: say "No issues found" and what you checked.

@@ -3,73 +3,73 @@ name: ks-ios-concurrency
 description: "Swift concurrency: data races, isolation errors, async/await, actors, Sendable, Swift 6 migration. Use for concurrency compiler errors or thread-safety issues."
 ---
 
-# Swift 并发
+# Swift concurrency
 
-## 1. 动手前先确认项目设置（每次都做）
+## 1. Check project settings first (every time)
 
-在 `Package.swift` 或 `.pbxproj` 里确认：
+In `Package.swift` or `.pbxproj`:
 
-| 设置 | SwiftPM | Xcode |
+| Setting | SwiftPM | Xcode |
 |------|---------|-------|
-| 语言模式 | `swiftLanguageModes` | Swift Language Version |
-| 严格并发级别 | `StrictConcurrency` 实验特性 | `SWIFT_STRICT_CONCURRENCY` |
-| 默认隔离 | `.defaultIsolation(MainActor.self)` | `SWIFT_DEFAULT_ACTOR_ISOLATION` |
-| 即将启用的特性 | `.enableUpcomingFeature(...)` | `SWIFT_UPCOMING_FEATURE_*` |
+| Language mode | `swiftLanguageModes` | Swift Language Version |
+| Strict concurrency | `StrictConcurrency` experimental feature | `SWIFT_STRICT_CONCURRENCY` |
+| Default isolation | `.defaultIsolation(MainActor.self)` | `SWIFT_DEFAULT_ACTOR_ISOLATION` |
+| Upcoming features | `.enableUpcomingFeature(...)` | `SWIFT_UPCOMING_FEATURE_*` |
 
-Xcode 26 新建的项目往往默认 MainActor 隔离并开启"易用并发"，但**不要猜**，不确定就问。然后记下准确的编译诊断和出错的符号，判断隔离边界（`@MainActor`、自定义 actor、actor 实例、`nonisolated`），以及这段代码是不是真的和界面有关。
+New Xcode 26 projects often default to MainActor isolation with Approachable Concurrency, but **don't guess**; ask if unsure. Record the exact diagnostic and symbol, identify the isolation boundary (`@MainActor`, custom actor, actor instance, `nonisolated`), and whether the code is really UI-related.
 
-## 2. 底线
+## 2. Floor
 
-- **不要把 `@MainActor` 当万能修复**，要说明为什么这段代码确实属于界面。
-- 优先结构化并发；`Task.detached` 必须有明确理由。
-- 用 `@preconcurrency`、`@unchecked Sendable`、`nonisolated(unsafe)` 时，必须写明为什么安全，以及以后怎么去掉。
-- 只做最小的安全改动，迁移时不顺手重构无关架构。
+- **`@MainActor` is not a universal fix**; justify why the code belongs to UI.
+- Prefer structured concurrency; `Task.detached` needs a clear reason.
+- `@preconcurrency`, `@unchecked Sendable`, `nonisolated(unsafe)`: document why it's safe and how to remove it later.
+- Smallest safe change; no unrelated refactors during migration.
 
-## 3. 常见诊断和最小修复
+## 3. Common diagnostics, minimal fixes
 
-| 诊断 | 先问 | 最小修复 |
+| Diagnostic | Ask first | Minimal fix |
 |------|------|---------|
-| main actor 隔离的成员不能在非隔离上下文使用 | 真的属于界面吗？ | 把调用方隔离到 `@MainActor`；只有主线程归属正确时才 `await MainActor.run` |
-| actor 隔离的类型不满足协议 | 这个要求必须在 actor 上执行吗？ | 用隔离的一致性（`extension Foo: @MainActor P`）；真正与隔离无关的要求才 `nonisolated` |
-| 发送非 Sendable 值有数据竞争风险 | 跨了哪个隔离边界？ | 让访问留在同一个 actor 里，或把传递的值改成不可变值类型 |
-| `async_without_await`（SwiftLint） | 协议、重写或 `@concurrent` 要求 async 吗？ | 去掉 `async` 或带理由地局部关闭；**不要加假 await** |
-| 异步上下文里不能用 `wait(...)` | 是旧的 XCTest 等待吗？ | 改成 `await fulfillment(of:)` 或 Swift Testing |
-| Core Data 并发警告 | `NSManagedObject` 跨了上下文吗？ | 传 `NSManagedObjectID` 或映射成 Sendable 值类型 |
-| `@Observable` 的隔离或 Sendable 错误 | 标了正确的 actor 吗？ | 界面状态加 `@MainActor`，跨边界传 Sendable 快照 |
-| 异步上下文不能用 `Thread.current` | 是在按线程调试吗？ | 按隔离来思考，用 Instruments 和调试器 |
+| Main actor-isolated member used from nonisolated context | Really UI? | Isolate caller to `@MainActor`; `await MainActor.run` only if main-thread ownership is correct |
+| Actor-isolated type doesn't conform to protocol | Must the requirement run on the actor? | Isolated conformance (`extension Foo: @MainActor P`); `nonisolated` only for truly isolation-agnostic requirements |
+| Sending non-Sendable value risks data race | Which boundary is crossed? | Keep access within one actor, or make the value an immutable value type |
+| `async_without_await` (SwiftLint) | Does a protocol, override or `@concurrent` require async? | Remove `async` or disable locally with a reason; **never add fake awaits** |
+| `wait(...)` unavailable in async context | Legacy XCTest wait? | Use `await fulfillment(of:)` or Swift Testing |
+| Core Data concurrency warning | `NSManagedObject` crossing contexts? | Pass `NSManagedObjectID` or map to a Sendable value type |
+| `@Observable` isolation/Sendable error | Right actor annotated? | `@MainActor` on UI state; pass Sendable snapshots across boundaries |
+| `Thread.current` unavailable in async context | Debugging by thread? | Think in isolation; use Instruments and debugger |
 
-快速修复只适用于问题局限在一个文件或类型、隔离边界清楚、一两步就能保持行为不变的情况。设置不明、跨模块、改公共 API 或要用不安全逃生口时，走完整流程。
+Quick fixes only when the issue is confined to one file/type, the boundary is clear, and 1–2 steps preserve behavior. Unclear settings, cross-module, public API changes or unsafe escape hatches: full process.
 
-## 4. 选对工具
+## 4. Pick the right tool
 
-| 需要 | 用 |
+| Need | Use |
 |------|----|
-| 单个异步操作 | `async/await` |
-| 数量固定的并行操作 | `async let`（抛错时自动取消） |
-| 数量不定的并行操作 | `withTaskGroup` |
-| 同步代码进入异步 | `Task { }`（继承当前 actor） |
-| 共享可变状态 | `actor`（优先于锁和队列，隔离区尽量小） |
-| 界面状态 | `@MainActor` |
+| Single async op | `async/await` |
+| Fixed number of parallel ops | `async let` (auto-cancels on throw) |
+| Dynamic number of parallel ops | `withTaskGroup` |
+| Sync → async | `Task { }` (inherits current actor) |
+| Shared mutable state | `actor` (over locks/queues; keep isolated region small) |
+| UI state | `@MainActor` |
 
-- **Task 的起始隔离看它的同步前缀**（从 `{` 到第一个 `await`）：前缀里有需要主线程的操作（比如 `self.isLoading = true`）就保留继承的 `@MainActor`；没有就写 `Task { @concurrent in ... }`，只在更新界面时回到主线程。
-- 需要离开调用方隔离的后台工作，用标了 `@concurrent` 的 async 函数；可以安全继承调用方隔离的用 `nonisolated`。
+- **A Task's starting isolation depends on its synchronous prefix** (from `{` to first `await`): if the prefix needs main thread (e.g. `self.isLoading = true`), keep inherited `@MainActor`; otherwise `Task { @concurrent in ... }` and hop to main only for UI updates.
+- Background work that must leave caller isolation: async function marked `@concurrent`; work safe to inherit caller isolation: `nonisolated`.
 
-## 5. 必须遵守的检查项
+## 5. Required checks
 
-1. 解读诊断前先核对构建设置。
-2. 一次只解决一类错误（比如先清完所有 Sendable 问题），编译干净再继续，不要把无关修复混在一个提交里。
-3. 跑测试，尤其是和 actor、生命周期、取消相关的测试；新测试优先用 Swift Testing。
-4. 性能结论用 Instruments 验证，不要猜。
-5. 长期运行的任务要验证能被释放和取消；长循环里检查 `Task.isCancelled`。
-6. 异步上下文里不用信号量和临时加锁，用 actor 或 `Mutex` 表达归属。
-7. **不要阻塞主线程等待异步工作**：在主线程上对 `Task { }` 用 `DispatchSemaphore.wait()` 会死锁。
-8. **每个续体在每条回调路径上恰好 resume 一次**：多一次会崩溃，少一次调用方永远挂起。
-9. 改写闭包为 async 时注意任务里对 `self` 的强引用造成的生命周期问题。
+1. Verify build settings before interpreting diagnostics.
+2. One error category at a time (e.g. clear all Sendable issues first); build clean before moving on; don't mix unrelated fixes in one commit.
+3. Run tests, especially actor, lifecycle and cancellation tests; prefer Swift Testing for new tests.
+4. Verify performance claims with Instruments; don't guess.
+5. Long-running tasks must be releasable and cancellable; check `Task.isCancelled` in long loops.
+6. No semaphores or ad-hoc locks in async contexts; express ownership with actor or `Mutex`.
+7. **Never block main thread waiting on async work**: `DispatchSemaphore.wait()` on main for a `Task { }` deadlocks.
+8. **Every continuation resumes exactly once on every callback path**: twice crashes, never hangs the caller forever.
+9. When converting closures to async, watch lifetime issues from strong `self` in tasks.
 
-## Swift 6 迁移循环
+## Swift 6 migration loop
 
-构建 → 修一类错误 → 重新构建确认干净 → 跑测试 → 下一个文件或模块。修复引入了新警告就先解决，不要批量混改。
+Build → fix one category → rebuild clean → run tests → next file/module. Fix any new warnings a fix introduces first; no batch mixed changes.
 
-## 来源
+## Sources
 
-提炼自 [AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill)（Antoine van der Lee，MIT），用中文重写。
+Distilled from [AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) (Antoine van der Lee, MIT).
