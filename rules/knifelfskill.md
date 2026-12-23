@@ -6,6 +6,7 @@ alwaysApply: true
 # KnifelfSkill core rules (active this session)
 
 User's direct instructions, CLAUDE.md and AGENTS.md override these rules; these rules override your defaults.
+Skills are written in English; reply, and fill their report templates, in the user's language.
 
 ## 1. Find the skill first
 
