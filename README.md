@@ -16,20 +16,20 @@ Works with Claude Code, Codex and omp (Oh My Pi).
 | Skill | What it does |
 |-------|--------------|
 | Core rules (injected automatically) | Skill routing, the seven-step ladder, four iron laws with a list of excuses, lean testing, a security floor, strength levels |
-| `ks-clarify` | Clarify requirements: one question at a time, options with a recommendation, no code until the design is agreed |
-| `ks-plan` | Write a plan: tasks of a few minutes each, with files, the failing test and the verification command |
-| `ks-tdd` | Test-driven development: red → green → refactor, with a few table-driven tests covering as many edges as possible |
-| `ks-debug` | Systematic debugging: four steps to the root cause; after three failed fixes, stop and question the design |
-| `ks-locate` | Find code fast: a local code graph returns definition, source, references and impact in one query, then a search ladder fills the gaps |
-| `ks-subagent` | Subagent implementation with independent review: one implementer and one reviewer per task |
-| `ks-init` | Project setup: scan the repo and record build, test, lint and run commands plus module layout in CLAUDE.md / AGENTS.md |
-| `ks-verify` | Verify before claiming done: no command run, no output seen, no "done" |
+| `kkclarify` | Clarify requirements: one question at a time, options with a recommendation, no code until the design is agreed |
+| `kkplan` | Write a plan: tasks of a few minutes each, with files, the failing test and the verification command |
+| `kktdd` | Test-driven development: red → green → refactor, with a few table-driven tests covering as many edges as possible |
+| `kkdebug` | Systematic debugging: four steps to the root cause; after three failed fixes, stop and question the design |
+| `kklocate` | Find code fast: a local code graph returns definition, source, references and impact in one query, then a search ladder fills the gaps |
+| `kksubagent` | Subagent implementation with independent review: one implementer and one reviewer per task |
+| `kkinit` | Project setup: read the code and write a project guide (overview, layout, conventions, tests, pitfalls) plus build, test, single-test, lint and run commands into AGENTS.md; CLAUDE.md just references it |
+| `kkverify` | Verify before claiming done: no command run, no output seen, no "done" |
 | Completion gate (hook) | Blocks once when a turn changed code and tries to end without running tests or a build (Claude Code, Codex, omp) |
-| `ks-review` | Read-only review of a change, focused on unnecessary code |
-| `ks-audit` | Read-only audit of the whole repo for bugs, risks and over-engineering |
-| `ks-debt` | Collect `shortcut:` comments into a tech-debt list |
-| `ks-pr` | Take a task all the way to a PR with review-and-fix loops (runs only when you call `/ks-pr`) |
-| `ks` | Switch strength (lite / full / ultra / off) and show help |
+| `kkreview` | Read-only review of a change, focused on unnecessary code |
+| `kkaudit` | Read-only audit of the whole repo for bugs, risks and over-engineering |
+| `kkdebt` | Collect `shortcut:` comments into a tech-debt list |
+| `kkpr` | Take a task all the way to a PR with review-and-fix loops (runs only when you call `/kkpr`) |
+| `kk` | Switch strength (lite / full / ultra / off) and show help |
 
 ### Platform packs
 
@@ -37,21 +37,21 @@ The core skills handle process. The packs cover what models tend to get wrong on
 
 | Pack | Specialist skills | Distilled from |
 |------|-------------------|----------------|
-| `ks-android` | Testing (`ks-android-testing`), Compose performance (`ks-android-compose-perf`), ANR audit and trace triage (`ks-android-anr`), R8 rules (`ks-android-r8`), Intent / permission / JNI security (`ks-android-security`), edge-to-edge, large screens, AGP 9, XML to Compose, Navigation 3 (`ks-android-modernize`) | Google's [android/skills](https://github.com/android/skills) |
-| `ks-frontend` | React / Next.js performance (`ks-frontend-react-perf`), UI quality review (`ks-frontend-ui-review`), component composition (`ks-frontend-components`) | Vercel's [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
-| `ks-backend` | PostgreSQL best practices (`ks-backend-postgres`), API design, errors, auth and zero-downtime migrations (`ks-backend-api`) | [supabase/agent-skills](https://github.com/supabase/agent-skills), [wshobson/agents](https://github.com/wshobson/agents) |
-| `ks-ios` | SwiftUI (`ks-ios-swiftui`), accessibility and window adaptation (`ks-ios-design`), Swift concurrency (`ks-ios-concurrency`) | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill), [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill), [AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) |
-| `ks-ui` | UI review that removes the "AI look" (`ks-ui-review`, with the ksui scanner), style, palette and type choices (`ks-ui-style`); works for Web, Android and iOS | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) |
+| `kkandroid` | Testing (`kkandroid-testing`), Compose performance (`kkandroid-compose-perf`), ANR audit and trace triage (`kkandroid-anr`), R8 rules (`kkandroid-r8`), Intent / permission / JNI security (`kkandroid-security`), edge-to-edge, large screens, AGP 9, XML to Compose, Navigation 3 (`kkandroid-modernize`) | Google's [android/skills](https://github.com/android/skills) |
+| `kkfrontend` | React / Next.js performance (`kkfrontend-react-perf`), UI quality review (`kkfrontend-ui-review`), component composition (`kkfrontend-components`) | Vercel's [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
+| `kkbackend` | PostgreSQL best practices (`kkbackend-postgres`), API design, errors, auth and zero-downtime migrations (`kkbackend-api`) | [supabase/agent-skills](https://github.com/supabase/agent-skills), [wshobson/agents](https://github.com/wshobson/agents) |
+| `kkios` | SwiftUI (`kkios-swiftui`), accessibility and window adaptation (`kkios-design`), Swift concurrency (`kkios-concurrency`) | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill), [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill), [AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) |
+| `kkui` | UI review that removes the "AI look" (`kkui-review`, with the kkui scanner), style, palette and type choices (`kkui-style`); works for Web, Android and iOS | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) |
 
 Packs are separate plugins in the same marketplace. Install `knifelfskill` first, then the packs you need (commands are under each host below). Narrower areas from the source repos (Wear OS, automotive, on-device AI, Supabase platform features) were not distilled; the entry skills suggest the official skills when they come up.
 
-### UI pack (`ks-ui`)
+### UI pack (`kkui`)
 
 Targets the "AI look" in interfaces, for Web, Android (Compose / XML) and iOS (SwiftUI). Distilled from [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT). The source only generates UI and has no review step, so this pack adds one:
 
-- `ks-ui-review`: runs the scanner first, then a manual pass over ten rule groups (accessibility, touch, perceived performance, style consistency, layout, type and color, motion, forms, navigation, charts) and a checklist of AI tells. Findings are graded P0–P3, each with `file:line`, the reason and the fix.
-- `ks-ui-style`: new screens follow the project's design system first. Without one, it picks a style direction by product category, derives a palette from the brand color, and sets a type scale, spacing and radii that follow each platform's conventions.
-- `ksui.js`: a zero-dependency scanner that needs only `node`, reads files and never touches the network. It checks 21 rules that can be decided statically: purple-blue gradients, Android Studio template colors, default indigo primaries, emoji as icons, gradient text, overused glassmorphism, glow shadows, filler copy, plus contrast (from CSS rule blocks and Tailwind classes on the same line), unlabeled icon buttons, touch target size, hard-coded type and color, disabled zoom, removed focus outlines and missing reduced-motion handling. `--fail-on P1` lets you run it in CI.
+- `kkui-review`: runs the scanner first, then a manual pass over ten rule groups (accessibility, touch, perceived performance, style consistency, layout, type and color, motion, forms, navigation, charts) and a checklist of AI tells. Findings are graded P0–P3, each with `file:line`, the reason and the fix.
+- `kkui-style`: new screens follow the project's design system first. Without one, it picks a style direction by product category, derives a palette from the brand color, and sets a type scale, spacing and radii that follow each platform's conventions.
+- `kkui.js`: a zero-dependency scanner that needs only `node`, reads files and never touches the network. It checks 21 rules that can be decided statically: purple-blue gradients, Android Studio template colors, default indigo primaries, emoji as icons, gradient text, overused glassmorphism, glow shadows, filler copy, plus contrast (from CSS rule blocks and Tailwind classes on the same line), unlabeled icon buttons, touch target size, hard-coded type and color, disabled zoom, removed focus outlines and missing reduced-motion handling. `--fail-on P1` lets you run it in CI.
 
 The source's palette table was not copied: 179 of its 194 palettes use Tailwind default colors as the primary, and it recommends `#6366F1` purple for AI products. Default palettes are exactly where the AI look comes from, so only "pick a color direction by category" was kept, with colors derived from the brand. The source's Python search scripts, its 1.3 MB CSV library, the `cli/` installer, and the MCP config and loosened-permission settings in `stack/` were left out. The source repo has no telemetry.
 
@@ -64,11 +64,11 @@ Scanner results on real projects (local machine, node 22):
 | android/nowinandroid | 254 | 2: a ⚠️ in a string, brand purple primary (P2, for confirmation) | 0.15 s |
 | Dimillian/IceCubesApp (SwiftUI) | 409 | 4, including fixed 9pt type | 0.1 s |
 
-The scanner only reads literals. Cards inside cards, template-looking layouts and fake data are on the manual checklist in `ks-ui-review`. It does no type inference, so colors and sizes defined in variables are not traced.
+The scanner only reads literals. Cards inside cards, template-looking layouts and fake data are on the manual checklist in `kkui-review`. It does no type inference, so colors and sizes defined in variables are not traced.
 
-### Code graph (`ks-locate`)
+### Code graph (`kklocate`)
 
-`skills/ks-locate/ksgraph.js` is a zero-dependency local code graph. It needs only `node`, no account and no network. The idea comes from [codegraph](https://github.com/colbymchenry/codegraph): build a symbol index first so the agent gets the code it needs in one query instead of rounds of grep and file reads.
+`skills/kklocate/kkgraph.js` is a zero-dependency local code graph. It needs only `node`, no account and no network. The idea comes from [codegraph](https://github.com/colbymchenry/codegraph): build a symbol index first so the agent gets the code it needs in one query instead of rounds of grep and file reads.
 
 | Command | Returns |
 |---------|---------|
@@ -77,7 +77,7 @@ The scanner only reads literals. Cards inside cards, template-looking layouts an
 | `find <keywords>` | Fuzzy symbol search by name |
 | `refs` / `callees` / `impact` / `status` / `index` | Single queries and index management |
 
-It is lighter than codegraph: symbols come from regular expressions (no tree-sitter), the index is `.ksgraph/index.json` (no SQLite), references are not stored but looked up with `git grep` at query time, and each query first re-parses only files whose modification time or size changed (no daemon, no file watcher). `.ksgraph/` carries its own `.gitignore`, so it never enters your git. The trade-off is no type inference: same-named methods list several definitions, and dynamic dispatch and reflection are invisible.
+It is lighter than codegraph: symbols come from regular expressions (no tree-sitter), the index is `.kkgraph/index.json` (no SQLite), references are not stored but looked up with `git grep` at query time, and each query first re-parses only files whose modification time or size changed (no daemon, no file watcher). `.kkgraph/` carries its own `.gitignore`, so it never enters your git. The trade-off is no type inference: same-named methods list several definitions, and dynamic dispatch and reflection are invisible.
 
 Measured on a local machine with node 22:
 
@@ -90,25 +90,35 @@ There is no vector search (it needs an embedding model and a vector store, too h
 
 The skill explains how to call it from Claude Code, Codex and omp. Platform packs add entry points for locating code, such as resource names, view ids, screens and Gradle modules on Android, or route paths to handlers on the backend. It stays available when ultracode is on.
 
-### Project setup (`ks-init`)
+### Project setup (`kkinit`)
 
-`skills/ks-init/ksinit.js` has no dependencies, only reads files and never runs a build. It recognizes Gradle and Android (multi-module, flavors, convention plugins in build-logic, detekt / ktlint / spotless), Node, Python, Go, Rust, Flutter / Dart, Swift Package, Xcode, Maven, .NET and Makefile, in the root and one level of subfolders. Makefile targets and the test command your CI runs take priority, because that is what the team actually uses.
+`skills/kkinit/kkinit.js` has no dependencies and never runs a build. It recognizes Gradle and Android (multi-module, flavors, convention plugins in build-logic, detekt / ktlint / spotless), Node, Python, Go, Rust, Flutter / Dart, Swift Package, Xcode, Maven, .NET and Makefile, in the root and one level of subfolders. Makefile targets and the test command your CI runs take priority, because that is what the team actually uses.
 
-The result is a marked "Project commands (KnifelfSkill)" section in CLAUDE.md / AGENTS.md. All three hosts read these files natively, and the completion gate takes its test command from there. Only the text between the markers is ever changed; your own content stays as it is, and notes you add outside the markers survive a re-run. On android/nowinandroid it produces:
+That gives the command table. The rest is written by the agent after it has read the code: the skill has it follow entry points, one real feature end to end, the tests and a few past fixes, then draft a guide with five sections (overview, layout and main flow, conventions, tests, pitfalls). You see the draft before anything is written. `kkinit.js` prints facts to start from (files per directory, entry points, most changed files, recent fixes), and checks the draft for paths that don't exist and for length: the two blocks together stay within about 100 lines, because they load into every session.
+
+Where it goes:
+
+- **AGENTS.md holds the text, CLAUDE.md references it** with `@AGENTS.md`, so each host reads it once.
+- **Your own text is never dropped.** Only the two marked blocks are changed. If there is only a CLAUDE.md, its text moves to AGENTS.md unchanged, because omp ignores CLAUDE.md next to an AGENTS.md and Codex never reads it. If both have their own text, both keep it.
+- **Reruns** regenerate the command table and leave the guide alone unless the agent brings a revised one. Correct a detected command with `--set "Single test=..."`; it survives reruns.
+- **Language:** English by default to save tokens; ask for Chinese (or another language) when the team reads it. The command table stays English because the completion gate reads its test command from there.
+
+On android/nowinandroid the command table contains:
 
 | Purpose | Command |
 |---------|---------|
 | Build | `./gradlew :app:assembleDebug` |
 | Test | `./gradlew testDemoDebug :lint:test` (taken from CI) |
+| Single test | `./gradlew :app:test<Flavor>DebugUnitTest --tests "*FooTest"` (the agent fills in the flavor) |
 | Lint | `./gradlew lint spotlessCheck` |
-| Device tests | `./gradlew connectedCheck` (needs an emulator or device) |
+| Device test | `./gradlew connectedCheck` (needs an emulator or device) |
 
 ### Completion gate
 
 Iron law 3, "no command run, no done", used to be words only. Now a hook backs it up on all three hosts:
 
 - Each file edit and each command is logged (PostToolUse), and the log is cleared at every new message (UserPromptSubmit).
-- When the agent tries to end the turn (Stop) after editing code files without running tests, a build or lint since, it is blocked once and told which command to run, preferring the one `ks-init` recorded. The next stop goes through, so it cannot loop. If verification really can't run, the agent has to say so and why in its reply.
+- When the agent tries to end the turn (Stop) after editing code files without running tests, a build or lint since, it is blocked once and told which command to run, preferring the one `kkinit` recorded. The next stop goes through, so it cannot loop. If verification really can't run, the agent has to say so and why in its reply.
 - Edits to docs and images don't count, and nothing is said when nothing changed. Recognized commands include npm / pnpm / yarn / bun, `node --test`, Gradle, Maven, Go, Cargo, pytest, ruff, mypy, Swift, xcodebuild, Flutter, dotnet, make, and any command recorded for the project.
 - It stays quiet when ultracode is on (setting or keyword in the message), since the workflow cross-checks itself, and at strength `off`. Set `KNIFELFSKILL_GATE=off` to turn off only the gate.
 - Cost: one extra `node` start per edit or command, about 40 ms locally.
@@ -138,7 +148,7 @@ Iron law 3, "no command run, no done", used to be words only. Now a hook backs i
 | `ultra` | Challenge the requirement first; every change goes clarify → plan → TDD → verify |
 | `off` | Disabled |
 
-Switch within a session with `/ks ultra` and so on. To keep a level, set `KNIFELFSKILL_LEVEL=lite`, or put a `.knifelfskill` file containing a single word in the project root. The environment variable wins. All three hosts honor both (omp since 0.9.0).
+Switch within a session with `/kk ultra` and so on. To keep a level, set `KNIFELFSKILL_LEVEL=lite`, or put a `.knifelfskill` file containing a single word in the project root. The environment variable wins. All three hosts honor both (omp since 0.9.0).
 
 ### Working with Claude Code's ultracode
 
@@ -146,7 +156,7 @@ With ultracode on, Claude Code plans its own workflow, dispatches agents and cro
 
 | Turned off | Kept |
 |------------|------|
-| Forced routing to process skills, the `ks-clarify` and `ks-plan` gates, `ks-subagent`, the full chain at `ultra` | The seven-step ladder, lean testing, the security floor and "no command run, no done", for every agent in the workflow too; platform packs still load; `ks-locate` stays available |
+| Forced routing to process skills, the `kkclarify` and `kkplan` gates, `kksubagent`, the full chain at `ultra` | The seven-step ladder, lean testing, the security floor and "no command run, no done", for every agent in the workflow too; platform packs still load; `kklocate` stays available |
 
 How ultracode is detected: Claude Code doesn't pass the ultracode switch to plugin hooks (no field in the hook input and no environment variable), so there are three layers:
 
@@ -156,7 +166,7 @@ How ultracode is detected: Claude Code doesn't pass the ultracode switch to plug
 
 When dynamic workflows are disabled (`"disableWorkflows": true` or `CLAUDE_CODE_DISABLE_WORKFLOWS=1`), ultracode does nothing and the hook doesn't step aside; with `"workflowKeywordTriggerEnabled": false` the keyword doesn't count. In Codex and omp the hook skips these checks so it never reads Claude Code settings on the same machine.
 
-To undo: say `/ks full` in the session to restore all rules, or set `KNIFELFSKILL_ULTRACODE=full` to never step aside. Turning ultracode off restores the previous level. Codex and omp have no ultracode, so this section doesn't apply to them.
+To undo: say `/kk full` in the session to restore all rules, or set `KNIFELFSKILL_ULTRACODE=full` to never step aside. Turning ultracode off restores the previous level. Codex and omp have no ultracode, so this section doesn't apply to them.
 
 ## Install
 
@@ -175,10 +185,10 @@ Send these in Claude Code, one at a time:
 Then add any packs you need. Packs declare a dependency, so installing one on its own also installs knifelfskill:
 
 ```
-/plugin install ks-android@knifelfskill
+/plugin install kkandroid@knifelfskill
 ```
 
-Start a new session. Full skill names look like `/knifelfskill:ks-tdd`; when there's no clash you can type `/ks` or `/ks-review`. You rarely need to call them yourself: the core rules make the agent load them when they fit.
+Start a new session. Full skill names look like `/knifelfskill:kktdd`; when there's no clash you can type `/kk` or `/kkreview`. You rarely need to call them yourself: the core rules make the agent load them when they fit.
 
 Requires `node` (the hook uses it to read the rules file).
 
@@ -187,7 +197,7 @@ Requires `node` (the hook uses it to read the rules file).
 ```bash
 codex plugin marketplace add KnifelfStudio/KnifelfSkill
 codex plugin add knifelfskill@knifelfskill
-codex plugin add ks-android@knifelfskill   # packs as needed
+codex plugin add kkandroid@knifelfskill   # packs as needed
 ```
 
 Then run `codex`, open `/hooks`, review and trust KnifelfSkill's hooks (SessionStart, UserPromptSubmit, PostToolUse, Stop), and start a new conversation. Trust them again after an upgrade that changes the hook scripts. In the Codex desktop app, restart after installing. Also requires `node`.
@@ -197,7 +207,7 @@ Then run `codex`, open `/hooks`, review and trust KnifelfSkill's hooks (SessionS
 ```bash
 omp plugin marketplace add KnifelfStudio/KnifelfSkill
 omp plugin install knifelfskill@knifelfskill
-omp plugin install ks-android@knifelfskill   # packs as needed
+omp plugin install kkandroid@knifelfskill   # packs as needed
 ```
 
 Start a new session; nothing else to set up. If you installed an older version, run `omp plugin upgrade` and start a new session.
@@ -213,13 +223,46 @@ omp doesn't read Claude Code's `hooks/hooks.json`. It has its own hook system: J
 
 omp has no ultracode, so there's no step-aside check and Claude Code settings on the same machine are never read. The hook runs in omp's own runtime (bun), so `node` isn't needed. Turn logs live in `~/.omp/knifelfskill/` (change with `KNIFELFSKILL_DATA`). `KNIFELFSKILL_LEVEL`, `.knifelfskill` and `KNIFELFSKILL_GATE=off` work in omp too.
 
-### What was tested on each host (2026-12-22)
+### Upgrading from 0.10.x (`ks-*` names)
+
+In 0.11.0 every skill and pack dropped the first hyphen and moved from `ks` to `kk`: `/ks` is `/kk`, `ks-init` is `kkinit`, `ks-android-compose-perf` is `kkandroid-compose-perf`. `knifelfskill` itself keeps its name. Run the block for your host, then start a new session. Leave out packs you don't use, and repeat the pack lines for each one you do.
+
+Claude Code moves installed packs to their new names by itself:
+
+```bash
+claude plugin marketplace update knifelfskill
+claude plugin update knifelfskill@knifelfskill
+```
+
+Codex:
+
+```bash
+codex plugin remove ks-android@knifelfskill
+codex plugin marketplace upgrade knifelfskill
+codex plugin add knifelfskill@knifelfskill
+codex plugin add kkandroid@knifelfskill
+```
+
+Then trust the hooks again in `/hooks`.
+
+omp:
+
+```bash
+omp plugin uninstall ks-android@knifelfskill
+omp plugin marketplace update knifelfskill
+omp plugin upgrade
+omp plugin install kkandroid@knifelfskill
+```
+
+In your projects nothing breaks: blocks written by `ks-init` are still read, and running `/kkinit` upgrades them. An old `.ksgraph/` index is renamed on the next query, and `ksui-ignore` comments still work.
+
+### What was tested on each host (0.11.0, 2026-12-24)
 
 | Host | Version | Tested | Not tested |
 |------|---------|--------|------------|
-| Claude Code | 2.1.355 | `claude plugin validate` passes for all six plugins; local install, and packs (including ks-ui) pull in the core plugin | Not signed in, so no real session |
-| Codex | 0.179.0 | Installed core plus ks-android (0.7.0) and core plus ks-ui (0.8.0) from the marketplace; `codex debug prompt-input` lists the 13 core skills, 7 Android skills and 3 UI skills, and the project commands from AGENTS.md; the installed hook, run with Codex's environment and input format (`apply_patch`), injects, blocks and lets through correctly | No OpenAI account, so no real session and no sight of Codex itself calling the hook |
-| omp | 19.8.9 | Installed core plus ks-android from the marketplace; `omp render-system` shows the core rules once, all skills, and the project commands from AGENTS.md. Since 0.9.0, a real omp session loop against a mock model (`eval/omp/run.sh`): no test after an edit is blocked once and the agent then runs the tests; testing after the edit isn't blocked; ignoring the gate is blocked only once; the lite and off notes reach the model | No real model account; the model is a scripted mock, so a real model's reaction to the gate is untested |
+| Claude Code | 2.1.357 | `claude plugin validate` passes for all six plugins; upgraded an install of core plus the Android and UI packs from 0.10.1 with the two commands above: both packs came back enabled under their new names | Not signed in, so no real session |
+| Codex | 0.180.0 | Upgraded core plus the Android pack from 0.10.1; `codex debug prompt-input` lists the new skill names and shows the AGENTS.md text once. Hook run by hand with Codex's environment and input format (`apply_patch`), last done on 0.7.0 | No OpenAI account, so no real session and no sight of Codex itself calling the hook |
+| omp | 19.8.12 | Upgraded core plus the Android pack from 0.10.1; `omp render-system` shows the core rules and the AGENTS.md text once, and all skills under their new names. A real omp session loop against a mock model (`eval/omp/run.sh`): no test after an edit is blocked once and the agent then runs the tests; testing after the edit isn't blocked; ignoring the gate is blocked only once; the lite and off notes reach the model | No real model account; the model is a scripted mock, so a real model's reaction to the gate is untested |
 
 ## How it switches on
 
@@ -238,9 +281,9 @@ The injected text stays under about 2000 tokens, because Codex writes hook outpu
 .agents/plugins/      Codex marketplace
 hooks/                Rules injection, ultracode step-aside, completion gate (core.js shared; hook.js for Claude Code and Codex; post/ for omp)
 rules/knifelfskill.md Core rules (single source)
-skills/               13 general skills (ks-locate ships ksgraph.js, ks-init ships ksinit.js)
+skills/               13 general skills (kklocate ships kkgraph.js, kkinit ships kkinit.js)
 eval/                 Evaluation: tasks, scripts and results
-plugins/ks-*/         4 platform packs plus the ks-ui pack, each its own plugin, 21 skills in total (ks-ui-review ships ksui.js)
+plugins/kk*/          4 platform packs plus the kkui pack, each its own plugin, 21 skills in total (kkui-review ships kkui.js)
 licenses/             Full third-party licenses
 tests/                Self-tests
 ```
@@ -254,14 +297,14 @@ node eval/run.js claude --runs 2   # optional: evaluation, needs a signed-in Cla
 bash eval/omp/run.sh               # optional: check the hooks in omp with a mock model, needs omp and bun
 ```
 
-There is one test file: a table over every source of the strength level, a table over action sequences for the completion gate, a table over ksinit's project detection, a table over ksgraph's symbol extraction per language, one case that runs ksgraph queries and incremental updates in a temp repo, a table of what ksui should and shouldn't flag on Web, Compose, XML and SwiftUI, plus checks on rules length, skill naming, routing between the rules and the skills, and matching names and versions across host manifests. Rename or add a skill and the tests remind you to update the core rules.
+There is one test file: a table over every source of the strength level, a table over action sequences for the completion gate, a table over kkinit's project detection, a table over kkinit's AGENTS.md / CLAUDE.md starting states (nothing the user wrote may be lost), a table over kkgraph's symbol extraction per language, one case that runs kkgraph queries and incremental updates in a temp repo, a table of what kkui should and shouldn't flag on Web, Compose, XML and SwiftUI, plus checks on rules length, skill naming, routing between the rules and the skills, and matching names and versions across host manifests. Rename or add a skill and the tests remind you to update the core rules.
 
 When releasing, bump the version in every plugin manifest and marketplace; the tests check they match.
 
 ## Adding a pack
 
-1. Copy `plugins/ks-android` to `plugins/ks-<platform>` and change the name and description in both manifests.
-2. Write the entry skill `skills/ks-<platform>/SKILL.md`, put specialist skills next to it, and list each one in the entry skill's table.
+1. Copy `plugins/kkandroid` to `plugins/kk<platform>` and change the name and description in both manifests.
+2. Write the entry skill `skills/kk<platform>/SKILL.md`, put specialist skills next to it, and list each one in the entry skill's table.
 3. Add an entry to both `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`.
 4. Add the entry skill's name to the packs line in `rules/knifelfskill.md`.
 5. If you distilled someone else's work, credit it at the end of the skill and update `THIRD_PARTY_NOTICES.md`.
@@ -277,7 +320,7 @@ KnifelfSkill's ideas come from two MIT-licensed projects; the text is written fr
 - [Superpowers](https://github.com/obra/superpowers) (Jesse Vincent): skill-driven development workflow, iron laws and excuse lists, subagent implementation with review.
 - [Ponytail](https://github.com/DietrichGebert/ponytail) (Dietrich Gebert): the minimal-code ladder, strength levels, read-only review and audit, the `shortcut:` tech-debt convention.
 
-The code graph in `ks-locate` borrows ideas from [codegraph](https://github.com/colbymchenry/codegraph) (Colby McHenry, MIT); the code is written from scratch.
+The code graph in `kklocate` borrows ideas from [codegraph](https://github.com/colbymchenry/codegraph) (Colby McHenry, MIT); the code is written from scratch.
 
 ## License
 

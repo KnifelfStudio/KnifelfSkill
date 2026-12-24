@@ -1,0 +1,15 @@
+{
+  "name": "kkbackend",
+  "version": "0.11.0",
+  "description": "Backend pack: PostgreSQL, API design, errors, auth and zero-downtime migrations, distilled from supabase/agent-skills and wshobson/agents. Requires knifelfskill.",
+  "author": {
+    "name": "KnifelfStudio",
+    "url": "https://github.com/KnifelfStudio"
+  },
+  "homepage": "https://github.com/KnifelfStudio/KnifelfSkill",
+  "repository": "https://github.com/KnifelfStudio/KnifelfSkill",
+  "license": "MIT",
+  "dependencies": [
+    "knifelfskill"
+  ]
+}

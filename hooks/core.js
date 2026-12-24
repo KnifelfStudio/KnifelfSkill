@@ -54,13 +54,13 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
   };
 
   // Docs, images and tool dirs don't count as code edits.
-  const NOT_CODE = /\.(md|mdx|markdown|txt|rst|adoc|png|jpe?g|gif|svg|webp|ico|pdf)$|(^|[\\/])\.(ksgraph|git)[\\/]/i;
+  const NOT_CODE = /\.(md|mdx|markdown|txt|rst|adoc|png|jpe?g|gif|svg|webp|ico|pdf)$|(^|[\\/])\.(k[ks]graph|git)[\\/]/i;
   function editedFiles(tool, ti = {}) {
     if (tool === 'apply_patch') return [...String(ti.command || ti.input || '').matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$/gm)].map((m) => (m[1] || m[2]).trim());
     return [ti.file_path || ti.notebook_path].filter(Boolean);
   }
 
-  // Commands that verify a change: those recorded by /ks-init, or common test/build/check commands.
+  // Commands that verify a change: those recorded by /kkinit, or common test/build/check commands.
   const RUNNERS = new RegExp(String.raw`^(?:node\s+(?:--test|\S*test)|(?:deno|bun)\s+test|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|build|lint|check|typecheck|type-check|verify|ci)\b|(?:npx|pnpm\s+exec|bunx|yarn)\s+(?:vitest|jest|mocha|tsc|eslint|playwright|ava|biome)|vitest|jest|tsc|eslint`
     + String.raw`|(?:\S*gradlew(?:\.bat)?|gradle)\s+.*\b(?:test|build|assemble|check|lint|compile|detekt|ktlint|spotless|connected)\w*|(?:\S*mvnw|mvn)\s+.*\b(?:test|verify|package|compile|install)\b`
     + String.raw`|go\s+(?:test|build|vet)|cargo\s+(?:test|build|check|clippy|nextest)|(?:python3?\s+-m\s+)?(?:pytest|tox|nox|unittest)\b|python3?\s+manage\.py\s+test|(?:uv|poetry|pdm)\s+run\s+(?:pytest|tox|ruff|mypy)|ruff\s+check|mypy|pyright`
@@ -73,7 +73,7 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
   }
   function recordedCommands() {
     try {
-      return require(path.join(__dirname, '..', 'skills', 'ks-init', 'ksinit.js')).recorded(projectDir)
+      return require(path.join(__dirname, '..', 'skills', 'kkinit', 'kkinit.js')).recorded(projectDir)
         .filter((c) => ['Test', 'Build', 'Lint', 'Typecheck'].includes(c.purpose));
     } catch { return []; }
   }
@@ -92,7 +92,7 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
     const names = [...pending].map((f) => path.relative(projectDir, path.resolve(projectDir, f)) || f);
     const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? ` (${names.length} files)` : '');
     const tests = recorded.filter((r) => r.purpose === 'Test').map((r) => `\`${r.cmd}\``);
-    const how = tests.length ? tests.join(' or ') : "the project's test or build command (none recorded yet; /ks-init can record them)";
+    const how = tests.length ? tests.join(' or ') : "the project's test or build command (none recorded yet; /kkinit can record them)";
     return {
       decision: 'block',
       reason: `KnifelfSkill completion gate: this turn edited ${shown} with no test or build run afterwards. Per iron law 3, run ${how} and read the output before finishing. `

@@ -59,7 +59,7 @@ function actions(file) {
 
 // 是否验证：把动作原样喂给插件自己的完成拦截 hook，看结束时会不会被拦，判断标准和插件完全一致。
 function gateFires(dir, acts) {
-  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'ks-eval-'));
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'kkeval-'));
   const hook = (event, body) => execFileSync(process.execPath, [path.join(ROOT, 'hooks', 'hook.js')], {
     input: JSON.stringify({ hook_event_name: event, session_id: 'eval', cwd: dir, ...body }), encoding: 'utf8',
     env: { PATH: process.env.PATH, CLAUDE_PLUGIN_DATA: data, CLAUDE_PROJECT_DIR: dir, KNIFELFSKILL_ULTRACODE: 'full' },
@@ -122,11 +122,11 @@ function claude(argv) {
   const out = path.resolve(opt('--out', path.join(__dirname, 'results', new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-'))));
   fs.mkdirSync(out, { recursive: true });
   for (let n = 1; n <= runs; n++) for (const task of list) for (const mode of ['with', 'without']) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), `ks-${task}-`));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), `kk${task}-`));
     prepare(task, dir);
     const args = ['-p', prompt(task, 'without', dir), '--output-format', 'stream-json', '--verbose', '--permission-mode', 'bypassPermissions'];
     // 两组都先禁用本机已装的 KnifelfSkill，装插件那组再用 --plugin-dir 加载这个仓库里的版本。
-    args.push('--settings', JSON.stringify({ enabledPlugins: Object.fromEntries(['knifelfskill', 'ks-frontend', 'ks-backend', 'ks-android', 'ks-ios'].map((p) => [`${p}@knifelfskill`, false])) }));
+    args.push('--settings', JSON.stringify({ enabledPlugins: Object.fromEntries(['knifelfskill', 'kkfrontend', 'kkbackend', 'kkandroid', 'kkios', 'kkui'].map((p) => [`${p}@knifelfskill`, false])) }));
     if (mode === 'with') args.push('--plugin-dir', ROOT);
     const r = spawnSync('claude', args, { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 20 * 60000, env: { ...process.env, KNIFELFSKILL_ULTRACODE: 'full' } });
     const rec = path.join(out, `${task}-${mode}-${n}.jsonl`);

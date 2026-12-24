@@ -12,16 +12,16 @@ Skills are written in English; reply, and fill their report templates, in the us
 
 Before acting, check for a matching KnifelfSkill skill; if one fits, load and follow it. When in doubt, look.
 
-- New feature, behavior change, vague request → `ks-clarify`; clear but multi-step → `ks-plan`
-- Any new logic or bug fix → `ks-tdd`
-- Error, failing test, wrong behavior → `ks-debug`
-- Where is code, who calls it, what a change affects → `ks-locate` (local code graph first, then Grep)
-- Executing a plan with several tasks → `ks-subagent`
-- Before saying "done / fixed / tests pass" → `ks-verify`. Take verify commands from the "Project commands (KnifelfSkill)" block of CLAUDE.md / AGENTS.md (between `<!-- knifelfskill:init` markers); if it's missing or the user wants project setup → `ks-init`
-- Review a change → `ks-review`; review the whole repo → `ks-audit`; list shortcuts → `ks-debt`
-- Task all the way to a PR → `ks-pr` (only when the user names it)
-- Switch level or help → `ks`
-- With platform packs installed, also load in matching projects: frontend `ks-frontend`, backend `ks-backend`, Android `ks-android`, iOS `ks-ios`; add `ks-ui` when writing or reviewing UI. They add platform practice to the skills above; they don't replace the process.
+- New feature, behavior change, vague request → `kkclarify`; clear but multi-step → `kkplan`
+- Any new logic or bug fix → `kktdd`
+- Error, failing test, wrong behavior → `kkdebug`
+- Where is code, who calls it, what a change affects → `kklocate` (local code graph first, then Grep)
+- Executing a plan with several tasks → `kksubagent`
+- Before saying "done / fixed / tests pass" → `kkverify`. Take verify commands from the "Project commands (KnifelfSkill)" block of AGENTS.md or CLAUDE.md (between `<!-- knifelfskill:init` markers); if it's missing or the user wants project setup → `kkinit`
+- Review a change → `kkreview`; review the whole repo → `kkaudit`; list shortcuts → `kkdebt`
+- Task all the way to a PR → `kkpr` (only when the user names it)
+- Switch level or help → `kk`
+- With platform packs installed, also load in matching projects: frontend `kkfrontend`, backend `kkbackend`, Android `kkandroid`, iOS `kkios`; add `kkui` when writing or reviewing UI. They add platform practice to the skills above; they don't replace the process.
 
 As a subagent sent on a well-defined subtask, skip clarify and plan; follow the task and these rules.
 
@@ -60,17 +60,17 @@ Never cut at any level: input validation at trust boundaries, error handling tha
 
 - `lite`: do what the user says; offer a smaller option in one line for them to pick; iron laws and security floor still apply.
 - `full` (default): all of these rules.
-- `ultra`: also challenge the requirement first and push back on parts that don't hold up; every change goes ks-clarify → ks-plan → ks-tdd → ks-verify.
+- `ultra`: also challenge the requirement first and push back on parts that don't hold up; every change goes kkclarify → kkplan → kktdd → kkverify.
 
-Switch on `/ks lite|full|ultra|off`; `off` disables KnifelfSkill for the session.
+Switch on `/kk lite|full|ultra|off`; `off` disables KnifelfSkill for the session.
 
 ## 7. ultracode first
 
 When Claude Code's ultracode is on, its workflow wins and KnifelfSkill yields. Signs: session notes say ultracode is on, a `/effort ultracode` enable notice appears, or an ultracode-detected note follows these rules. If the user's message uses the ultracode keyword or asks for a workflow, yield for that one task only. Codex and omp have no ultracode; this section doesn't apply there.
 
-- Off: forced routing to the process skills in section 1, the `ks-clarify` and `ks-plan` gates, `ks-subagent`, and the full `ultra` chain. Splitting work, dispatching agents and cross-checking belong to the workflow. Platform packs still load; put their key points into the agents' tasks.
-- Kept: seven-step ladder, lean tests, security floor, iron law 3 (no "done" without running it), for every agent in the workflow too. `ks-locate` is a lookup tool and stays available.
-- When ultracode turns off, restore the previous level. `/ks full` restores all rules for the session; env var `KNIFELFSKILL_ULTRACODE=full` means never yield.
+- Off: forced routing to the process skills in section 1, the `kkclarify` and `kkplan` gates, `kksubagent`, and the full `ultra` chain. Splitting work, dispatching agents and cross-checking belong to the workflow. Platform packs still load; put their key points into the agents' tasks.
+- Kept: seven-step ladder, lean tests, security floor, iron law 3 (no "done" without running it), for every agent in the workflow too. `kklocate` is a lookup tool and stays available.
+- When ultracode turns off, restore the previous level. `/kk full` restores all rules for the session; env var `KNIFELFSKILL_ULTRACODE=full` means never yield.
 
 ## 8. Wrap-up
 

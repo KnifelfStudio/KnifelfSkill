@@ -1,0 +1,43 @@
+---
+name: kkandroid-r8
+description: Review R8 / ProGuard keep rules and release optimization. Use to shrink app size or clean up overly broad keep rules.
+---
+
+# R8 config review
+
+Read-only: report, don't edit project files (edit only after user agrees; then `kkverify` runs a release build and checks key features).
+
+## 1. Build config fully enabled?
+
+Check app module `build.gradle(.kts)` and `gradle.properties`:
+
+- **AGP 9.3+**: `optimization { enable = true }` in release enables code shrinking, resource shrinking and `proguard-android-optimize.txt` at once. If present, don't report those three missing or suggest the old form.
+- **AGP < 9.3**: release needs `isMinifyEnabled = true`, `isShrinkResources = true`, and `getDefaultProguardFile("proguard-android-optimize.txt")` (not the non-optimize one). May suggest upgrading to 9.3 for the new DSL.
+- **R8 full mode**: default since AGP 8.0; `gradle.properties` must not contain `android.enableR8.fullMode=false`; before 8.0 set it true explicitly.
+- **Optimized resource shrinking**: AGP 8.12/8.13 need `android.r8.optimizedResourceShrinking=true`; default from 9.0.
+
+## 2. Common redundant or harmful rules
+
+| Rule | Problem | Fix |
+|------|------|------|
+| `-dontshrink`, `-dontobfuscate`, `-dontoptimize` | Disables optimization globally | Delete; if needed, narrow rules for specific classes |
+| Negated rules like `-keep class !com.example.** { *; }` | Matches every class outside one package = disables all | Delete |
+| Keeping Activity, Service, View, Fragment subclasses | AAPT2 already generates rules for manifest components and XML-referenced classes; AndroidX ships its reflection rules | Delete. Only reflectively accessed classes need rules |
+| `-keep class androidx.**`, `kotlin.**`, `kotlinx.**` | Libraries ship consumer rules; handwritten ones are broader | Delete |
+| Keeping whole model packages (`-keep class com.x.models.** { *; }`) | Blocks unused code/method removal and obfuscation | Gson 2.11+ ships rules keeping `@SerializedName` fields: annotate fields, upgrade to 2.11+, delete; keep one narrow rule for classes without a no-arg constructor |
+| Keeping Gson `TypeAdapter`, `TypeToken`, `internal` package | Library covers it; blocks removing unused adapters | Delete |
+| Keeping Retrofit or interfaces using it | Retrofit 2.10+ ships rules (2.9 already covers interface annotations) | Delete |
+
+General test: rule for a library → check whether that library version already ships consumer rules. Rule for own code → "is this class accessed via reflection, JNI or serialization?" If not, no rule needed.
+
+## 3. Quantitative analysis
+
+To score each rule's size impact, use the official r8-analyzer skill: on AGP 9.3+ `./gradlew :app:analyzeReleaseR8Config` generates a report, then that skill's scripts convert/analyze it (needs Python and protobuf 6.33.4+). KnifelfSkill doesn't copy the scripts; install the official skill when needed (see `kkandroid`).
+
+## Report format
+
+Groups: "Config issues", "Removable rules", "Narrowable rules". Each item: file and verbatim rule, why redundant/too broad, suggested fix, prerequisites (e.g. upgrade a library first). Omit empty groups. No boilerplate about R8 benefits.
+
+## Source
+
+Distilled from [android/skills](https://github.com/android/skills) `performance/r8-analyzer` and its references (Google LLC, Apache-2.0), rewritten.

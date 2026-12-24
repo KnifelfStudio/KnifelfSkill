@@ -25,7 +25,7 @@ echo '|---|---|---|---|---|---|'
 # name, fake-model mode, extra env
 for spec in "no-test gate" "test verify" "ignore-gate ignore" "level-lite verify KNIFELFSKILL_LEVEL=lite" "level-off gate KNIFELFSKILL_LEVEL=off"; do
   set -- $spec
-  name=$1; mode=$2; extra=${3:-KS_NOOP=1}
+  name=$1; mode=$2; extra=${3:-KK_NOOP=1}
   proj=$WORK/proj-$name; log=$WORK/model-$name.log
   node "$REPO/eval/run.js" prepare slug "$proj"
   : > "$log"

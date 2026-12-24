@@ -17,10 +17,10 @@
       "category": "Developer Tools"
     },
     {
-      "name": "ks-frontend",
+      "name": "kkfrontend",
       "source": {
         "source": "local",
-        "path": "./plugins/ks-frontend"
+        "path": "./plugins/kkfrontend"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -29,10 +29,10 @@
       "category": "Developer Tools"
     },
     {
-      "name": "ks-backend",
+      "name": "kkbackend",
       "source": {
         "source": "local",
-        "path": "./plugins/ks-backend"
+        "path": "./plugins/kkbackend"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -41,10 +41,10 @@
       "category": "Developer Tools"
     },
     {
-      "name": "ks-android",
+      "name": "kkandroid",
       "source": {
         "source": "local",
-        "path": "./plugins/ks-android"
+        "path": "./plugins/kkandroid"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -53,10 +53,10 @@
       "category": "Developer Tools"
     },
     {
-      "name": "ks-ios",
+      "name": "kkios",
       "source": {
         "source": "local",
-        "path": "./plugins/ks-ios"
+        "path": "./plugins/kkios"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -65,10 +65,10 @@
       "category": "Developer Tools"
     },
     {
-      "name": "ks-ui",
+      "name": "kkui",
       "source": {
         "source": "local",
-        "path": "./plugins/ks-ui"
+        "path": "./plugins/kkui"
       },
       "policy": {
         "installation": "AVAILABLE",

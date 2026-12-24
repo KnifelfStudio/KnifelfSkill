@@ -113,7 +113,7 @@ test('every skill name matches its dir, has a description, and is routed from th
     const entry = r === '.' || dir === path.basename(r) ? rules : read(`${r}/skills/${path.basename(r)}/SKILL.md`);
     assert.ok(entry.includes(`\`${dir}\``), `${dir} is not routed`);
   }
-  for (const [, name] of rules.matchAll(/`(ks[\w-]*)`/g)) {
+  for (const [, name] of rules.matchAll(/`(kk[\w-]*)`/g)) {
     assert.ok(skills.includes(name), `core rules mention missing skill ${name}`);
   }
 });
@@ -138,14 +138,16 @@ test('every plugin has both manifests, is listed in both marketplaces, with matc
     if (r !== '.') assert.deepEqual(claude.dependencies, ['knifelfskill'], `${claude.name} missing dependency`);
   }
   assert.equal(market.length, pluginRoots.length, 'extra marketplace entries');
+  // Packs were named ks-* before 0.11.0; Claude Code moves installed ones over with this map.
+  for (const p of ['frontend', 'backend', 'android', 'ios', 'ui']) assert.equal(json('.claude-plugin/marketplace.json').renames[`ks-${p}`], `kk${p}`);
   assert.equal(agents.length, pluginRoots.length, 'extra Codex marketplace entries');
 });
 
-// ---------- ks-locate local code graph ----------
-const ksgraph = path.join(root, 'skills', 'ks-locate', 'ksgraph.js');
-const { parse } = require(ksgraph);
+// ---------- kklocate local code graph ----------
+const kkgraph = path.join(root, 'skills', 'kklocate', 'kkgraph.js');
+const { parse } = require(kkgraph);
 
-test('ksgraph extracts symbols, owners and line ranges per language', () => {
+test('kkgraph extracts symbols, owners and line ranges per language', () => {
   const cases = [
     ['kotlin', 'class Vm(\n  val id: String,\n) : ViewModel() {\n  fun load() = scope.launch {\n    try { a() } catch (e: Exception) { b() }\n  }\n  fun x(): Int = 1\n  companion object {\n    const val KEY = "k"\n  }\n}\nfun String.slug(): String {\n  val s = lowercase()\n  return s\n}',
       ['Vm:class:1-11', 'Vm.id:val:2-2', 'Vm.load:fun:4-6', 'Vm.x:fun:7-7', 'Vm.Companion:object:8-10', 'Companion.KEY:val:9-9', 'slug:fun:12-15']],
@@ -166,29 +168,31 @@ test('ksgraph extracts symbols, owners and line ranges per language', () => {
   }
 });
 
-test('ksgraph finds definitions, refs, text and impact in a git repo; updates incrementally; index stays out of git', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksgraph-'));
+test('kkgraph finds definitions, refs, text and impact in a git repo; updates incrementally; index stays out of git', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kkgraph-'));
   const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s); };
   const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8' });
-  const ks = (...a) => execFileSync(process.execPath, [ksgraph, ...a], { cwd: dir, encoding: 'utf8' });
+  const kk = (...a) => execFileSync(process.execPath, [kkgraph, ...a], { cwd: dir, encoding: 'utf8' });
   git('init', '-q');
   write('src/repo.kt', 'class Repo {\n  fun load(id: String): String {\n    if (id.isEmpty()) error("Missing id")\n    return id\n  }\n}\n');
   write('src/vm.kt', 'class Vm(private val repo: Repo) {\n  fun show(id: String) = repo.load(id)\n}\n');
   write('src/page.kt', 'fun page(vm: Vm) {\n  vm.show("1")\n}\n');
-  assert.match(ks('status'), /3 files, 5 symbols/);
+  fs.mkdirSync(path.join(dir, '.ksgraph')); // index dir from before 0.11.0
+  assert.match(kk('status'), /3 files, 5 symbols/);
+  assert.ok(!fs.existsSync(path.join(dir, '.ksgraph')));
 
-  const out = ks('explore', 'Repo.load');
+  const out = kk('explore', 'Repo.load');
   assert.match(out, /## fun Repo\.load {2}src\/repo\.kt:2-5/);
   assert.match(out, /2: fun show\(id: String\) = repo\.load\(id\) {4}\(in Vm\.show\)/);
   assert.match(out, /Level 1 \(1\): Vm\.show\n {2}Level 2 \(1\): page/);
-  assert.match(ks('explore', '"Missing id"'), /3: if \(id\.isEmpty\(\)\) error\("Missing id"\) {4}\(in Repo\.load\)/);
-  assert.match(ks('callees', 'show'), /fun {7}Repo\.load/);
-  assert.match(ks('find', 'repo load'), /^ {2}fun {7}Repo\.load/);
+  assert.match(kk('explore', '"Missing id"'), /3: if \(id\.isEmpty\(\)\) error\("Missing id"\) {4}\(in Repo\.load\)/);
+  assert.match(kk('callees', 'show'), /fun {7}Repo\.load/);
+  assert.match(kk('find', 'repo load'), /^ {2}fun {7}Repo\.load/);
 
   write('src/page.kt', 'fun page(vm: Vm) {\n  vm.show("1")\n}\nfun other() {}\n');
   fs.rmSync(path.join(dir, 'src/vm.kt'));
-  assert.match(ks('status'), /2 files, 4 symbols, 2 files updated/);
-  assert.equal(git('status', '--porcelain', '--untracked-files=all').includes('.ksgraph'), false);
+  assert.match(kk('status'), /2 files, 4 symbols, 2 files updated/);
+  assert.equal(git('status', '--porcelain', '--untracked-files=all').includes('.kkgraph'), false);
 });
 
 // ---------- Completion gate ----------
@@ -211,12 +215,12 @@ test('completion gate blocks once, only when code was edited without a later tes
     ['already blocked once', [turn(), edit('a.kt'), ['Stop', { stop_hook_active: true }]], ''],
     ['previous turn edits do not count', [turn(), edit('a.kt'), turn('next question')], ''],
     ['ultracode keyword: workflow verifies itself', [turn('ultracode 重构登录'), edit('a.kt')], ''],
-    ['custom command recorded by /ks-init counts', [turn(), edit('a.kt'), bash('./tools/check.sh --fast')], '', '| Test | `./tools/check.sh` | |'],
+    ['custom command recorded by /kkinit counts', [turn(), edit('a.kt'), bash('./tools/check.sh --fast')], '', '| Test | `./tools/check.sh` | |'],
   ];
   for (const [label, events, want, row, env = {}] of [...cases,
     ['gate off', [turn(), edit('a.kt')], '', undefined, { KNIFELFSKILL_GATE: 'off' }],
     ['level off', [turn(), edit('a.kt')], '', undefined, { KNIFELFSKILL_LEVEL: 'off' }]]) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksgate-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kkgate-'));
     if (row) fs.writeFileSync(path.join(dir, 'AGENTS.md'), `# Project\n\n${START}\n| Purpose | Command | Note |\n|---|---|---|\n${row}\n${END}\n`);
     let res = '';
     for (const [event, body] of [...events, ...(events.at(-1)[0] === 'Stop' ? [] : [['Stop', {}]])]) {
@@ -227,8 +231,8 @@ test('completion gate blocks once, only when code was edited without a later tes
   }
 });
 
-test('completion gate message includes the test command recorded by /ks-init', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksgate-'));
+test('completion gate message includes the test command recorded by /kkinit', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kkgate-'));
   fs.writeFileSync(path.join(dir, 'CLAUDE.md'), `${START}\n| Test | \`./gradlew testDebugUnitTest\` | |\n${END}\n`);
   const run = (event, body = {}) => runHook({ dir, event, stdin: JSON.stringify({ hook_event_name: event, session_id: 'x', cwd: dir, ...body }) });
   run('UserPromptSubmit', { prompt: 'x' });
@@ -236,15 +240,15 @@ test('completion gate message includes the test command recorded by /ks-init', (
   assert.match(run('Stop').reason, /edited app\/src\/A\.kt .*`\.\/gradlew testDebugUnitTest`/);
 });
 
-// ---------- ks-init ----------
-const ksinit = require(path.join(root, 'skills', 'ks-init', 'ksinit.js'));
-const { START, END } = ksinit;
+// ---------- kkinit ----------
+const kkinit = require(path.join(root, 'skills', 'kkinit', 'kkinit.js'));
+const { START, END } = kkinit;
 
-test('ksinit finds build, test, lint commands and modules per project type', () => {
+test('kkinit finds build, test, lint commands and modules per project type', () => {
   const T = (files) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksinit-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kkinit-'));
     for (const [f, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), text); }
-    const info = ksinit.detect(dir);
+    const info = kkinit.detect(dir);
     return [info.commands.map((c) => `${c.purpose}=${c.cmd}`), info.modules.map(([m, d]) => `${m}:${d}`)];
   };
   const app = 'plugins { id("com.android.application") }\nandroid { buildFeatures { compose = true } }';
@@ -253,71 +257,130 @@ test('ksinit finds build, test, lint commands and modules per project type', () 
       gradlew: '', 'settings.gradle.kts': 'include(":app")\ninclude(":core:data", ":core:model")',
       'app/build.gradle.kts': app, 'core/data/build.gradle.kts': 'plugins { alias(libs.plugins.android.library) }',
       'core/model/build.gradle.kts': 'plugins { kotlin("jvm") }', 'gradle/libs.versions.toml': 'detekt = { id = "io.gitlab.arturbosch.detekt" }',
-    }, [['Build=./gradlew :app:assembleDebug', 'Test=./gradlew testDebugUnitTest :core:model:test', 'Lint=./gradlew lintDebug detekt', 'Run=./gradlew :app:installDebug', 'Device test=./gradlew connectedDebugAndroidTest'],
+    }, [['Build=./gradlew :app:assembleDebug', 'Test=./gradlew testDebugUnitTest :core:model:test', 'Single test=./gradlew :app:testDebugUnitTest --tests "*FooTest"', 'Lint=./gradlew lintDebug detekt', 'Run=./gradlew :app:installDebug', 'Device test=./gradlew connectedDebugAndroidTest'],
       [':app:Android app', ':core:data:Android library', ':core:model:JVM library']]],
     ['Android multi-flavor, CI test command, build-logic not a separate project', {
       gradlew: '', 'settings.gradle': "pluginManagement { includeBuild('build-logic') }\ninclude ':app'", 'app/build.gradle': app,
       'build-logic/convention/build.gradle.kts': 'plugins { `kotlin-dsl` }', 'build-logic/convention/src/main/kotlin/a/b/c/d/Flavor.kt': 'productFlavors { }',
       '.github/workflows/ci.yml': 'steps:\n  - run: |\n      echo hi\n  - run: ./gradlew testDemoDebug\n',
-    }, [['Build=./gradlew :app:assembleDebug', 'Test=./gradlew testDemoDebug', 'Lint=./gradlew lint', 'Run=./gradlew :app:installDebug', 'Device test=./gradlew connectedCheck'], [':app:Android app']]],
+    }, [['Build=./gradlew :app:assembleDebug', 'Test=./gradlew testDemoDebug', 'Single test=./gradlew :app:test<Flavor>DebugUnitTest --tests "*FooTest"', 'Lint=./gradlew lint', 'Run=./gradlew :app:installDebug', 'Device test=./gradlew connectedCheck'], [':app:Android app']]],
     ['Node: pnpm, infer test from deps without a test script, workspaces', {
       'pnpm-lock.yaml': '', 'tsconfig.json': '{}', 'pnpm-workspace.yaml': 'packages:\n  - "packages/*"\n', 'packages/ui/package.json': '{"name":"@x/ui"}',
       'package.json': JSON.stringify({ scripts: { build: 'vite build', dev: 'vite', test: 'echo "Error: no test specified" && exit 1' }, devDependencies: { vitest: '1', typescript: '5' } }),
-    }, [['Build=pnpm build', 'Test=pnpm exec vitest run', 'Typecheck=pnpm exec tsc --noEmit', 'Run=pnpm dev'], ['packages/ui:@x/ui']]],
+    }, [['Build=pnpm build', 'Test=pnpm exec vitest run', 'Single test=pnpm exec vitest run path/to/file.test.ts', 'Typecheck=pnpm exec tsc --noEmit', 'Run=pnpm dev'], ['packages/ui:@x/ui']]],
     ['Makefile first, subdir frontend gets cd prefix', {
       'go.mod': 'module x', Makefile: 'build:\n\tgo build\ntest:\n\tgo test ./...\nGO := go\n', 'web/package.json': JSON.stringify({ scripts: { test: 'vitest', build: 'vite build' } }),
-    }, [['Build=make build', 'Build=cd web && npm run build', 'Test=make test', 'Test=cd web && npm test', 'Lint=go vet ./...'], ['web/:Node (npm)']]],
-    ['Python uv', { 'pyproject.toml': '[tool.ruff]\n[tool.pytest.ini_options]\n', 'uv.lock': '' }, [['Test=uv run pytest', 'Lint=uv run ruff check .'], []]],
-    ['nothing else: use the CI test command', { '.github/workflows/t.yml': '- run: node --test\n' }, [['Test=node --test'], []]],
+    }, [['Build=make build', 'Build=cd web && npm run build', 'Test=make test', 'Test=cd web && npm test', "Single test=go test ./path/to/pkg -run '^TestName$'", 'Single test=cd web && npx vitest run path/to/file.test.ts', 'Lint=go vet ./...'], ['web/:Node (npm)']]],
+    ['Python uv', { 'pyproject.toml': '[tool.ruff]\n[tool.pytest.ini_options]\n', 'uv.lock': '' }, [['Test=uv run pytest', 'Single test=uv run pytest tests/test_x.py::test_name', 'Lint=uv run ruff check .'], []]],
+    ['nothing else: use the CI test command', { '.github/workflows/t.yml': '- run: node --test\n' }, [['Test=node --test', 'Single test=node --test path/to/file.test.js'], []]],
   ];
   for (const [label, files, want] of cases) assert.deepEqual(T(files), want, label);
 });
 
-test('ksinit replaces only between markers, keeps user text, and reads records back', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksinit-'));
-  const f = path.join(dir, 'AGENTS.md');
-  fs.writeFileSync(f, '# My rules\n\nleave this alone');
-  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '@AGENTS.md\n');
-  fs.writeFileSync(path.join(dir, 'go.mod'), 'module x');
-  assert.deepEqual(ksinit.targets(dir).map((t) => path.basename(t)), ['AGENTS.md'], 'only AGENTS.md when CLAUDE.md just references it');
-  ksinit.write(f, ksinit.render(ksinit.detect(dir)));
-  fs.appendFileSync(f, '\nstart the database before tests\n');
-  ksinit.write(f, ksinit.render(ksinit.detect(dir)));
-  const text = fs.readFileSync(f, 'utf8');
-  assert.ok(text.startsWith('# My rules\n\nleave this alone\n\n<!-- knifelfskill:init'));
-  assert.ok(text.endsWith(`${END}\n\nstart the database before tests\n`));
-  assert.equal(text.split(START).length, 2, 'rerun must not add a second block');
-  assert.deepEqual(ksinit.recorded(dir).map((c) => `${c.purpose}=${c.cmd}`), ['Build=go build ./...', 'Test=go test ./...', 'Lint=go vet ./...']);
-  assert.equal(ksinit.targets(fs.mkdtempSync(path.join(os.tmpdir(), 'ksinit-'))).length, 0, '--target required when neither file exists');
+// A throwaway project from { file: text }; `run` calls the real CLI in it.
+function project(files) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kkinit-'));
+  for (const [f, text] of Object.entries({ 'go.mod': 'module x', ...files })) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), text); }
+  const get = (f) => { try { return fs.readFileSync(path.join(dir, f), 'utf8'); } catch { return null; } };
+  const run = (...a) => execFileSync(process.execPath, [path.join(root, 'skills', 'kkinit', 'kkinit.js'), ...a], { cwd: dir, encoding: 'utf8' });
+  const commands = () => kkinit.recorded(dir).map((c) => `${c.purpose}=${c.cmd}`);
+  return { dir, get, run, commands };
+}
+const count = (text, s) => text.split(s).length - 1;
+const { GUIDE_START, GUIDE_END } = kkinit;
+const GUIDE = '## Project overview\nA thing.';
+
+test('kkinit puts the text in AGENTS.md, CLAUDE.md only references it, and the user\'s own text always survives', () => {
+  const mine = '# Mine\r\n\r\nnever deploy on Friday\r\n';
+  const oldBlock = '<!-- knifelfskill:init start (generated by /ks-init; rerun overwrites this block; put your own notes outside it) -->\n## Project commands (KnifelfSkill)\n\n| Test | `go test ./...` | |\n<!-- knifelfskill:init end -->';
+  const cnBlock = '<!-- knifelfskill:init 开始（/ks-init 生成，重跑会整段覆盖，自己的说明请写在这段外面） -->\n## 项目命令（KnifelfSkill）\n\n| 用途 | 命令 | 说明 |\n|------|------|------|\n| 测试 | `go test ./...` | |\n<!-- knifelfskill:init 结束 -->';
+  // [label, files, exact CLAUDE.md afterwards, what AGENTS.md must start with, texts it must still contain]
+  const cases = [
+    ['neither file', {}, '@AGENTS.md\n', GUIDE_START, []],
+    ['only CLAUDE.md: its text moves, line endings kept', { 'CLAUDE.md': mine }, '@AGENTS.md\n', mine, []],
+    ['only CLAUDE.md with an old block and notes after it', { 'CLAUDE.md': `# C\n\n${oldBlock}\n\nstart the db first\n` }, '@AGENTS.md\n', '# C\n\n', [`${END}\n\nstart the db first\n`]],
+    ['only AGENTS.md with a Chinese block', { 'AGENTS.md': `# A\n\n${cnBlock}\n\nafter\n` }, '@AGENTS.md\n', '# A\n\n', [`${END}\n\nafter\n`]],
+    ['both, own text and a block in each', { 'AGENTS.md': `# A\n\n${oldBlock}\n`, 'CLAUDE.md': `# C\n\n${oldBlock}\n\nclaude only\n` }, '@AGENTS.md\n\n# C\n\nclaude only\n', '# A\n\n', []],
+    ['CLAUDE.md already references it', { 'AGENTS.md': '# A\n', 'CLAUDE.md': '# C\n\n@./AGENTS.md\n' }, '# C\n\n@./AGENTS.md\n', '# A\n\n', []],
+    ['a mention in code is not a reference', { 'AGENTS.md': '# A\n', 'CLAUDE.md': 'see `@AGENTS.md`\n' }, '@AGENTS.md\n\nsee `@AGENTS.md`\n', '# A\n\n', []],
+  ];
+  for (const [label, files, claude, start, keeps] of cases) {
+    const p = project(files);
+    fs.writeFileSync(path.join(p.dir, 'draft'), GUIDE);
+    p.run('--write', '--guide', 'draft');
+    const agents = p.get('AGENTS.md');
+    assert.equal(p.get('CLAUDE.md'), claude, label);
+    assert.ok(agents.startsWith(start), `${label}: ${agents}`);
+    for (const k of keeps) assert.ok(agents.includes(k), `${label}: lost ${k}`);
+    assert.equal(count(agents, 'knifelfskill:init start'), 1, label);
+    assert.ok(agents.indexOf(GUIDE_END) < agents.indexOf(START), `${label}: guide before commands`);
+    assert.doesNotMatch(agents, /结束|项目命令|ks-init/, label);
+    assert.ok(!files['CLAUDE.md'] || !files['CLAUDE.md'].includes('\r\n') || !/[^\r]\n/.test(agents), `${label}: mixed line endings`);
+    assert.deepEqual(p.commands(), ['Build=go build ./...', 'Test=go test ./...', "Single test=go test ./path/to/pkg -run '^TestName$'", 'Lint=go vet ./...'], label);
+    // A rerun without a new guide changes nothing.
+    assert.match(p.run('--write'), /Wrote: nothing/, label);
+    assert.equal(p.get('AGENTS.md'), agents, label);
+  }
 });
 
-test('ksinit reads and replaces blocks written with the pre-0.10.1 Chinese markers', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksinit-'));
-  const f = path.join(dir, 'AGENTS.md');
-  const old = '<!-- knifelfskill:init 开始（/ks-init 生成，重跑会整段覆盖，自己的说明请写在这段外面） -->\n## 项目命令（KnifelfSkill）\n\n| 用途 | 命令 | 说明 |\n|------|------|------|\n| 测试 | `go test ./...` | |\n<!-- knifelfskill:init 结束 -->';
-  fs.writeFileSync(f, `# Mine\n\n${old}\n\nafter\n`);
-  fs.writeFileSync(path.join(dir, 'go.mod'), 'module x');
-  assert.deepEqual(ksinit.recorded(dir).map((c) => `${c.purpose}=${c.cmd}`), ['Test=go test ./...']);
-  ksinit.write(f, ksinit.render(ksinit.detect(dir)));
-  const text = fs.readFileSync(f, 'utf8');
-  assert.ok(text.startsWith(`# Mine\n\n${START}`) && text.endsWith(`${END}\n\nafter\n`), text);
-  assert.doesNotMatch(text, /结束|项目命令/);
+test('kkinit handles symlinks, .claude/CLAUDE.md and --target', () => {
+  const linked = project({ 'AGENTS.md': '# A\n' });
+  fs.symlinkSync('AGENTS.md', path.join(linked.dir, 'CLAUDE.md'));
+  linked.run('--write');
+  assert.ok(fs.lstatSync(path.join(linked.dir, 'CLAUDE.md')).isSymbolicLink());
+  assert.doesNotMatch(linked.get('AGENTS.md'), /@AGENTS\.md/, 'must not reference itself');
+
+  const dot = project({ '.claude/CLAUDE.md': '@docs/x.md\n' });
+  dot.run('--write');
+  assert.equal(dot.get('.claude/CLAUDE.md'), '@../AGENTS.md\n\n@docs/x.md\n', 'text with relative imports stays where it is');
+  assert.equal(dot.get('CLAUDE.md'), null);
+
+  const target = project({ 'CLAUDE.md': '# C\n' });
+  target.run('--write', '--target', 'CLAUDE.local.md');
+  assert.equal(target.get('CLAUDE.md'), '# C\n');
+  assert.equal(target.get('AGENTS.md'), null);
+  assert.ok(target.commands().includes('Test=go test ./...'));
 });
 
-// ---------- ks-ui scanner ----------
-const ksuiPath = path.join(root, 'plugins', 'ks-ui', 'skills', 'ks-ui-review', 'ksui.js');
-const ksui = require(ksuiPath);
+test('kkinit keeps the guide and --set commands on rerun, and reports what it would drop, stale paths and length', () => {
+  const p = project({ 'src/a.go': '', 'src/sub/b.go': '' });
+  assert.match(p.run(), /Facts for the guide[\s\S]*src\/ 2 files[\s\S]*Would write: AGENTS\.md, CLAUDE\.md\n- No project guide yet/);
+  assert.equal(p.get('AGENTS.md'), null, 'no write without --write');
+  p.run('--write', '--set', 'Test=make check', '--set', 'Test=make e2e');
+  assert.match(p.get('AGENTS.md'), /Modules:/, 'bare modules while there is no guide');
+  fs.writeFileSync(path.join(p.dir, 'draft.md'), `${GUIDE_START}\n${GUIDE}\n\n- \`src/a.go\`, \`sub/b.go:12\`, \`gone.go\`, \`src/nope/\`, \`application/json\`, \`/api/x.go\`, \`npm test\`\n${GUIDE_END}\n`);
+  assert.match(p.run('--guide', 'draft.md'), /paths that don't exist: `gone\.go`, `src\/nope\/`\n/);
+  p.run('--write', '--guide', 'draft.md');
+  assert.equal(count(p.get('AGENTS.md'), GUIDE_START), 1, 'markers copied into the draft are not doubled');
+  assert.doesNotMatch(p.get('AGENTS.md'), /Modules:/);
 
-test('ksui contrast and purple detection', () => {
-  assert.equal(ksui.contrast('9ca3af', 'ffffff'), 2.54);
-  assert.equal(ksui.contrast('000000', 'ffffff'), 21);
-  assert.equal(ksui.parseColor('0xFF6650A4', true), '6650a4');
-  assert.equal(ksui.parseColor('#6366f180'), '6366f1');
-  assert.deepEqual(['6366f1', '7c3aed', 'a855f7', '8b418f', '3b82f6', 'ec4899', '0ea5e9'].map(ksui.isPurple), [true, true, true, true, false, false, false]);
+  // Someone edits the guide and the generated block by hand, then reruns.
+  fs.writeFileSync(path.join(p.dir, 'AGENTS.md'), p.get('AGENTS.md').replace('A thing.', 'A better thing.').replace(END, `needs docker running\n${END}`));
+  assert.match(p.run('--write'), /Not carried over[\s\S]*needs docker running/);
+  assert.match(p.get('AGENTS.md'), /A better thing\./);
+  assert.deepEqual(p.commands().filter((c) => c.startsWith('Test')), ['Test=make check', 'Test=make e2e']);
+  p.run('--write', '--set', 'Test=');
+  assert.deepEqual(p.commands().filter((c) => c.startsWith('Test')), ['Test=go test ./...'], 'empty --set returns to the detected command');
+
+  fs.writeFileSync(path.join(p.dir, 'draft.md'), 'line\n'.repeat(120));
+  assert.match(p.run('--guide', 'draft.md'), /over 100; cut/);
+  for (const bad of [['--set', 'Deploy=x'], ['--set', 'Test=a | b'], ['--set'], ['--guide', 'none.md']]) assert.throws(() => execFileSync(process.execPath, [path.join(root, 'skills', 'kkinit', 'kkinit.js'), '--write', ...bad], { cwd: p.dir, stdio: 'pipe' }), { status: 2 }, bad.join(' '));
 });
 
-test('ksui catches AI tells and defects per platform; clean code passes', () => {
-  const ids = (file, text) => [...new Set(ksui.scanText(text, file).map((x) => `${x.sev} ${x.id}`))].sort();
+// ---------- kkui scanner ----------
+const kkuiPath = path.join(root, 'plugins', 'kkui', 'skills', 'kkui-review', 'kkui.js');
+const kkui = require(kkuiPath);
+
+test('kkui contrast and purple detection', () => {
+  assert.equal(kkui.contrast('9ca3af', 'ffffff'), 2.54);
+  assert.equal(kkui.contrast('000000', 'ffffff'), 21);
+  assert.equal(kkui.parseColor('0xFF6650A4', true), '6650a4');
+  assert.equal(kkui.parseColor('#6366f180'), '6366f1');
+  assert.deepEqual(['6366f1', '7c3aed', 'a855f7', '8b418f', '3b82f6', 'ec4899', '0ea5e9'].map(kkui.isPurple), [true, true, true, true, false, false, false]);
+});
+
+test('kkui catches AI tells and defects per platform; clean code passes', () => {
+  const ids = (file, text) => [...new Set(kkui.scanText(text, file).map((x) => `${x.sev} ${x.id}`))].sort();
   const cases = [
     // Web
     ['Hero.tsx', '<h1 className="bg-gradient-to-r from-indigo-500 to-purple-600 bg-clip-text text-transparent">Unlock the power of AI</h1>',
@@ -345,19 +408,19 @@ test('ksui catches AI tells and defects per platform; clean code passes', () => 
     ['Views/Fine.swift', 'struct Fine: View {\n  var body: some View {\n    Button("删除", systemImage: "trash", action: delete)\n    Text("Hi").font(.body)\n  }\n}', []],
   ];
   for (const [file, text, want] of cases) assert.deepEqual(ids(file, text), want, file);
-  // ksui-ignore suppresses a line
-  assert.deepEqual(ids('a.tsx', '{/* ksui-ignore */}\n<p className="bg-purple-600">x</p>'), []);
+  // kkui-ignore suppresses a line
+  for (const mark of ['kkui-ignore', 'ksui-ignore']) assert.deepEqual(ids('a.tsx', `{/* ${mark} */}\n<p className="bg-purple-600">x</p>`), []);
 });
 
-test('ksui CLI: skips test dirs; --fail-on sets the exit code', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksui-'));
+test('kkui CLI: skips test dirs; --fail-on sets the exit code', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kkui-'));
   const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s); };
   write('src/App.tsx', '<button className="bg-gradient-to-r from-violet-500 to-blue-500">Go</button>');
   write('src/__tests__/App.test.tsx', '<p>🚀</p>');
-  const run = (...a) => { try { return [0, execFileSync(process.execPath, [ksuiPath, ...a], { cwd: dir, encoding: 'utf8' })]; } catch (e) { return [e.status, e.stdout]; } };
+  const run = (...a) => { try { return [0, execFileSync(process.execPath, [kkuiPath, ...a], { cwd: dir, encoding: 'utf8' })]; } catch (e) { return [e.status, e.stdout]; } };
   const [code, out] = run('scan', '.');
   assert.equal(code, 0);
-  assert.match(out, /ksui scan: 1 files, 1 findings \(P0 critical 0 · P1 high 1/);
+  assert.match(out, /kkui scan: 1 files, 1 findings \(P0 critical 0 · P1 high 1/);
   assert.match(out, /src\/App\.tsx\n +1 {2}P1 ai-purple-gradient/);
   assert.equal(run('scan', '.', '--fail-on', 'P1')[0], 1);
   assert.equal(run('scan', '.', '--fail-on', 'P0')[0], 0);
@@ -373,7 +436,7 @@ test('omp hook: unverified edits trigger a follow-up message, once per user mess
   assert.equal(toolEvent('read', { path: 'a' }), null);
 
   const session = (env = {}) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksomp-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kkomp-'));
     const handlers = {}; const sent = [];
     register({ on: (e, h) => { handlers[e] = h; }, sendMessage: (m, o) => sent.push([m, o]) },
       { PATH: process.env.PATH, KNIFELFSKILL_DATA: path.join(dir, 'data'), ...env });
@@ -411,7 +474,7 @@ test('omp hook: unverified edits trigger a follow-up message, once per user mess
   off.fire('agent_end');
   assert.deepEqual(off.sent.map(([m]) => m.customType), ['knifelfskill'], 'off only sends the disable note, no gate');
   // omp has no ultracode: Claude Code settings and the keyword must not make it yield.
-  const u = session({ CLAUDE_CONFIG_DIR: (() => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ksh-')); fs.writeFileSync(path.join(d, 'settings.json'), '{"ultracode":true}'); return d; })() });
+  const u = session({ CLAUDE_CONFIG_DIR: (() => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kkh-')); fs.writeFileSync(path.join(d, 'settings.json'), '{"ultracode":true}'); return d; })() });
   u.fire('before_agent_start', { prompt: 'ultracode 重构' });
   u.fire('tool_result', { toolName: 'write', input: { path: 'a.js' } });
   u.fire('agent_end');

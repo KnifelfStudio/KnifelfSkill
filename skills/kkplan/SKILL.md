@@ -1,0 +1,49 @@
+---
+name: kkplan
+description: Write an implementation plan of small tasks with files, a failing test and a verify command each. Use when a multi-step task is clear, before touching code.
+---
+
+# Write a plan
+
+Write a plan someone else (or another agent) can follow as-is. Assume the executor doesn't know the repo but codes well.
+
+## Location
+
+`docs/knifelfskill/plans/YYYY-MM-DD-<feature>.md`, unless the user prefers elsewhere.
+
+## Structure
+
+Three lines up top: **Goal** (one sentence), **Approach** (two or three sentences), **Files** (list).
+
+Then tasks. Each:
+
+```markdown
+### Task N: <name>
+
+Files: create `path/a`; modify `path/b:line range`; test `tests/path/c`
+
+- [ ] Write failing test: <test name>, asserting <specific behavior> (key code)
+- [ ] Run `<command>`, expect failure because <reason>
+- [ ] Write the least code to pass (key code)
+- [ ] Run `<command>`, expect pass
+- [ ] Commit: `<commit message>`
+```
+
+## Rules
+
+- **Minutes per step**: one thing per step.
+- **No gaps**: no "TODO", "fill in later", "same as task 3". Every step names files, key code and commands.
+- **Filter tasks with the ladder**: run each task through the seven-step ladder; drop unneeded ones, name what to reuse.
+- **Lean tests**: one behavior per test, table-driven edges, no tests for trivial changes.
+- **Bottom-up**: dependencies first; after every task the repo builds and tests pass.
+
+## Self-check
+
+Check against the requirements: does every requirement have a task? Any task not in the requirements? Consistent naming? Fix issues directly.
+
+## Handoff
+
+After writing, ask the user how to execute:
+
+1. `kksubagent`: one subagent implements each task, another reviews it independently (recommended for many tasks).
+2. In this session, task by task, confirming each with `kkverify`.

@@ -1,6 +1,6 @@
 {
   "name": "knifelfskill",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "Development standards for AI coding agents: clarify, plan, TDD, root-cause debugging, code graph, verify before done, minimal code. On by default every session.",
   "author": {
     "name": "KnifelfStudio",

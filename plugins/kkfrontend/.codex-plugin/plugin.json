@@ -1,0 +1,22 @@
+{
+  "name": "kkfrontend",
+  "version": "0.11.0",
+  "description": "Frontend pack: React/Next.js performance, UI review and component patterns, distilled from vercel-labs/agent-skills. Requires knifelfskill.",
+  "author": {
+    "name": "KnifelfStudio",
+    "url": "https://github.com/KnifelfStudio"
+  },
+  "homepage": "https://github.com/KnifelfStudio/KnifelfSkill",
+  "repository": "https://github.com/KnifelfStudio/KnifelfSkill",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "KnifelfSkill Frontend",
+    "shortDescription": "Web frontend pack",
+    "developerName": "KnifelfStudio",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Instructions"
+    ]
+  }
+}
