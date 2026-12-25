@@ -18,8 +18,14 @@ Turn a vague idea into a short design the user has approved.
 3. **Ladder step 1**: does it need doing? Is there a smaller version that solves the core problem? Too big: split into independently shippable pieces; do the first.
 4. **Offer options**: 2–3 approaches, one-line trade-off each; recommend the smallest that fully solves it, with reasons.
 5. **Present design in sections**: structure, data flow, error handling, testing, scaled to complexity. After each, ask "is this right?"; revise on mismatch.
-6. **Write it down**: after approval, save to `docs/knifelfskill/specs/YYYY-MM-DD-<topic>.md` (or the user's preferred location); commit if the project uses git.
+6. **Write it down**: after approval, save to `docs/knifelfskill/specs/YYYY-MM-DD-<topic>.md` (or the user's preferred location), see Location, and tell the user the path.
 7. **Hand off**: multi-step work → `kkplan`; a one- or two-step change → straight to `kktdd`.
+
+## Location
+
+Local note, not for git: never commit it or `git add -f` it. When you write it with the file-writing tool, the KnifelfSkill hook adds the folder to the repo's local ignore list (`.git/info/exclude`). If `git status` still shows it, add the line `**/docs/knifelfskill/` there yourself; don't touch `.gitignore`. Files committed earlier stay tracked; leave them.
+
+User wants these files committed: add `!docs/knifelfskill/` to `.gitignore`.
 
 ## Principles
 

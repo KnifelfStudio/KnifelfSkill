@@ -1,6 +1,6 @@
 ---
 name: kkfrontend
-description: "Entry point for web frontend: how the KnifelfSkill workflow applies and which frontend skill to load next. Use for any React, Next.js, Vue, Svelte, Angular or CSS work."
+description: "Web frontend help: React/Next.js speed, UI quality, component APIs. Use for any React, Next.js, Vue, Svelte, Angular or CSS work; routes to the right specialist skill."
 ---
 
 # Frontend pack entry
@@ -12,7 +12,8 @@ Follow the general skills (kkclarify, kkplan, kktdd, kkdebug, kkverify, kkreview
 | Situation | Load |
 |------|------|
 | React/Next.js data fetching, bundle size, first paint, re-render perf | `kkfrontend-react-perf` |
-| Reviewing/writing pages: accessibility, forms, motion, i18n and other UI quality | `kkfrontend-ui-review` |
+| Writing pages: accessibility, forms, motion, i18n and other UI quality | `kkfrontend-ui-review` |
+| Reviewing pages | `kkui-review` if installed (it includes `kkfrontend-ui-review`), otherwise `kkfrontend-ui-review` |
 | Growing component props, designing a component library or component API | `kkfrontend-components` |
 
 ## Check first
@@ -65,9 +66,9 @@ Changed UI: open it in a browser and state which pages and states you checked.
 
 ## Extra review checks
 
-With the UI pack installed, visual style and AI look issues (palette, gradients, emoji icons, type scale, template layouts) go to `kkui-review`; this pack covers platform implementation only.
+UI changes: one review, started from `kkui-review` if installed (visual style, AI look, plus `kkfrontend-ui-review`'s rules in the same report), otherwise from `kkfrontend-ui-review`.
 
-Run UI changes through `kkfrontend-ui-review`; check React code against the first two categories of `kkfrontend-react-perf` (request waterfalls, bundle size). Also check: request races (later request resolves first), index as list key, APIs available in the project's declared browsers, loading/empty/error states all handled.
+Check React code against the first two categories of `kkfrontend-react-perf` (request waterfalls, bundle size). Also check: request races (later request resolves first), index as list key, APIs available in the project's declared browsers, loading/empty/error states all handled.
 
 ## Security floor (frontend)
 

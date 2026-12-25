@@ -1,6 +1,6 @@
 ---
 name: kkios
-description: "Entry point for iOS: how the KnifelfSkill workflow applies and which iOS skill to load next. Use for any iOS, Swift, SwiftUI or Xcode work."
+description: "iOS help: SwiftUI, accessibility, adaptive layout, Swift concurrency. Use for any iOS, Swift, SwiftUI or Xcode work; routes to the right specialist skill."
 ---
 
 # iOS pack entry

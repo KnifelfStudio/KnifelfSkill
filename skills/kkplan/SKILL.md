@@ -9,7 +9,11 @@ Write a plan someone else (or another agent) can follow as-is. Assume the execut
 
 ## Location
 
-`docs/knifelfskill/plans/YYYY-MM-DD-<feature>.md`, unless the user prefers elsewhere.
+`docs/knifelfskill/plans/YYYY-MM-DD-<feature>.md`, unless the user prefers elsewhere. Tell the user the path.
+
+Local note, not for git: never commit it or `git add -f` it. When you write it with the file-writing tool, the KnifelfSkill hook adds the folder to the repo's local ignore list (`.git/info/exclude`). If `git status` still shows it, add the line `**/docs/knifelfskill/` there yourself; don't touch `.gitignore`. Files committed earlier stay tracked; leave them.
+
+User wants these files committed: add `!docs/knifelfskill/` to `.gitignore`.
 
 ## Structure
 
@@ -26,7 +30,7 @@ Files: create `path/a`; modify `path/b:line range`; test `tests/path/c`
 - [ ] Run `<command>`, expect failure because <reason>
 - [ ] Write the least code to pass (key code)
 - [ ] Run `<command>`, expect pass
-- [ ] Commit: `<commit message>`
+- [ ] Commit the code: `<commit message>`
 ```
 
 ## Rules

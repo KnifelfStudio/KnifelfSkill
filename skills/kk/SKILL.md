@@ -30,31 +30,39 @@ The env var beats the file. Claude Code, Codex and omp all read both.
 
 ## Help
 
-Argument `help` or none: show this table and the current level.
+Argument `help` or none: show this in the user's language. First line: `KnifelfSkill 0.12.0 · level <current level>`. Then the three tables. Write commands the way this host takes them: Claude Code `/kkreview`, Codex `$kkreview`, omp `/skill:kkreview`.
 
-| Skill | When |
-|------|-----------|
-| `kkclarify` | New feature or vague request; clarify before coding |
-| `kkplan` | Clear multi-step task; split into small tasks |
-| `kktdd` | Any new logic or bug fix |
-| `kkdebug` | Error, failing test, wrong behavior |
-| `kklocate` | Where is code, who calls it, what a change affects |
-| `kkinit` | Write AGENTS.md: project guide plus build, test, lint commands |
-| `kksubagent` | Implement a plan with subagents plus independent review |
-| `kkverify` | Run commands before saying "done" |
-| `kkreview` | Read-only review of a change |
-| `kkaudit` | Read-only audit of the whole repo |
-| `kkdebt` | List all `shortcut:` debt |
-| `kkpr` | Task to PR (only when named) |
+**You call these**
 
-Platform packs (installed separately):
+| Command | You get | What it touches |
+|------|------|------|
+| `/kkreview [PR, branch, commit or files]` | Problems in one change: bugs and security first, then code that needn't exist | Read-only |
+| `/kkaudit [directory]` | Top ten problems in the whole repo, plus code to delete | Read-only |
+| `/kkdebt [marker]` | Every `shortcut:` left in the code | Read-only |
+| `/kkinit` | Project guide plus build, test, lint commands for every new session | AGENTS.md and CLAUDE.md, after you approve the draft |
+| `/kkpr <issue, task or PR URL>` | A reviewed PR. Starts only when you type it | Pushes a branch, opens a PR and comments on it, after you agree; never merges |
+| `/kk [lite, full, ultra or off]` | Another level for this session | Nothing |
 
-| Skill | When |
-|------|-----------|
-| `kkfrontend` | Web frontend projects |
-| `kkbackend` | Servers, APIs, databases |
-| `kkandroid` | Android projects |
-| `kkios` | iOS and Apple platform projects |
-| `kkui` | Writing or reviewing UI (Web, Android, iOS): remove AI look, set a style |
+**These start on their own** (you can also call them)
 
-Say which packs are installed (check whether they're in your available skills).
+| Skill | When | What it touches |
+|------|------|------|
+| `kkclarify` | New feature or vague request, before coding | Design note in `docs/knifelfskill/specs/`, ignored by git locally |
+| `kkplan` | Clear multi-step task | Plan in `docs/knifelfskill/plans/`, ignored by git locally |
+| `kktdd` | Any new logic or bug fix | Tests and code |
+| `kkdebug` | Error, failing test, wrong behavior | Tests and code |
+| `kklocate` | Where is code, who calls it, what a change affects | Index in `.kkgraph/`, ignored by git |
+| `kksubagent` | Carrying out a plan with several tasks | Code, committed task by task |
+| `kkverify` | Before saying "done" | Runs tests and builds |
+
+**Platform packs** (load on their own in matching projects; you can also call each skill)
+
+| Pack | For | Skills |
+|------|------|------|
+| `kkui` | Any UI: web, Android, iOS | `kkui-review` review a page or screen, graded P0–P3, read-only; `kkui-style` pick style, colors, type |
+| `kkfrontend` | Web frontend | `kkfrontend-react-perf` React/Next.js speed; `kkfrontend-components` component APIs; `kkfrontend-ui-review` web UI checklist, included in `kkui-review` |
+| `kkbackend` | Servers, APIs, databases | `kkbackend-api` APIs, errors, auth, live migrations; `kkbackend-postgres` PostgreSQL |
+| `kkandroid` | Android | `kkandroid-testing` tests; `kkandroid-compose-perf` Compose jank; `kkandroid-anr` ANR; `kkandroid-r8` app size and keep rules; `kkandroid-security` components, intents, permissions; `kkandroid-modernize` edge-to-edge, large screens, AGP 9, Navigation 3 |
+| `kkios` | iOS and other Apple platforms | `kkios-swiftui` SwiftUI; `kkios-design` accessibility, window sizes, localization; `kkios-concurrency` Swift concurrency |
+
+Show rows only for installed packs (those in your available skills). Name the rest in one line as installable: `<pack>@knifelfskill`.

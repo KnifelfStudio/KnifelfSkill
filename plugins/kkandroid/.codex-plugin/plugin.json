@@ -1,6 +1,6 @@
 {
   "name": "kkandroid",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Android pack: testing, Compose performance, ANR, R8, security and migrations, distilled from android/skills. Requires knifelfskill.",
   "author": {
     "name": "KnifelfStudio",

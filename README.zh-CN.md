@@ -11,23 +11,34 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 
 ## 能力
 
-| 技能 | 做什么 |
-|------|-------|
-| 核心规范（自动注入） | 技能路由、七步阶梯、四条铁律和借口清单、测试求精、安全底线、强度档位 |
-| `kkclarify` | 需求澄清：一次问一个问题，给方案和推荐，确认设计后才写代码 |
-| `kkplan` | 写计划：拆成几分钟能做完的小任务，写清文件、失败测试和验证命令 |
-| `kktdd` | 测试驱动开发：红 → 绿 → 整理，用表驱动的少量测试覆盖尽量多的边界 |
-| `kkdebug` | 系统化调试：四步找根因，三次修不好就停下来质疑设计 |
-| `kklocate` | 快速定位代码：本地代码图谱一次查出定义、源码、引用和影响面，再按定位阶梯补搜 |
-| `kksubagent` | 子 agent 实现加独立审查：每个任务一个实现者、一个审查者 |
-| `kkinit` | 项目初始化：读完代码，把项目说明（简介、目录职责、约定、测试、易踩的坑）和构建、测试、跑单个测试、lint、运行命令写进 AGENTS.md，CLAUDE.md 只引用它 |
-| `kkverify` | 完成前验证：没跑命令、没看到输出，不说完成 |
-| 完成拦截（hook） | 一轮里改了代码、之后没跑测试或构建就想结束时拦一次（Claude Code、Codex、omp） |
-| `kkreview` | 只读审查一次改动，重点挑出多余代码 |
-| `kkaudit` | 只读审计整个仓库，找 bug、风险和过度设计 |
-| `kkdebt` | 汇总代码里的 `shortcut:` 注释，生成技术债清单 |
-| `kkpr` | 从任务做到 PR，并循环审查修复（只在点名 `/kkpr` 时运行） |
-| `kk` | 切换强度（lite / full / ultra / off）和查看帮助 |
+### 你来叫
+
+| 命令 | 得到什么 | 会动什么 |
+|------|---------|---------|
+| `/kkreview [PR、分支、提交或文件]` | 审查一次改动：先查正确性和安全，再看负载、缺的测试、性能和多余代码 | 只读 |
+| `/kkaudit [目录]` | 审计整个仓库：最要紧的十个 bug、风险和过度设计，加上可以删的代码 | 只读 |
+| `/kkdebt [标记]` | 汇总 `shortcut:` 注释，生成技术债清单 | 只读 |
+| `/kkinit` | 项目说明（简介、目录职责、约定、测试、易踩的坑）和构建、测试、跑单个测试、lint、运行命令，之后每个新会话都直接了解项目 | 你同意草稿后写 AGENTS.md，CLAUDE.md 只引用它 |
+| `/kkpr <issue、任务或 PR 链接>` | 从任务做到 PR，并循环审查修复。只有你输入命令才会开始，用文字提到时助手会提醒你输入 | 你同意后推分支、开 PR、在 PR 上评论，不合并 |
+| `/kk [lite、full、ultra、off]` | 切换强度；不带参数时显示帮助，列出已装的全部技能和版本号 | 不动文件 |
+
+以上是 Claude Code 里的写法。Codex 里输入 `$kkreview`，omp 里输入 `/skill:kkreview`。
+
+### 自动生效
+
+| 技能 | 做什么 | 会动什么 |
+|------|-------|---------|
+| 核心规范（自动注入） | 技能路由、七步阶梯、四条铁律和借口清单、测试求精、安全底线、强度档位 | 不动文件 |
+| `kkclarify` | 需求澄清：一次问一个问题，给方案和推荐，确认设计后才写代码 | 设计说明写到 `docs/knifelfskill/specs/` |
+| `kkplan` | 写计划：拆成几分钟能做完的小任务，写清文件、失败测试和验证命令 | 计划写到 `docs/knifelfskill/plans/` |
+| `kktdd` | 测试驱动开发：红 → 绿 → 整理，用表驱动的少量测试覆盖尽量多的边界 | 测试和代码 |
+| `kkdebug` | 系统化调试：四步找根因，三次修不好就停下来质疑设计 | 测试和代码 |
+| `kklocate` | 快速定位代码：本地代码图谱一次查出定义、源码、引用和影响面，再按定位阶梯补搜 | 索引放在 `.kkgraph/`，不会进 git |
+| `kksubagent` | 子 agent 实现加独立审查：每个任务一个实现者、一个审查者 | 代码，每个任务提交一次 |
+| `kkverify` | 完成前验证：没跑命令、没看到输出，不说完成 | 运行测试和构建 |
+| 完成拦截（hook） | 一轮里改了代码、之后没跑测试或构建就想结束时拦一次（Claude Code、Codex、omp） | 不动文件 |
+
+设计说明和计划不提交：写第一份时，hook 会把 `docs/knifelfskill/` 加进这个仓库的本地忽略列表（`.git/info/exclude`），不改你的 `.gitignore`。想让它们进 git，就在 `.gitignore` 里写一行 `!docs/knifelfskill/`。以前提交过的文件仍然被跟踪。
 
 ### 平台扩展包
 
@@ -36,7 +47,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | 扩展包 | 专项技能 | 提炼自 |
 |-------|---------|-------|
 | `kkandroid` | 测试体系（`kkandroid-testing`）、Compose 性能（`kkandroid-compose-perf`）、ANR 审计与堆栈诊断（`kkandroid-anr`）、R8 规则（`kkandroid-r8`）、Intent/权限/JNI 安全（`kkandroid-security`）、全面屏/大屏/AGP 9/XML 迁 Compose/Navigation 3（`kkandroid-modernize`） | Google 官方 [android/skills](https://github.com/android/skills) |
-| `kkfrontend` | React/Next.js 性能（`kkfrontend-react-perf`）、界面质量审查（`kkfrontend-ui-review`）、组件组合模式（`kkfrontend-components`） | Vercel 的 [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
+| `kkfrontend` | React/Next.js 性能（`kkfrontend-react-perf`）、网页界面清单（`kkfrontend-ui-review`，装了 `kkui` 时并入 `kkui-review`）、组件组合模式（`kkfrontend-components`） | Vercel 的 [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
 | `kkbackend` | PostgreSQL 最佳实践（`kkbackend-postgres`）、接口/错误/鉴权/零停机迁移（`kkbackend-api`） | [supabase/agent-skills](https://github.com/supabase/agent-skills)、[wshobson/agents](https://github.com/wshobson/agents) |
 | `kkios` | SwiftUI（`kkios-swiftui`）、可访问性与窗口适配（`kkios-design`）、Swift 并发（`kkios-concurrency`） | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill)、[AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill)、[AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) |
 | `kkui` | 界面审核与去 AI 味（`kkui-review`，带扫描器 kkui）、风格配色字体选择（`kkui-style`），Web、Android、iOS 通用 | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) |
@@ -47,7 +58,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 
 专治界面的"AI 味"，Web、Android（Compose/XML）、iOS（SwiftUI）通用，提炼自 [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)（MIT）。原作只管生成界面、没有审核，本包补上了：
 
-- `kkui-review`：先跑扫描器，再按十类规则（可访问性、触控、性能观感、风格一致、布局、字体颜色、动效、表单、导航、图表）和 AI 痕迹清单人工审查，按 P0～P3 分级，每条给"文件:行"、原因和改法。
+- `kkui-review`：审查界面都从这里开始。先跑扫描器，再按十类规则（可访问性、触控、性能观感、风格一致、布局、字体颜色、动效、表单、导航、图表）和 AI 痕迹清单人工审查，按 P0～P3 分级，每条给"文件:行"、原因和改法。网页项目装了 `kkfrontend` 时，会一并检查 `kkfrontend-ui-review` 的清单，合成一份报告。
 - `kkui-style`：新界面先沿用项目的设计系统；没有时按产品品类选风格方向，从品牌色推导色板，定字号阶梯、间距、圆角，遵守各平台惯例。
 - `kkui.js`：零依赖扫描器，只要 `node`，只读文件、不联网。能静态判定的 21 条规则，包括紫蓝渐变、Android Studio 模板配色、默认靛紫主色、emoji 当图标、渐变文字、毛玻璃滥用、发光阴影、套话文案，以及对比度（CSS 规则块和同一行的 Tailwind 类名都算）、无标签图标按钮、触控区域、写死的字号颜色、禁止缩放、去掉焦点框、没处理减弱动效。`--fail-on P1` 可以放进 CI。
 
@@ -186,7 +197,7 @@ ultracode 开着时，Claude Code 会自己规划工作流、派 agent、交叉�
 /plugin install kkandroid@knifelfskill
 ```
 
-然后开一个新会话。技能的完整名字是 `/knifelfskill:kktdd` 这样，没有重名时可以直接输入 `/kk`、`/kkreview`。平时不用手动调用，核心规范会让助手在合适的时候自己加载。
+然后开一个新会话。技能的完整名字是 `/knifelfskill:kktdd` 这样，没有重名时可以直接输入 `/kk`、`/kkreview`。大部分技能会在合适的时候自己加载，要你来叫的列在[能力](#能力)一节最前面。
 
 需要本机有 `node`（hook 用它读取规范文件）。
 
@@ -216,7 +227,7 @@ omp 不读 Claude Code 的 `hooks/hooks.json`，它有自己的 hook 机制：�
 |---------|------|-------|
 | `session_start` | SessionStart | 规范已经由 `rules/knifelfskill.md`（`alwaysApply: true`）放进系统提示，这里只在强度不是 `full` 时补一句当前强度；`off` 时告诉模型本会话停用 |
 | `before_agent_start` | UserPromptSubmit | 开始新一轮记录 |
-| `tool_result` | PostToolUse | 记下 `edit`、`write`、`ast_edit` 改的文件和 `bash` 跑的命令 |
+| `tool_result` | PostToolUse | 记下 `edit`、`write`、`ast_edit` 改的文件和 `bash` 跑的命令；让 `docs/knifelfskill/` 不进 git |
 | `agent_end` | Stop | 改了代码没跑验证，就用 `pi.sendMessage(..., { triggerTurn: true })` 发一条拦截消息让助手接着干；每条用户消息最多拦一次，被拦后的那一轮不再拦 |
 
 omp 没有 ultracode，不做让路检测，也不读同机 Claude Code 的设置。hook 由 omp 自己的运行时（bun）执行，不需要另装 `node`；会话记录在 `~/.omp/knifelfskill/`（可用环境变量 `KNIFELFSKILL_DATA` 改）。`KNIFELFSKILL_LEVEL`、`.knifelfskill` 和 `KNIFELFSKILL_GATE=off` 在 omp 里同样有效。
@@ -262,6 +273,8 @@ omp plugin install kkandroid@knifelfskill
 | Codex | 0.180.0 | 从 0.10.1 升级核心和 Android 包；`codex debug prompt-input` 里技能都是新名字，AGENTS.md 的内容只出现一次。用 Codex 的环境变量和输入格式（`apply_patch`）手动跑 hook 是在 0.7.0 上做的 | 没有 OpenAI 账号，没跑真实会话，所以没看到 Codex 本身调用 hook |
 | omp | 19.8.12 | 从 0.10.1 升级核心和 Android 包；`omp render-system` 里核心规范和 AGENTS.md 的内容都只出现一次，技能都是新名字。用假的模型接口跑了真实会话循环（`eval/omp/run.sh`）：改完不测会被拦一次、助手接着跑了测试；改完就测不拦；被拦后仍不测只拦一次就放行；lite 和 off 的提示都送到了模型 | 没有真实模型账号，模型是脚本化的假接口，没测真模型被拦后的反应 |
 
+0.12.0（2026-12-25）在 Claude Code 2.1.352 的真实会话里跑过：`/kk` 帮助、用文字提到 `kkpr`、把两份界面清单合并的网页审查、写出的计划不进 git。omp 只用脚本调用 hook 模块查了忽略这一步。Codex 没有重新测。
+
 ## 自动生效的原理
 
 核心规范只有一份：`rules/knifelfskill.md`。
@@ -277,7 +290,7 @@ omp plugin install kkandroid@knifelfskill
 .claude-plugin/       Claude Code 插件清单和市场（omp 也读这里的市场）
 .codex-plugin/        Codex 插件清单
 .agents/plugins/      Codex 市场
-hooks/                注入规范、ultracode 让路、完成拦截（core.js 共用逻辑；hook.js 给 Claude Code 和 Codex，post/ 给 omp）
+hooks/                注入规范、ultracode 让路、完成拦截、设计说明和计划不进 git（core.js 共用逻辑；hook.js 给 Claude Code 和 Codex，post/ 给 omp）
 rules/knifelfskill.md      核心规范（唯一来源）
 skills/               13 个通用技能（kklocate 带 kkgraph.js，kkinit 带 kkinit.js）
 eval/                 效果评测：任务、脚本和结果
@@ -295,9 +308,9 @@ node eval/run.js claude --runs 2   # 可选：效果评测，需要已登录的 
 bash eval/omp/run.sh               # 可选：在 omp 里用假模型检查 hook，需要 omp 和 bun
 ```
 
-测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，一张表覆盖完成拦截的各种动作顺序，一张表覆盖 kkinit 对各类项目的识别，一张表覆盖 AGENTS.md / CLAUDE.md 的各种初始状态（用户自己写的内容一个字都不能丢），一张表覆盖 kkgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 kkgraph 的查询和增量更新，一张表覆盖 kkui 在 Web、Compose、XML、SwiftUI 上该报和不该报的写法，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范。
+测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，一张表覆盖完成拦截的各种动作顺序，一张表覆盖设计说明和计划怎样不进 git，一张表覆盖 kkinit 对各类项目的识别，一张表覆盖 AGENTS.md / CLAUDE.md 的各种初始状态（用户自己写的内容一个字都不能丢），一张表覆盖 kkgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 kkgraph 的查询和增量更新，一张表覆盖 kkui 在 Web、Compose、XML、SwiftUI 上该报和不该报的写法，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、`/kk` 帮助是否列全技能、参数提示，以及各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范和帮助。
 
-发版时同时改所有插件清单和市场里的版本号，测试会检查它们一致。
+发版时同时改所有插件清单、市场和 `skills/kk/SKILL.md` 帮助一节里的版本号，测试会检查它们一致。
 
 ## 新增扩展包
 

@@ -2,12 +2,13 @@
 // Input is a Claude Code-format hook input (omp converts to it first); returns the output object, or null.
 // SessionStart: inject rules/knifelfskill.md as session context; add a yield note when Claude Code's ultracode setting is on.
 // UserPromptSubmit: start a new turn log; add a yield note if the message uses the ultracode keyword (Claude Code only).
-// PostToolUse: record files edited and commands run this turn.
+// PostToolUse: record files edited and commands run this turn; keep docs/knifelfskill (design notes, plans) out of git.
 // Stop: if code was edited this turn with no test/build run after, block once so the assistant verifies (completion gate, enforcing iron law 3).
 // omp: the rules enter the system prompt as an alwaysApply rule, so SessionStart only adds a level note; other events as above.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const read = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return ''; } };
 const json = (text) => { try { return JSON.parse(text); } catch { return {}; } };
@@ -78,6 +79,22 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
     } catch { return []; }
   }
 
+  // Design notes and plans are local: list their folder in the repo's own exclude file, which is never committed.
+  // To commit them, the user puts !docs/knifelfskill/ in .gitignore, which git ranks above the exclude file.
+  function keepNotesLocal(files) {
+    const note = files.map((f) => path.resolve(input.cwd || projectDir, f)).find((f) => /[\\/]docs[\\/]knifelfskill[\\/]/.test(f));
+    if (!note) return;
+    const line = '**/docs/knifelfskill/';
+    const cwd = path.dirname(note);
+    try {
+      const exclude = path.resolve(cwd, execFileSync('git', ['rev-parse', '--git-path', 'info/exclude'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim());
+      const text = read(exclude);
+      if (text.split(/\r?\n/).includes(line)) return;
+      fs.mkdirSync(path.dirname(exclude), { recursive: true });
+      fs.appendFileSync(exclude, `${text && !text.endsWith('\n') ? '\n' : ''}${line}\n`);
+    } catch { /* not a git repo, or no git: nothing to ignore */ }
+  }
+
   function stopGate() {
     if (input.stop_hook_active || /^off$/i.test(env.KNIFELFSKILL_GATE || '')) return null;
     const events = read(logFile).split('\n').filter(Boolean).map(json);
@@ -117,6 +134,7 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
     else {
       const files = editedFiles(tool, input.tool_input);
       if (files.length) log({ t: 'edit', files });
+      keepNotesLocal(files);
     }
     return null;
   }

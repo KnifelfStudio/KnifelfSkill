@@ -13,23 +13,34 @@ Works with Claude Code, Codex and omp (Oh My Pi).
 
 ## Features
 
-| Skill | What it does |
-|-------|--------------|
-| Core rules (injected automatically) | Skill routing, the seven-step ladder, four iron laws with a list of excuses, lean testing, a security floor, strength levels |
-| `kkclarify` | Clarify requirements: one question at a time, options with a recommendation, no code until the design is agreed |
-| `kkplan` | Write a plan: tasks of a few minutes each, with files, the failing test and the verification command |
-| `kktdd` | Test-driven development: red → green → refactor, with a few table-driven tests covering as many edges as possible |
-| `kkdebug` | Systematic debugging: four steps to the root cause; after three failed fixes, stop and question the design |
-| `kklocate` | Find code fast: a local code graph returns definition, source, references and impact in one query, then a search ladder fills the gaps |
-| `kksubagent` | Subagent implementation with independent review: one implementer and one reviewer per task |
-| `kkinit` | Project setup: read the code and write a project guide (overview, layout, conventions, tests, pitfalls) plus build, test, single-test, lint and run commands into AGENTS.md; CLAUDE.md just references it |
-| `kkverify` | Verify before claiming done: no command run, no output seen, no "done" |
-| Completion gate (hook) | Blocks once when a turn changed code and tries to end without running tests or a build (Claude Code, Codex, omp) |
-| `kkreview` | Read-only review of a change, focused on unnecessary code |
-| `kkaudit` | Read-only audit of the whole repo for bugs, risks and over-engineering |
-| `kkdebt` | Collect `shortcut:` comments into a tech-debt list |
-| `kkpr` | Take a task all the way to a PR with review-and-fix loops (runs only when you call `/kkpr`) |
-| `kk` | Switch strength (lite / full / ultra / off) and show help |
+### You call these
+
+| Command | What you get | What it touches |
+|---------|--------------|-----------------|
+| `/kkreview [PR, branch, commit or files]` | Review of one change: correctness and security first, then load, missing tests, speed and unnecessary code | Read-only |
+| `/kkaudit [directory]` | Audit of the whole repo: the top ten bugs, risks and over-engineering, plus code to delete | Read-only |
+| `/kkdebt [marker]` | A tech-debt list from the `shortcut:` comments | Read-only |
+| `/kkinit` | A project guide (overview, layout, conventions, tests, pitfalls) plus build, test, single-test, lint and run commands, so every new session knows the project | Writes AGENTS.md after you approve the draft; CLAUDE.md just references it |
+| `/kkpr <issue, task or PR URL>` | A task taken all the way to a PR with review-and-fix loops. Starts only when you type it; asking in words gets you a reminder | After you agree: pushes a branch, opens a PR, comments on it. Never merges |
+| `/kk [lite, full, ultra, off]` | Another strength level; without an argument, help with every installed skill and the version | Nothing |
+
+These are the Claude Code forms. In Codex type `$kkreview`, in omp `/skill:kkreview`.
+
+### These work on their own
+
+| Skill | What it does | What it touches |
+|-------|--------------|-----------------|
+| Core rules (injected automatically) | Skill routing, the seven-step ladder, four iron laws with a list of excuses, lean testing, a security floor, strength levels | Nothing |
+| `kkclarify` | Clarify requirements: one question at a time, options with a recommendation, no code until the design is agreed | Design note in `docs/knifelfskill/specs/` |
+| `kkplan` | Write a plan: tasks of a few minutes each, with files, the failing test and the verification command | Plan in `docs/knifelfskill/plans/` |
+| `kktdd` | Test-driven development: red → green → refactor, with a few table-driven tests covering as many edges as possible | Tests and code |
+| `kkdebug` | Systematic debugging: four steps to the root cause; after three failed fixes, stop and question the design | Tests and code |
+| `kklocate` | Find code fast: a local code graph returns definition, source, references and impact in one query, then a search ladder fills the gaps | Index in `.kkgraph/`, never enters git |
+| `kksubagent` | Subagent implementation with independent review: one implementer and one reviewer per task | Code, committed task by task |
+| `kkverify` | Verify before claiming done: no command run, no output seen, no "done" | Runs tests and builds |
+| Completion gate (hook) | Blocks once when a turn changed code and tries to end without running tests or a build (Claude Code, Codex, omp) | Nothing |
+
+Design notes and plans are not committed: when the first one is written, a hook adds `docs/knifelfskill/` to the repo's local ignore list (`.git/info/exclude`) and leaves your `.gitignore` alone. Want them in git? Put `!docs/knifelfskill/` in `.gitignore`. Files committed earlier stay tracked.
 
 ### Platform packs
 
@@ -38,7 +49,7 @@ The core skills handle process. The packs cover what models tend to get wrong on
 | Pack | Specialist skills | Distilled from |
 |------|-------------------|----------------|
 | `kkandroid` | Testing (`kkandroid-testing`), Compose performance (`kkandroid-compose-perf`), ANR audit and trace triage (`kkandroid-anr`), R8 rules (`kkandroid-r8`), Intent / permission / JNI security (`kkandroid-security`), edge-to-edge, large screens, AGP 9, XML to Compose, Navigation 3 (`kkandroid-modernize`) | Google's [android/skills](https://github.com/android/skills) |
-| `kkfrontend` | React / Next.js performance (`kkfrontend-react-perf`), UI quality review (`kkfrontend-ui-review`), component composition (`kkfrontend-components`) | Vercel's [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
+| `kkfrontend` | React / Next.js performance (`kkfrontend-react-perf`), web UI checklist (`kkfrontend-ui-review`, included in `kkui-review` when `kkui` is installed), component composition (`kkfrontend-components`) | Vercel's [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
 | `kkbackend` | PostgreSQL best practices (`kkbackend-postgres`), API design, errors, auth and zero-downtime migrations (`kkbackend-api`) | [supabase/agent-skills](https://github.com/supabase/agent-skills), [wshobson/agents](https://github.com/wshobson/agents) |
 | `kkios` | SwiftUI (`kkios-swiftui`), accessibility and window adaptation (`kkios-design`), Swift concurrency (`kkios-concurrency`) | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill), [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill), [AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) |
 | `kkui` | UI review that removes the "AI look" (`kkui-review`, with the kkui scanner), style, palette and type choices (`kkui-style`); works for Web, Android and iOS | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) |
@@ -49,7 +60,7 @@ Packs are separate plugins in the same marketplace. Install `knifelfskill` first
 
 Targets the "AI look" in interfaces, for Web, Android (Compose / XML) and iOS (SwiftUI). Distilled from [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT). The source only generates UI and has no review step, so this pack adds one:
 
-- `kkui-review`: runs the scanner first, then a manual pass over ten rule groups (accessibility, touch, perceived performance, style consistency, layout, type and color, motion, forms, navigation, charts) and a checklist of AI tells. Findings are graded P0–P3, each with `file:line`, the reason and the fix.
+- `kkui-review`: the one place to start a UI review. It runs the scanner first, then a manual pass over ten rule groups (accessibility, touch, perceived performance, style consistency, layout, type and color, motion, forms, navigation, charts) and a checklist of AI tells. Findings are graded P0–P3, each with `file:line`, the reason and the fix. For web pages with `kkfrontend` installed, it also checks the `kkfrontend-ui-review` list and puts everything in one report.
 - `kkui-style`: new screens follow the project's design system first. Without one, it picks a style direction by product category, derives a palette from the brand color, and sets a type scale, spacing and radii that follow each platform's conventions.
 - `kkui.js`: a zero-dependency scanner that needs only `node`, reads files and never touches the network. It checks 21 rules that can be decided statically: purple-blue gradients, Android Studio template colors, default indigo primaries, emoji as icons, gradient text, overused glassmorphism, glow shadows, filler copy, plus contrast (from CSS rule blocks and Tailwind classes on the same line), unlabeled icon buttons, touch target size, hard-coded type and color, disabled zoom, removed focus outlines and missing reduced-motion handling. `--fail-on P1` lets you run it in CI.
 
@@ -188,7 +199,7 @@ Then add any packs you need. Packs declare a dependency, so installing one on it
 /plugin install kkandroid@knifelfskill
 ```
 
-Start a new session. Full skill names look like `/knifelfskill:kktdd`; when there's no clash you can type `/kk` or `/kkreview`. You rarely need to call them yourself: the core rules make the agent load them when they fit.
+Start a new session. Full skill names look like `/knifelfskill:kktdd`; when there's no clash you can type `/kk` or `/kkreview`. Most skills load on their own when they fit; the ones you call are listed first under [Features](#features).
 
 Requires `node` (the hook uses it to read the rules file).
 
@@ -218,7 +229,7 @@ omp doesn't read Claude Code's `hooks/hooks.json`. It has its own hook system: J
 |-----------|---------|--------------|
 | `session_start` | SessionStart | The rules are already in the system prompt via `rules/knifelfskill.md` (`alwaysApply: true`), so this only adds the current level when it isn't `full`, and tells the model the session is disabled at `off` |
 | `before_agent_start` | UserPromptSubmit | Starts a new turn log |
-| `tool_result` | PostToolUse | Logs files changed by `edit`, `write` and `ast_edit`, and commands run by `bash` |
+| `tool_result` | PostToolUse | Logs files changed by `edit`, `write` and `ast_edit`, and commands run by `bash`; keeps `docs/knifelfskill/` out of git |
 | `agent_end` | Stop | If code changed without verification, sends a gate message with `pi.sendMessage(..., { triggerTurn: true })` so the agent keeps going; at most once per user message, and the turn the gate started is not gated again |
 
 omp has no ultracode, so there's no step-aside check and Claude Code settings on the same machine are never read. The hook runs in omp's own runtime (bun), so `node` isn't needed. Turn logs live in `~/.omp/knifelfskill/` (change with `KNIFELFSKILL_DATA`). `KNIFELFSKILL_LEVEL`, `.knifelfskill` and `KNIFELFSKILL_GATE=off` work in omp too.
@@ -264,6 +275,8 @@ In your projects nothing breaks: blocks written by `ks-init` are still read, and
 | Codex | 0.180.0 | Upgraded core plus the Android pack from 0.10.1; `codex debug prompt-input` lists the new skill names and shows the AGENTS.md text once. Hook run by hand with Codex's environment and input format (`apply_patch`), last done on 0.7.0 | No OpenAI account, so no real session and no sight of Codex itself calling the hook |
 | omp | 19.8.12 | Upgraded core plus the Android pack from 0.10.1; `omp render-system` shows the core rules and the AGENTS.md text once, and all skills under their new names. A real omp session loop against a mock model (`eval/omp/run.sh`): no test after an edit is blocked once and the agent then runs the tests; testing after the edit isn't blocked; ignoring the gate is blocked only once; the lite and off notes reach the model | No real model account; the model is a scripted mock, so a real model's reaction to the gate is untested |
 
+0.12.0 (2026-12-25) ran in real Claude Code 2.1.352 sessions: `/kk` help, asking for `kkpr` in words, a web page review that merged both UI checklists, and a plan that stayed out of git. On omp only the git-ignore step was checked, by calling the hook module from a script. Codex was not retested.
+
 ## How it switches on
 
 The core rules live in one file: `rules/knifelfskill.md`.
@@ -279,7 +292,7 @@ The injected text stays under about 2000 tokens, because Codex writes hook outpu
 .claude-plugin/       Claude Code plugin manifest and marketplace (omp reads this marketplace too)
 .codex-plugin/        Codex plugin manifest
 .agents/plugins/      Codex marketplace
-hooks/                Rules injection, ultracode step-aside, completion gate (core.js shared; hook.js for Claude Code and Codex; post/ for omp)
+hooks/                Rules injection, ultracode step-aside, completion gate, keeping notes out of git (core.js shared; hook.js for Claude Code and Codex; post/ for omp)
 rules/knifelfskill.md Core rules (single source)
 skills/               13 general skills (kklocate ships kkgraph.js, kkinit ships kkinit.js)
 eval/                 Evaluation: tasks, scripts and results
@@ -297,9 +310,9 @@ node eval/run.js claude --runs 2   # optional: evaluation, needs a signed-in Cla
 bash eval/omp/run.sh               # optional: check the hooks in omp with a mock model, needs omp and bun
 ```
 
-There is one test file: a table over every source of the strength level, a table over action sequences for the completion gate, a table over kkinit's project detection, a table over kkinit's AGENTS.md / CLAUDE.md starting states (nothing the user wrote may be lost), a table over kkgraph's symbol extraction per language, one case that runs kkgraph queries and incremental updates in a temp repo, a table of what kkui should and shouldn't flag on Web, Compose, XML and SwiftUI, plus checks on rules length, skill naming, routing between the rules and the skills, and matching names and versions across host manifests. Rename or add a skill and the tests remind you to update the core rules.
+There is one test file: a table over every source of the strength level, a table over action sequences for the completion gate, a table over how design notes and plans stay out of git, a table over kkinit's project detection, a table over kkinit's AGENTS.md / CLAUDE.md starting states (nothing the user wrote may be lost), a table over kkgraph's symbol extraction per language, one case that runs kkgraph queries and incremental updates in a temp repo, a table of what kkui should and shouldn't flag on Web, Compose, XML and SwiftUI, plus checks on rules length, skill naming, routing between the rules and the skills, the `/kk` help listing every skill, argument hints, and matching names and versions across host manifests. Rename or add a skill and the tests remind you to update the core rules and the help.
 
-When releasing, bump the version in every plugin manifest and marketplace; the tests check they match.
+When releasing, bump the version in every plugin manifest, the marketplace and the help section of `skills/kk/SKILL.md`; the tests check they match.
 
 ## Adding a pack
 

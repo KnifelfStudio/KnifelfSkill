@@ -19,7 +19,7 @@ Before acting, check for a matching KnifelfSkill skill; if one fits, load and fo
 - Executing a plan with several tasks → `kksubagent`
 - Before saying "done / fixed / tests pass" → `kkverify`. Take verify commands from the "Project commands (KnifelfSkill)" block of AGENTS.md or CLAUDE.md (between `<!-- knifelfskill:init` markers); if it's missing or the user wants project setup → `kkinit`
 - Review a change → `kkreview`; review the whole repo → `kkaudit`; list shortcuts → `kkdebt`
-- Task all the way to a PR → `kkpr` (only when the user names it)
+- Task all the way to a PR → `kkpr`, which only the user can start. If they ask for it in words, don't load or imitate it; tell them to type `/kkpr <task>` (Codex `$kkpr`, omp `/skill:kkpr`)
 - Switch level or help → `kk`
 - With platform packs installed, also load in matching projects: frontend `kkfrontend`, backend `kkbackend`, Android `kkandroid`, iOS `kkios`; add `kkui` when writing or reviewing UI. They add platform practice to the skills above; they don't replace the process.
 

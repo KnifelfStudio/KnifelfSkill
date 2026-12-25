@@ -1,6 +1,7 @@
 ---
 name: kkreview
 description: Read-only review of a change, focused on correctness, security and unnecessary code. Use for "review this", uncommitted changes, a commit, a branch or a PR.
+argument-hint: "[PR | branch | commit | files]"
 ---
 
 # Change review (read-only)

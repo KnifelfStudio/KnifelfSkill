@@ -1,6 +1,6 @@
 ---
 name: kkandroid
-description: "Entry point for Android: how the KnifelfSkill workflow applies and which Android skill to load next. Use for any Android, Kotlin, Jetpack Compose or Gradle work."
+description: "Android help: testing, Compose jank, ANR, app size, security, upgrades. Use for any Android, Kotlin, Jetpack Compose or Gradle work; routes to the right specialist skill."
 ---
 
 # Android pack entry

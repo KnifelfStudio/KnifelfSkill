@@ -118,6 +118,21 @@ test('every skill name matches its dir, has a description, and is routed from th
   }
 });
 
+test('/kk help lists every skill, names no missing one, and shows the released version', () => {
+  const help = read('skills/kk/SKILL.md').split('\n## Help\n')[1];
+  const named = new Set([...help.matchAll(/`\/?(kk[\w-]*)/g)].map((m) => m[1]));
+  assert.deepEqual([...named].sort(), [...skills].sort());
+  assert.ok(help.includes(`KnifelfSkill ${json('.claude-plugin/plugin.json').version} `), 'help version is stale');
+});
+
+test('skills the user calls with arguments show a hint', () => {
+  for (const [r, dir] of skillDirs) {
+    if (!['kk', 'kkpr', 'kkreview', 'kkaudit', 'kkdebt', 'kklocate', 'kkui-review'].includes(dir)) continue;
+    // Quoted: a bare [ starts a YAML list.
+    assert.match(frontmatter(read(`${r}/skills/${dir}/SKILL.md`))['argument-hint'] || '', /^".+"$/, dir);
+  }
+});
+
 test('every plugin has both manifests, is listed in both marketplaces, with matching name and version', () => {
   const version = json('.claude-plugin/plugin.json').version;
   const market = json('.claude-plugin/marketplace.json').plugins;
@@ -238,6 +253,51 @@ test('completion gate message includes the test command recorded by /kkinit', ()
   run('UserPromptSubmit', { prompt: 'x' });
   run('PostToolUse', { tool_name: 'Edit', tool_input: { file_path: path.join(dir, 'app/src/A.kt') } });
   assert.match(run('Stop').reason, /edited app\/src\/A\.kt .*`\.\/gradlew testDebugUnitTest`/);
+});
+
+// ---------- Design notes and plans stay out of git ----------
+test('writing under docs/knifelfskill adds it once to the local git exclude, never to .gitignore', () => {
+  const LINE = '**/docs/knifelfskill/';
+  const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@localhost', ...a], { cwd, encoding: 'utf8', stdio: 'pipe' });
+  const plan = 'docs/knifelfskill/plans/a.md';
+  const write = (file_path) => ({ tool_name: 'Write', tool_input: { file_path } });
+  const cases = [
+    // label, file, hook input, exclude before (null: no info/ dir), exclude lines after, git status after, options
+    ['absolute path, no info/ dir', plan, (f) => write(f), null, [LINE], ''],
+    ['last line without newline is kept', plan, (f) => write(f), 'mine', ['mine', LINE], ''],
+    ['already listed', plan, (f) => write(f), `${LINE}\nmine\n`, [LINE, 'mine'], ''],
+    ['subproject of a monorepo', `app/${plan}`, (f) => write(f), '', [LINE], ''],
+    ['Codex apply_patch, relative path', plan, () => ({ tool_name: 'apply_patch', tool_input: { command: `*** Begin Patch\n*** Add File: ${plan}\n+x\n*** End Patch` } }), '', [LINE], ''],
+    ['worktree', plan, (f) => write(f), '', [LINE], '', { worktree: true }],
+    ['other docs are left alone', 'docs/guide.md', (f) => write(f), 'mine\n', ['mine'], '?? docs/\n'],
+    ['user opts in to committing', plan, (f) => write(f), '', [LINE], '?? docs/\n', { gitignore: '!docs/knifelfskill/\n' }],
+    ['level off', plan, (f) => write(f), '', [], '?? docs/\n', { env: { KNIFELFSKILL_LEVEL: 'off' } }],
+  ];
+  for (const [label, file, body, before, after, status, { worktree, gitignore, env } = {}] of cases) {
+    const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kknotes-')));
+    const repo = path.join(base, 'repo');
+    fs.mkdirSync(repo);
+    git(repo, 'init', '-q');
+    if (gitignore) fs.writeFileSync(path.join(repo, '.gitignore'), gitignore);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '--allow-empty', '-m', 'start');
+    if (worktree) git(repo, 'worktree', 'add', '-q', path.join(base, 'tree'));
+    const cwd = worktree ? path.join(base, 'tree') : repo;
+    const exclude = path.join(repo, '.git', 'info', 'exclude');
+    fs.rmSync(path.dirname(exclude), { recursive: true, force: true });
+    if (before !== null) { fs.mkdirSync(path.dirname(exclude)); fs.writeFileSync(exclude, before); }
+    const full = path.join(cwd, file);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, 'x');
+    const stdin = JSON.stringify({ hook_event_name: 'PostToolUse', session_id: 'n', cwd, ...body(full) });
+    for (let i = 0; i < 2; i++) runHook({ dir: cwd, event: 'PostToolUse', stdin, env: { CLAUDE_CONFIG_DIR: base, CLAUDE_PLUGIN_DATA: path.join(base, 'data'), ...env } });
+    assert.deepEqual(fs.readFileSync(exclude, 'utf8').split('\n').filter(Boolean), after, label);
+    assert.equal(git(cwd, 'status', '--porcelain'), status, label);
+  }
+  // Outside git: nothing to do, no error.
+  const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'kknotes-'));
+  fs.mkdirSync(path.join(plain, path.dirname(plan)), { recursive: true });
+  assert.equal(runHook({ dir: plain, event: 'PostToolUse', stdin: JSON.stringify({ hook_event_name: 'PostToolUse', cwd: plain, ...write(path.join(plain, plan)) }) }), '');
 });
 
 // ---------- kkinit ----------

@@ -1,6 +1,7 @@
 ---
 name: kkdebt
 description: "List every `shortcut:` comment as a tech-debt report. Use for \"list tech debt\" or \"what shortcuts did we take\"."
+argument-hint: "[marker, default shortcut:]"
 ---
 
 # Debt list (read-only)

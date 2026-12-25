@@ -1,6 +1,7 @@
 ---
 name: kklocate
 description: "Find code fast with a local code graph: definition, references, callers and impact in one query. Use for \"where is\", \"who calls\", \"what breaks if I change\" or a new codebase."
+argument-hint: "[symbol | error or UI text]"
 ---
 
 # Find code fast

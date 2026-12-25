@@ -1,6 +1,6 @@
 ---
 name: kkui
-description: "Entry point for UI work on web, Android and iOS: routes to review or style. Use for new screens, UI reviews, or when a UI looks AI-generated or templated."
+description: "UI help for web, Android and iOS: review a screen or pick a style without the AI look. Use for new screens, UI reviews, or when a UI looks AI-generated or templated."
 ---
 
 # UI pack entry
@@ -20,7 +20,7 @@ For new UI: set direction with `kkui-style` first, run `kkui-review` before deli
 
 This pack owns cross-platform visual/UX rules, AI tells and style choice. Platform details live in their packs; use them together when installed, no duplication here:
 
-- Web: accessibility, forms, focus, i18n details in `kkfrontend`'s UI quality review.
+- Web: accessibility, forms, focus, i18n details in `kkfrontend-ui-review`; `kkui-review` loads it for web pages, so the user gets one report.
 - iOS: Dynamic Type, VoiceOver, window adaptivity, Liquid Glass usage in `kkios`'s UI skill.
 - Android: Compose performance, edge-to-edge and large screens in `kkandroid`.
 

@@ -1,11 +1,13 @@
 ---
 name: kkfrontend-ui-review
-description: "Web UI quality checklist: accessibility, focus, forms, motion, layout, dark mode, i18n, hydration. Use to review pages and components."
+description: "Web UI checklist: accessibility, focus, forms, motion, i18n, hydration. Use when writing web pages; to review them start from kkui-review if installed, which includes this list."
 ---
 
 # UI quality review
 
-Read the user-specified files (ask if none), check each category below, output grouped by file. Read-only review; edit only after user approval.
+Reviews have one entry: when `kkui-review` is installed and you didn't come from it, load it instead; it brings you back here for web pages. Coming from it, use the rules below and put findings in its report.
+
+Without it: read the user-specified files (ask if none), check each category below. Read-only review; edit only after user approval.
 
 ## Rules
 
@@ -43,7 +45,7 @@ Disabled zoom (`user-scalable=no`, `maximum-scale=1`), blocked paste, `transitio
 
 ## Output format
 
-Grouped by file, one line each: `file:line - issue`, plus a one-line fix when not obvious. Files with no issues: `✓ pass`. No preamble.
+Only when used without `kkui-review`; same grades as that skill. Group by P0 (someone can't use it, or fails WCAG AA), P1 (clear UX problem), P2 (polish), P3 (taste). One line each: `file:line observation → why it's a problem → fix`. End with the files checked. Nothing found: "no findings". No preamble.
 
 ## Sources
 

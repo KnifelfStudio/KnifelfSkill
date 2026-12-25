@@ -1,6 +1,6 @@
 ---
 name: kkbackend
-description: "Entry point for backend: how the KnifelfSkill workflow applies and which backend skill to load next. Use for any API, server, database or background-job work."
+description: "Backend help: API design, errors, auth, PostgreSQL, safe migrations. Use for any API, server, database or background-job work; routes to the right specialist skill."
 ---
 
 # Backend pack entry

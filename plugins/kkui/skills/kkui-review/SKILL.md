@@ -1,6 +1,7 @@
 ---
 name: kkui-review
 description: Review a UI for AI-look and real defects with the kkui scanner plus a manual checklist, graded P0-P3. Use for "review my UI", design audits or screenshots.
+argument-hint: "[files | screens | screenshot]"
 ---
 
 # UI review
@@ -35,6 +36,7 @@ The scanner sees only literals. Then check, in order:
 
 1. **[rules.md](rules.md)**: ten rule categories, by priority from accessibility to charts, with per-platform values.
 2. **[ai-tells.md](ai-tells.md)**: AI tell checklist. Items the scanner catches name their rule; check the rest one by one (cards in cards, three identical feature cards, everything centered, uniform large radii, fake data, etc.).
+3. **Web pages, frontend pack installed**: also load `kkfrontend-ui-review` and check its rules (focus, forms, i18n, hydration, etc.). Grade its findings by section 4 and put them in the same report; report an issue both lists catch once.
 
 If the UI can run, look at it and state what you looked at: Web at 375, 768, 1440 widths and dark mode; Android via preview or screenshot, plus 200% system font and dark theme; iOS at largest Dynamic Type and dark mode. If you didn't see it running, say you only read code.
 
