@@ -37,7 +37,7 @@ User wants these files committed: add `!docs/knifelfskill/` to `.gitignore`.
 
 | Excuse | Reality |
 |------|------|
-| "It's clear, no need to ask" | Your reading often differs from theirs; confirming takes seconds. |
+| "It's clear, no need to ask" | Your reading may differ from theirs; confirming costs less than rework. |
 | "Prototype first" | Prototypes become production code, carrying unexamined assumptions. |
 | "Too many questions annoy users" | One at a time doesn't; rework does. |
 | "Let me look at the code first" | Fine, but come back to confirm the design; don't edit along the way. |

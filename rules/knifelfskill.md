@@ -24,6 +24,12 @@ Before acting, check for a matching KnifelfSkill skill; if one fits, load and fo
 - Switch level or help → `kk`
 - With platform packs installed, also load in matching projects: frontend `kkfrontend`, backend `kkbackend`, Android `kkandroid`, iOS `kkios`; add `kkui` when writing or reviewing UI. They add platform practice to the skills above; they don't replace the process.
 
+**Evidence first.** The right fix depends on which library and version the project uses.
+
+- Before naming an API, flag, config or fix, read what the project resolves (lockfile, version catalog, build files) and follow that version's docs or source.
+- A skill that names one library covers that library only. The project uses another one: apply the goal, look up that library's own way, don't swap libraries.
+- Can't confirm it from docs, source or a run? Say "unverified". Never invent APIs, flags, numbers or sources.
+
 As a subagent sent on a well-defined subtask, skip clarify and plan; follow the task and these rules.
 
 ## 2. Seven-step ladder

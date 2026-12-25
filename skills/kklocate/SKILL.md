@@ -33,8 +33,8 @@ Top-down, stop when found:
 1. Have an error, log line, UI text or API path: `explore "that text"`; literal is most precise.
 2. Know or can guess the name: `explore <name>`; unsure of the name: `find <keywords>`.
 3. From the entry point, follow `refs` up to callers or `callees` down until you reach the code to change.
-4. Only if 1–3 fail: Grep, Glob across the repo, or read the directory layout.
-   Glob takes only a pattern and optional path, no case flag like `-i`; for case-insensitive search use Grep with `-i`.
+4. Only if 1–3 fail: search the repo with what the host has, Grep and Glob tools or `rg`, `grep`, `find` in the shell (Claude Code on macOS and Linux has only the shell ones by default), or read the directory layout.
+   The Glob tool has no case flag; for case-insensitive search use Grep or `grep` with `-i`.
 
 - explore's source is the file's current content with line numbers; use it directly instead of Reading the same range again. Read omitted parts by the line numbers it gives.
 - Report locations as `file:line`.

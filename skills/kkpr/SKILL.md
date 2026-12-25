@@ -13,7 +13,7 @@ Needs: git, a GitHub repo, logged-in `gh` CLI.
 
 ## 1. Get the task
 
-- Argument is an open PR URL: continue that PR, don't open a new one. Read open items with `gh pr view <number> --comments`, work on its branch, skip opening a PR in step 3.
+- Argument is an open PR URL: continue that PR, don't open a new one. Read open items with `gh pr view <number> --comments` (conversation and review summaries) and `gh api repos/{owner}/{repo}/pulls/<number>/comments --paginate` (comments on code lines, which the first command leaves out), work on its branch, skip opening a PR in step 3.
 - Issue URL or number: `gh issue view <number> --comments`. Tickets in other systems: use the matching connector; if none, ask the user to paste it; don't guess.
 - Text or no argument: the task is that text plus what was discussed.
 - Restate the task in a sentence or two, list the plan plainly, and state that it includes: pushing a branch, opening a PR, posting review comments on the PR, replying to and resolving comments. **Wait for the user's OK before starting.** Ask before widening scope.

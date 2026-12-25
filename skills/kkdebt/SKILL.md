@@ -10,10 +10,10 @@ Per KnifelfSkill rules, every shortcut with a known limit carries a `shortcut: <
 
 ## Scan
 
-Skips `.git` and files ignored by `.gitignore`:
+Covers tracked and new files, skips those ignored by `.gitignore`:
 
 ```bash
-git grep -nE '(#|//|/\*|--|;) ?shortcut:'
+git grep --untracked -nE '(#|//|/\*|--|;) ?shortcut:'
 ```
 
 Not a git repo: `grep -rnE` excluding `node_modules`, `build`, `dist`, etc. If the user names another marker (e.g. `/kkdebt TODO`), search that.

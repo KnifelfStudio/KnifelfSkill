@@ -71,6 +71,20 @@ Still blocked? Keep it at the top of the report as the main cost, with what bloc
 | Attaching `sharedElement` / `sharedBounds` later or conditionally | the return transition loses its source |
 | Shortening a lazy `key` | item state is kept or lost differently |
 
+## Versions
+
+Check the resolved Compose version before suggesting an API; below the version, use the older form named in the rule or leave the code alone.
+
+| API | From |
+|------|------|
+| `CompositingStrategy.ModulateAlpha` | UI 1.4 |
+| `requireLayoutCoordinates()` | UI 1.7 |
+| `onLayoutRectChanged`, `mutableStateSetOf`, `animateBounds` (experimental before 1.10) | 1.8 |
+| `onVisibilityChanged` | UI 1.9 |
+| `SideEffect(key)` | runtime 1.12 |
+| `computedStateOf` | runtime 1.13 |
+| Strong Skipping on by default | Kotlin 2.0.20 compiler |
+
 ## Measuring
 
 - Numbers count only from a release build with R8 on (`kkandroid-r8`) and a Baseline Profile in place. If the project lacks one, say so once; don't add it to the work unless asked.
@@ -90,9 +104,8 @@ Still blocked? Keep it at the top of the report as the main cost, with what bloc
 ### Stability: skipping isn't free
 
 - With Strong Skipping (default since Kotlin 2.0.20), unstable params (incl. plain `List`) skip when referentially equal (`===`).
-- **Don't add `@Stable`/`@Immutable` to models containing collections, and don't swap `List` for `ImmutableList`**: each new instance is then compared element by element, which for large lists can cost more than recomposing.
-- Existing `@Stable`/`@Immutable`: suggest removal only if both "data source of a lazy list" and "large or deeply nested"; otherwise leave and don't report.
-- Add `@Stable`/`@Immutable` only when the compiler can't infer stability (class from non-Compose module or an interface), the source creates new objects every time (e.g. Room, MVI), and the class is small, flat, collection-free. Data classes with only `val` primitives and `String` are already inferred stable.
+- `@Stable`/`@Immutable` on a model, or `ImmutableList` instead of `List`, changes the check from `===` to `equals()`; for a new collection instance that compares element by element. Not a default fix: add or remove it only for a measured problem.
+- `@Stable`/`@Immutable` matter only when the compiler can't infer stability (class from non-Compose module or an interface). Data classes with only `val` primitives and `String` are already inferred stable.
 
 ## 2. Layout and measurement
 
@@ -109,7 +122,7 @@ Still blocked? Keep it at the top of the report as the main cost, with what bloc
 - Selection via `mutableStateOf(emptySet())`, `mutableStateSetOf()` or Map for O(1) lookup; pass `isSelected: () -> Boolean` to leaves.
 - Collect shared Flows once outside the list, not per visible item.
 - New fixed lists of 1–10 items that needn't scroll: `Column`/`Row` with a loop.
-- Don't log impressions with `LaunchedEffect(Unit)` in items (prefetched items misfire); use `onVisibilityChanged` plus dwell time.
+- Log impressions with `onVisibilityChanged` and its `minDurationMs`.
 - Long, fast-scrolling lists only: attach `sharedBounds`/`sharedElement` once the item is visible, and test the way back.
 
 ## 4. Animation
@@ -134,13 +147,14 @@ Still blocked? Keep it at the top of the report as the main cost, with what bloc
 ## 6. Drawing
 
 - Draw that re-runs per frame: build size-dependent `Path`, `Paint`, `Brush` in `drawWithCache`, read the changing value in `onDrawBehind`. Reading it in the cache block, or capturing a value that changes each recomposition, rebuilds the cache every time.
-- Photos, network or bundled: Coil `AsyncImage`. `painterResource` for vectors and small icons; it decodes bitmaps at full size on the main thread.
+- Photos, network or bundled: the image loader the project already has, one shared instance, with a bounded size so it downsamples. Coil 2 (`io.coil-kt`) and 3 (`io.coil-kt.coil3`, network support is a separate artifact): `AsyncImage`; avoid `SubcomposeAsyncImage` in lists. Glide: `GlideImage` from its Compose artifact (still beta); avoid `GlideSubcomposition` in lists. Other loaders: their docs. No loader: ask before adding one.
+- `painterResource` for vectors and small icons; it decodes bitmaps at full size on the main thread.
 - Remember `RuntimeShader`, `ShaderBrush` in composition; update size-dependent uniforms in `drawWithCache`, per-frame ones in `onDrawBehind`.
 - In hot loops `Path.rewind()`, not `reset()`; no `Pair`, `Triple`, `HashSet<Long>` (boxing), use `MutableLongSet` and `packInts`.
 
 ## 7. Custom Modifiers
 
-Migrate old `Modifier.composed { }` to `ModifierNodeElement` + `Modifier.Node` (`DelegatingNode` when delegating to child nodes), implemented via capability interfaces like `DrawModifierNode`, `LayoutModifierNode`, `SemanticsModifierNode`, `CompositionLocalConsumerModifierNode`; removes per-node subcomposition cost and allows node reuse.
+Migrate old `Modifier.composed { }` to `ModifierNodeElement` + `Modifier.Node` (`DelegatingNode` when delegating to child nodes), implemented via capability interfaces like `DrawModifierNode`, `LayoutModifierNode`, `SemanticsModifierNode`, `CompositionLocalConsumerModifierNode`; avoids running a composition for every element that uses the modifier and allows node reuse.
 
 ## Report format
 

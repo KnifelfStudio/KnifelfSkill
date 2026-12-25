@@ -27,7 +27,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/kkinit/kkinit.js" --write --guide <draft.md> 
 If `${CLAUDE_PLUGIN_ROOT}` stays literal (Codex, omp), use the absolute path of `kkinit.js` in this skill's dir. Defaults to the current dir; others via `--root <dir>`.
 
 - `--set "<Purpose>=<command>"` corrects or adds a command and survives reruns; an empty command returns to the detected one. Purposes: Build, Test, Single test, Lint, Typecheck, Run, Device test. It replaces every row of that purpose, so repeat it to keep several.
-- `--target <file>` puts everything in that one file instead, e.g. `CLAUDE.local.md` when the user doesn't want it committed.
+- `--target <file>` puts everything in that one file instead, e.g. `CLAUDE.local.md` when the user doesn't want it committed. In a repo with only an AGENTS.md, warn first: once a CLAUDE.local.md exists, Claude Code by default stops reading AGENTS.md on its own.
 
 ## Steps
 

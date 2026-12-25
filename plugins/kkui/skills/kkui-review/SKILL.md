@@ -34,7 +34,7 @@ Scanner hits are leads, not verdicts: open the code and confirm each before repo
 
 The scanner sees only literals. Then check, in order:
 
-1. **[rules.md](rules.md)**: ten rule categories, by priority from accessibility to charts, with per-platform values.
+1. **[rules.md](rules.md)**: ten rule categories, by priority from accessibility to charts, with per-platform values. Tags show which rules are standards; untagged ones are conventions, report them as advice.
 2. **[ai-tells.md](ai-tells.md)**: AI tell checklist. Items the scanner catches name their rule; check the rest one by one (cards in cards, three identical feature cards, everything centered, uniform large radii, fake data, etc.).
 3. **Web pages, frontend pack installed**: also load `kkfrontend-ui-review` and check its rules (focus, forms, i18n, hydration, etc.). Grade its findings by section 4 and put them in the same report; report an issue both lists catch once.
 
@@ -44,12 +44,12 @@ If the UI can run, look at it and state what you looked at: Web at 375, 768, 144
 
 | Level | Meaning | Examples |
 |------|------|------|
-| P0 critical | Someone can't use it, or fails WCAG AA | Body contrast < 4.5:1, icon button without accessible text, zoom disabled, keyboard can't reach, key action gesture-only |
-| P1 high | Obvious AI look or clear UX problem | Purple-blue gradient, emoji as icons, unchanged template palette, small touch targets, tiny text, focus ring removed |
+| P0 critical | Someone can't read or operate it | Body contrast < 4.5:1, icon button without accessible text, zoom disabled, keyboard can't reach, key action gesture-only |
+| P1 high | Other WCAG A/AA failure, clear UX problem, or obvious AI look | Purple-blue gradient, emoji as icons, unchanged template palette, small touch targets, tiny text, focus ring removed |
 | P2 medium | Polish; clearly better if fixed | Hard-coded colors/font sizes, glassmorphism overuse, gradient text, glow shadows, cliché copy, reduced motion unhandled |
 | P3 low | Taste | Sparkle icon as AI marker, hover scale/lift |
 
-P0 and P1 must be fixed before release; P2/P3 are the user's call. Separate "broken" from "I prefer": the latter is at most P3.
+The grades are this pack's own, not WCAG's: WCAG AA needs every A and AA criterion met, so never claim conformance from a P0-free report. P0 and P1 should be fixed before release; P2/P3 are the user's call. Separate "broken" from "I prefer": the latter is at most P3.
 
 ## 5. Report format
 

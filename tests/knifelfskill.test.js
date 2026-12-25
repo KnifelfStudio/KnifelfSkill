@@ -463,8 +463,11 @@ test('kkui catches AI tells and defects per platform; clean code passes', () => 
       ['P0 missing-label', 'P1 hardcoded-font-size', 'P1 touch-target', 'P2 hardcoded-color']],
     ['res/values/colors.xml', '<color name="purple_500">#FF6200EE</color>\n<color name="colorPrimary">#FF7C3AED</color>', ['P1 ai-template-palette', 'P2 ai-purple-primary']],
     // SwiftUI
-    ['Views/Home.swift', 'struct Home: View {\n  var body: some View {\n    Button {\n      Image(systemName: "sparkles")\n    }\n    .frame(width: 28, height: 28)\n    Text("Hi").font(.system(size: 9))\n    Rectangle().fill(LinearGradient(colors: [.purple, .blue], startPoint: .top, endPoint: .bottom))\n  }\n}',
+    ['Views/Home.swift', 'struct Home: View {\n  var body: some View {\n    Button {\n      Image(systemName: "sparkles")\n    }\n    .frame(width: 24, height: 24)\n    Text("Hi").font(.system(size: 9))\n    Rectangle().fill(LinearGradient(colors: [.purple, .blue], startPoint: .top, endPoint: .bottom))\n  }\n}',
       ['P1 ai-purple-gradient', 'P1 hardcoded-font-size', 'P1 missing-label', 'P1 touch-target', 'P3 ai-sparkles']],
+    // Apple's minimum target is 28pt, its default 44pt; Material's smallest text style is 11sp
+    ['Views/Small.swift', 'Button("Hi", action: go)\n  .frame(width: 28, height: 28)', ['P2 touch-target']],
+    ['ui/Badge.kt', 'Text("9", fontSize = 11.sp)', ['P2 hardcoded-font-size']],
     ['Views/Fine.swift', 'struct Fine: View {\n  var body: some View {\n    Button("删除", systemImage: "trash", action: delete)\n    Text("Hi").font(.body)\n  }\n}', []],
   ];
   for (const [file, text, want] of cases) assert.deepEqual(ids(file, text), want, file);

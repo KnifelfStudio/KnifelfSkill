@@ -1,6 +1,6 @@
 {
   "name": "kkios",
-  "version": "0.12.2",
+  "version": "0.13.0",
   "description": "iOS pack: SwiftUI, accessibility and adaptive layout, Swift concurrency, distilled from twostraws and AvdLee skills. Requires knifelfskill.",
   "author": {
     "name": "KnifelfStudio",

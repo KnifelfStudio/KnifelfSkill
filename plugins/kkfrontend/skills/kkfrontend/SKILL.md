@@ -18,7 +18,7 @@ Follow the general skills (kkclarify, kkplan, kktdd, kkdebug, kkverify, kkreview
 
 ## Check first
 
-`package.json` framework, build tool (Vite, Next, Webpack), package manager (by lockfile: pnpm, yarn, npm, bun), state management, styling (CSS Modules, Tailwind, CSS-in-JS), component library, and existing components and hooks. Follow existing choices; use the project's package manager.
+`package.json` framework, build tool (Vite, Next, Webpack), package manager (by lockfile: pnpm, yarn, npm, bun), framework and library versions, state management, data fetching, styling (CSS Modules, Tailwind, CSS-in-JS), component library, and existing components and hooks. Follow existing choices; use the project's package manager.
 
 ## Locating code
 
@@ -38,7 +38,7 @@ Use `kklocate` kkgraph. Common entries:
 
 ## TDD and lean tests
 
-- Pure logic (formatting, validation, transforms): Vitest or Jest unit tests, table-driven: one `it.each` table covering all edges.
+- Pure logic (formatting, validation, transforms): unit tests in the runner the project has (Vitest, Jest, `node:test`), table-driven: one table (`it.each` or a loop) covering all edges.
 - Components: Testing Library, query as users perceive (`getByRole`, `getByLabelText`), assert what users see; don't test internal state or implementation.
 - Network: intercept at the network layer (MSW etc.); don't mock your own fetch wrapper.
 - E2E (Playwright, Cypress) only for a few critical flows, e.g. login, checkout.
@@ -75,7 +75,7 @@ Check React code against the first two categories of `kkfrontend-react-perf` (re
 - Never render untrusted content via `innerHTML`, `dangerouslySetInnerHTML`, `v-html`; sanitize first if unavoidable.
 - No secrets in frontend code or env vars prefixed `VITE_`, `NEXT_PUBLIC_`.
 - Prefer HttpOnly cookies for tokens; state the risk if using localStorage.
-- External `target="_blank"` links get `rel="noopener noreferrer"`; allowlist redirect targets from user input.
+- External `target="_blank"` links: current browsers imply `noopener` (Chrome 88, Firefox 79, Safari 12.1); add it for older ones or `window.open`, and `noreferrer` only to hide the Referer; allowlist redirect targets from user input.
 - Frontend validation is UX only; backend must validate again.
 
 ## Sources

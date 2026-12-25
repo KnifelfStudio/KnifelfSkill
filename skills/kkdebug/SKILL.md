@@ -9,7 +9,7 @@ description: "Systematic debugging: find the root cause before fixing. Use first
 
 **No fix without the root cause.** Guess-fixes that work leave you not knowing why, and breed new bugs.
 
-The more urgent, the more you follow the process; it's faster than flailing.
+Urgency is no exception.
 
 ## Step 1: root cause
 
@@ -21,7 +21,9 @@ The more urgent, the more you follow the process; it's faster than flailing.
 
 ## Step 2: find a working counterpart
 
-Find similar working code in the repo and list every difference, however small. Read the docs of libraries involved fully; don't skim.
+Find similar working code in the repo and list every difference, however small. 
+
+The same symptom has different fixes in different libraries and versions. Look up which one the project resolves (lockfile, dependency tree), then read that version's docs, changelog and issues, or its source. A fix found for another library or version is a hypothesis, not an answer.
 
 ## Step 3: test one hypothesis at a time
 
@@ -30,17 +32,17 @@ Write "I think the root cause is X because Y". Make the smallest change to test 
 ## Step 4: fix
 
 1. Write a failing test that reproduces the bug, via `kktdd`.
-2. Fix the root cause once. If the function is shared, fix it in the shared code and grep all callers to confirm none broke.
+2. Fix the root cause once. If the function is shared, fix it in the shared code and check all callers.
 3. Run all tests; confirm with `kkverify`.
 
-**Three failed attempts**: stop. It's usually a design problem, not a bug. Tell the user the three attempts and conclusions; decide together whether to restructure.
+**Three failed attempts**: stop. Question the design before trying again. Tell the user the three attempts and conclusions; decide together whether to restructure.
 
 ## Excuses
 
 | Excuse | Reality |
 |------|------|
-| "It's obvious, just fix it" | Obvious problems have root causes too; spend two minutes confirming. |
+| "It's obvious, just fix it" | Obvious problems have root causes too; confirm it first. |
 | "Try a change, investigate if it fails" | The first random change muddies the clues. |
 | "Change several things, it's faster" | If it works you won't know which one did it. |
-| "One more try" (after three) | Three failures mean the direction is wrong; rethink the structure. |
+| "One more try" (after three) | After three, question the direction and the structure, not the last detail. |
 | "Reproducing is a pain, fix first" | Without a repro you can't prove it's fixed. |

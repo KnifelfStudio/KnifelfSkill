@@ -1,6 +1,6 @@
 # AI tells checklist
 
-AI-generated UIs look like one template: default palette, font, spacing, copy. Each item alone isn't wrong; together they're the AI look. Check each row; rows with a rule name in "Scan" are caught by `kkui`, the rest are manual.
+AI-generated UIs often look like one template: default palette, font, spacing, copy. Each item alone isn't wrong and doesn't prove a UI was generated; together they give the AI look. This is a taste checklist, collected from the source's anti-patterns and experience, not a measured standard. Check each row; rows with a rule name in "Scan" are caught by `kkui`, the rest are manual.
 
 ## Color
 

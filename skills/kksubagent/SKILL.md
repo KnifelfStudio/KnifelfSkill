@@ -31,7 +31,7 @@ After all tasks: one more reviewer on the whole branch diff, then a full test ru
 ## Dispatching per host
 
 - Claude Code: Agent (Task) tool.
-- Codex: its subagents, once multi-agent is enabled.
+- Codex: its subagents (on by default in current versions; off if the user disabled multi-agent).
 - omp: the `task` tool.
 - No subagents: implement one by one in this session; after each, clear your head and review it separately using only the task requirements and the diff.
 

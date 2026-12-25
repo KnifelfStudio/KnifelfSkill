@@ -30,7 +30,7 @@ A candidate is a finding only if it passes steps 2, 3 and 5 (step 4 has its own 
 - Reads of already-initialized in-memory data return immediately: `StateFlow.value`, `first()` on `StateFlow` or `SharedFlow` with `replay >= 1`, `blockingFirst()` on initialized `BehaviorSubject`/`BehaviorRelay`. Check how the source is initialized before judging.
 - Suspending ≠ blocking: suspend functions, `delay`, coroutine `Mutex`/`Semaphore` don't hold a thread.
 - `runBlocking` blocks only its calling thread; on a background thread it doesn't stall main unless main waits on that thread.
-- A one-off wait of tens to ~100 ms, not in a loop or hot path, drops only a few frames: not an ANR finding; at most list as excluded.
+- A one-off wait of tens to ~100 ms, not in a loop or hot path, is far below the 5 s input timeout and drops only a few frames: not an ANR finding; at most list as excluded.
 - Blocking primitive on main that currently does only in-memory work: LOW; state why it doesn't stall today and what change would make it.
 
 **Step 4: background View mutation — sync barrier leak**
@@ -38,7 +38,7 @@ A candidate is a finding only if it passes steps 2, 3 and 5 (step 4 has its own 
 Mutating an attached View off the main thread can throw `CalledFromWrongThreadException`, and also cause ANR: `invalidate()` reaches `scheduleTraversals()` without a thread check; concurrent entry from background and main overwrites the sync barrier token, leaving a barrier that's never removed, starving all main-thread sync messages (fixed in Android 17; 16 and below affected). Creating/configuring not-yet-attached Views in background doesn't trigger it.
 
 - Find: View or Adapter mutations in `Dispatchers.Default`/`IO` coroutines, background Rx schedulers, thread pools, and network, image loading, media, sensor, Binder listeners called back on worker threads.
-- Detect: Android 17 `View#registerCalledFromWrongThreadListener` (needs compileSdk 37 and SDK check); on debug builds `adb shell am compat enable ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS <package>`; Robolectric unit tests with `-Drobolectric.enforceViewMethodsCalledOnMainThread=true`.
+- Detect: Android 17 `View#registerCalledFromWrongThreadListener` (needs compileSdk 37 and SDK check); on debug builds `adb shell am compat enable ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS <package>`; Robolectric 4.17+ (first in 4.17-beta-1) unit tests with `-Drobolectric.enforceViewMethodsCalledOnMainThread=true`; older versions ignore it.
 - Fix the thread at the root scope: launch coroutines on main, wrap only slow I/O/compute in `withContext(Dispatchers.IO/Default)`; for pools/callbacks, do UI reads/writes on main before submitting background work, or have upstream deliver results on main.
 
 **Step 5: ownership and severity**
@@ -52,28 +52,24 @@ Mutating an attached View off the main thread can throw `CalledFromWrongThreadEx
 
 ## Route B: diagnose from an ANR trace
 
-**First, three context checks**
+System timeouts to compare with (AOSP defaults; vendors may change them): input 5 s; foreground broadcast 10 s and background broadcast 60 s, both extended up to double on Android 14+ when the process is short of CPU; service start 20 s foreground, 200 s background.
 
-1. Is the dumped process (`--- pid N` and `Cmd line:`) the ANR process? `Input dispatching timed out` often lacks a package name; record as unknown, don't give up.
-2. Was capture timely? A large gap between ANR time and dump time, or Android 15+ Debug Store showing a just-finished slow `LooperMsg` while main is idle in `nativePollOnce`, means a "late snapshot". The main stack then doesn't reflect the stall: **don't conclude no problem**, and don't misread it as a sync barrier leak.
-3. User-perceived? Input-timeout ANRs and any component ANR in a foreground process are user-visible.
+**Work through it in this order**
 
-**Give exactly one primary verdict**; check in order, stop at first match; put secondary factors under "contributing factors":
+1. **ANR type and thread.** Confirm the dump (`--- pid N`, `Cmd line:`) is the ANR process. Input, `onReceive()`, service callbacks and `onStartJob()`/`onStopJob()`: main thread. Receiver that called `goAsync()`: also the worker threads, since the clock runs until `PendingResult.finish()`. Provider called from another process: its binder threads.
+2. **Thread blocked or busy.** Name the cause from the stack: blocking I/O, slow or many binder calls, heavy compute, a sync wait, or a lock. For a lock, find the holder in the dump; the slow code to fix is there.
+3. **Main idle in `nativePollOnce`.** The stack doesn't show the stall. Android's guidance gives four reasons; look for evidence of each:
+   - Late dump: the thread recovered before the stacks were taken. If the trace has a Debug Store section, look for a looper message over 2 s that just finished.
+   - Wrong thread: a deadlocked or slow worker, binder or `goAsync()` thread, or a missing `finish()`.
+   - Leaked sync barrier (step 4 of route A): a background thread changing an attached View.
+   - System load: the process wasn't scheduled.
 
-1. `APP_DEFECT`: the stuck thread (main; binder thread for ContentProvider ANRs; the handling Handler or `goAsync()` thread for broadcasts) has app-caused blocking: direct I/O or heavy compute, sync waits (`Future.get()`, Latch, sync SDK init, avoidable sync Binder calls), lock waits where the holder runs app code, deadlock, or step 4's sync barrier leak. Counts even if the awaited work is slow because the app itself saturates CPU or GC.
-   - Exception: go further only if the lock holder (or GC thread) is starved by external load and **the device is truly saturated**. If CPU has headroom but the app set the holder's priority far below main, that's app-caused priority inversion, still `APP_DEFECT`.
-2. `APP_RESOURCE_OVERLOAD`: device CPU, memory or I/O saturated and this app is the main consumer (top CPU share with heavy page faults, GC thrashing, hundreds/thousands of threads).
-3. `EXTERNAL_BOTTLENECK` (app is the victim): neither above holds; other processes or the kernel saturate resources; app CPU share is low with no self-blocking. **Propose no app code changes in this case.**
+   Idle-main **input** ANRs without such evidence need no action. Don't ignore them for **broadcast** and **service** ANRs.
+4. **No stack frames.** The dump timed out or the process died first. Not actionable alone: use other reports of the same ANR or a Perfetto trace.
+5. **System load.** Check in a Perfetto trace whether main was running, runnable or waiting. Not scheduled because of other processes: don't propose app changes.
 
-**Common patterns**
-
-- Main in `nativePollOnce` or rendering VSYNC: first rule out all threads cgroup-frozen (external) and late snapshot; `goAsync()` without `finish()`, `JobService` timeout, `SHORT_SERVICE` timeout without `stopSelf()` are "async lifecycle timeout" — conclude only with evidence in the stack or Debug Store.
-- Confirm sync barrier leak: a background thread caught mutating a View; or main rendering in `doFrame -> doTraversal` while sync messages starve and the background thread spins. If the background thread already exited, elimination alone isn't enough; need evidence rendering continues.
-- Main `Blocked` on a lock: inspect what the holder is doing; the fix depends on its work.
-- No `tid=1`: in `(not attached)` find the thread with `sysTid == PID`.
-- No Java stack: check kernel wait channels. Main in disk wait with low app CPU → external; main plus many workers in `futex_*` with app burning CPU → app lock contention; app saturating CPU without futex queues → app resource overload.
-- ART's `Signal Catcher` thread in `sigtimedwait` is normal; don't report it alone.
+**Output**: the ANR type and thread, the cause with its stack lines, the fix. Evidence missing: say which cause is still possible and what to collect next; don't pick one.
 
 ## Source
 
-Distilled from [android/skills](https://github.com/android/skills) `performance/anr-audit-and-fix` and its references (Google LLC, Apache-2.0), rewritten.
+Distilled from [android/skills](https://github.com/android/skills) `performance/anr-audit-and-fix` and its references (Google LLC, Apache-2.0), rewritten. Route B follows Android's "Diagnose and fix ANRs" page.

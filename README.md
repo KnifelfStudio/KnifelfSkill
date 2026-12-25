@@ -2,9 +2,10 @@
 
 English | [简体中文](README.zh-CN.md)
 
-KnifelfSkill is a general development-standards plugin for AI coding agents. It switches on by itself at the start of every session and combines two strengths:
+KnifelfSkill is a general development-standards plugin for AI coding agents. It switches on by itself at the start of every session and combines three strengths:
 
 - **Process discipline:** clarify the requirement and write a plan before touching code, write a failing test first, find the root cause before fixing, and never say "done" without running a command and reading its output.
+- **Evidence first:** the right fix depends on the library and version in use, so skills check what the project resolves, follow that version's docs, and say "unverified" when they can't confirm.
 - **Minimal code:** walk a seven-step ladder before writing anything and skip what isn't needed; keep tests few but sharp; never cut validation, error handling or security code in the name of brevity.
 
 Works with Claude Code, Codex and omp (Oh My Pi).
@@ -30,7 +31,7 @@ These are the Claude Code forms. In Codex type `$kkreview`, in omp `/skill:kkrev
 
 | Skill | What it does | What it touches |
 |-------|--------------|-----------------|
-| Core rules (injected automatically) | Skill routing, the seven-step ladder, four iron laws with a list of excuses, lean testing, a security floor, strength levels | Nothing |
+| Core rules (injected automatically) | Skill routing, evidence before advice, the seven-step ladder, four iron laws with a list of excuses, lean testing, a security floor, strength levels | Nothing |
 | `kkclarify` | Clarify requirements: one question at a time, options with a recommendation, no code until the design is agreed | Design note in `docs/knifelfskill/specs/` |
 | `kkplan` | Write a plan: tasks of a few minutes each, with files, the failing test and the verification command | Plan in `docs/knifelfskill/plans/` |
 | `kktdd` | Test-driven development: red → green → refactor, with a few table-driven tests covering as many edges as possible | Tests and code |
@@ -41,6 +42,12 @@ These are the Claude Code forms. In Codex type `$kkreview`, in omp `/skill:kkrev
 | Completion gate (hook) | Blocks once when a turn changed code and tries to end without running tests or a build (Claude Code, Codex, omp) | Nothing |
 
 Design notes and plans are not committed: when the first one is written, a hook adds `docs/knifelfskill/` to the repo's local ignore list (`.git/info/exclude`) and leaves your `.gitignore` alone. Want them in git? Put `!docs/knifelfskill/` in `.gitignore`. Files committed earlier stay tracked.
+
+### What the skills are based on
+
+The technical claims in the skills were checked on 2026-12-25 against official docs, library source or real runs. [evidence/](evidence/README.md) lists them with verdict, source and version (in Chinese), plus what was removed for lack of a source beyond the upstream skill. The files sit outside the skills, so they cost no session tokens.
+
+Where the answer changes with the library or version, the skill says so: JSON and image libraries, Hilt and Paparazzi with AGP 9, connection pooler and driver, migration tool, React Compiler, Next.js caching, Swift and Xcode versions. For a library it doesn't list, it sends the agent to that library's docs instead of guessing.
 
 ### Platform packs
 
@@ -64,7 +71,7 @@ Targets the "AI look" in interfaces, for Web, Android (Compose / XML) and iOS (S
 - `kkui-style`: new screens follow the project's design system first. Without one, it picks a style direction by product category, derives a palette from the brand color, and sets a type scale, spacing and radii that follow each platform's conventions.
 - `kkui.js`: a zero-dependency scanner that needs only `node`, reads files and never touches the network. It checks 21 rules that can be decided statically: purple-blue gradients, Android Studio template colors, default indigo primaries, emoji as icons, gradient text, overused glassmorphism, glow shadows, filler copy, plus contrast (from CSS rule blocks and Tailwind classes on the same line), unlabeled icon buttons, touch target size, hard-coded type and color, disabled zoom, removed focus outlines and missing reduced-motion handling. `--fail-on P1` lets you run it in CI.
 
-The source's palette table was not copied: 179 of its 194 palettes use Tailwind default colors as the primary, and it recommends `#6366F1` purple for AI products. Default palettes are exactly where the AI look comes from, so only "pick a color direction by category" was kept, with colors derived from the brand. The source's Python search scripts, its 1.3 MB CSV library, the `cli/` installer, and the MCP config and loosened-permission settings in `stack/` were left out. The source repo has no telemetry.
+The source's palette table was not copied: 179 of its 194 palettes use Tailwind default colors as the primary, and it recommends `#6366F1` purple for AI products. This pack treats default palettes as a main source of the AI look, so only "pick a color direction by category" was kept, with colors derived from the brand. The source's Python search scripts, its 1.3 MB CSV library, the `cli/` installer, and the MCP config and loosened-permission settings in `stack/` were left out. No telemetry was found in the source repo (5d580c3).
 
 Scanner results on real projects (local machine, node 22):
 
@@ -281,6 +288,8 @@ In your projects nothing breaks: blocks written by `ks-init` are still read, and
 
 0.12.2 (2026-12-25) compared the Compose performance plans that `kkandroid-compose-perf` writes for a small sample screen, 5 runs on 0.12.1 and 9 on 0.12.2 (Opus, Sonnet and Haiku in Claude Code 2.1.352). Tasks with no effect: a constant `contentType` on single-type lists went from 4/5 to 0/9, swapping in `onPlaced` from 5/5 to 0/9. Fixing the animated `contentPadding` that recomposes every frame went from 1/5 to 9/9. On a sample with nothing to fix, 0.12.2 proposed no code change in 4/4 runs; 0.12.1 still listed tasks in 2/2. The samples don't compile and nothing was measured on a device. Codex and omp were not retested.
 
+0.13.0 (2026-12-25) checked the skills' claims rather than their effect: docs, source and local runs (PostgreSQL 16, PgBouncer 1.22, React 19.3), see [evidence/](evidence/README.md). Self-tests and `claude plugin validate` (Claude Code 2.1.358) pass. No signed-in session on any host, and no Xcode or Android build.
+
 ## How it switches on
 
 The core rules live in one file: `rules/knifelfskill.md`.
@@ -301,6 +310,7 @@ rules/knifelfskill.md Core rules (single source)
 skills/               13 general skills (kklocate ships kkgraph.js, kkinit ships kkinit.js)
 eval/                 Evaluation: tasks, scripts and results
 plugins/kk*/          4 platform packs plus the kkui pack, each its own plugin, 21 skills in total (kkui-review ships kkui.js)
+evidence/             What each technical claim in the skills rests on (Chinese)
 licenses/             Full third-party licenses
 tests/                Self-tests
 ```
@@ -324,9 +334,10 @@ When releasing, bump the version in every plugin manifest, the marketplace and t
 2. Write the entry skill `skills/kk<platform>/SKILL.md`, put specialist skills next to it, and list each one in the entry skill's table.
 3. Add an entry to both `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`.
 4. Add the entry skill's name to the packs line in `rules/knifelfskill.md`.
-5. If you distilled someone else's work, credit it at the end of the skill and update `THIRD_PARTY_NOTICES.md`.
+5. Back every technical claim with docs, source or a run, and add a line for it in `evidence/`. If it holds only for some library or version, say which in the skill. An upstream skill shows where a line came from, not that it is true.
+6. If you distilled someone else's work, credit it at the end of the skill and update `THIRD_PARTY_NOTICES.md`.
 
-`node --test` reports any step you missed.
+`node --test` reports any step you missed, except 5.
 
 ## Credits
 

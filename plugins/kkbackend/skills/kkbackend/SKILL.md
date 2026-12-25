@@ -16,7 +16,7 @@ Follow the general skills (kkclarify, kkplan, kktdd, kkdebug, kkverify, kkreview
 
 ## Check first
 
-Language/framework, layering (routes, services, data access), DB and ORM, migration tool, config/secret injection, logging and error conventions, deployment and expected load. Follow existing choices.
+Language/framework, layering (routes, services, data access), DB, driver or ORM, pooler, migration tool (with versions: fixes in the specialist skills differ by them), config/secret injection, logging and error conventions, deployment and expected load. Follow existing choices.
 
 ## Locating code
 
@@ -38,7 +38,7 @@ Use `kklocate` kkgraph. Common entries:
 
 - Business rules: unit tests, table-driven over edges: null, duplicate, both sides of limits, invalid input, insufficient permission.
 - Endpoints: integration tests through HTTP, asserting status, body and DB result; one case table per endpoint.
-- DB tests on a real DB of the same kind (Testcontainers or local); no substitute DB — dialect and constraint behavior differ.
+- DB tests on a real DB of the same kind (Testcontainers or local); no substitute DB: dialect and constraint behavior differ.
 - Replace external services at the network boundary (fake server or recorded responses); don't mock your own business classes.
 - Every bug fix starts with a repro test, especially concurrency and edge bugs.
 
@@ -46,7 +46,7 @@ Use `kklocate` kkgraph. Common entries:
 
 - Read full error logs and stack; join a request's logs by request ID or trace ID.
 - Data issues: check actual DB data and executed SQL (query log or slow-query log), not just code.
-- Intermittent: suspect concurrency first — races, pool exhaustion, duplicate execution from timeout retries.
+- Intermittent: check concurrency early — races, pool exhaustion, duplicate execution from timeout retries.
 - Prod-only: compare config, env vars, data volume, dependency versions.
 
 ## Verify commands
@@ -76,7 +76,7 @@ Changed migrations: run all from scratch on an empty DB and confirm rollback (if
 - Validate all external input at the boundary; always parameterize SQL, never concatenate.
 - Every endpoint does authn and resource-level authz (does this row belong to this user), not just login check.
 - Secrets from env vars or a secret manager; never in code, logs or error responses.
-- Error responses expose no stack or internals; hash passwords with bcrypt/argon2.
+- Error responses expose no stack or internals; hash passwords per `kkbackend-api` section 3.
 - Never delete data-loss-preventing error handling: failed writes must surface, not be swallowed.
 
 ## Sources

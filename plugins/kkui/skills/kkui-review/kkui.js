@@ -280,7 +280,7 @@ const RULES = [
     line(t, _i, _L, f) {
       let m;
       if (f.lang === 'kotlin' && !f.theme && (m = t.match(/\bfontSize\s*=\s*(\d+(?:\.\d+)?)\.sp\b/))) {
-        return num(m[1]) < 12 ? { sev: 'P1', msg: `Font size ${m[1]}sp too small (body ≥ 14sp, min 12sp)` } : { msg: 'Hard-coded fontSize bypasses MaterialTheme.typography. Use type roles (bodyLarge, titleMedium…)' };
+        return num(m[1]) < 11 ? { sev: 'P1', msg: `Font size ${m[1]}sp too small (body ≥ 14sp; Material's smallest style is 11sp)` } : { msg: 'Hard-coded fontSize bypasses MaterialTheme.typography. Use type roles (bodyLarge, titleMedium…)' };
       }
       if (f.lang === 'swift' && (m = t.match(/\.font\(\s*\.system\(\s*size:\s*(\d+(?:\.\d+)?)/))) {
         return num(m[1]) < 11 ? { sev: 'P1', msg: `Font size ${m[1]}pt too small and ignores Dynamic Type` } : { msg: 'Fixed font size ignores Dynamic Type. Use text styles like .body, .headline; for custom fonts use relativeTo:' };
@@ -290,21 +290,22 @@ const RULES = [
       }
       if (f.lang === 'xml' && (m = t.match(/android:textSize="(\d+(?:\.\d+)?)(sp|dp|px|dip)"/))) {
         if (m[2] !== 'sp') return { sev: 'P1', msg: `Font size in ${m[2]} ignores system font scaling. Use sp` };
-        if (num(m[1]) < 12) return { sev: 'P1', msg: `Font size ${m[1]}sp too small (min 12sp)` };
+        if (num(m[1]) < 11) return { sev: 'P1', msg: `Font size ${m[1]}sp too small (Material's smallest style is 11sp)` };
       }
       return false;
     },
   },
   {
     id: 'touch-target', sev: 'P1', langs: ['kotlin', 'swift', 'xml'],
-    msg: 'Touch target below 48dp (Android) / 44pt (iOS)',
+    msg: 'Touch target below 48dp (Android) / 44pt (iOS; P2 from 28pt, Apple\'s minimum)',
     line(t, i, L, f) {
       let m;
       if (f.lang === 'kotlin' && (m = t.match(/\.size\(\s*(\d+)\.dp\s*\)/)) && num(m[1]) < 48 && (/clickable|onClick/.test(t) || /IconButton\(|\.clickable|\.toggleable|\.selectable/.test(win(L, i - 3, i)))) {
         return { msg: `Clickable element is only ${m[1]}dp; Android minimum touch target is 48dp. Shrink the icon, not the button, or use minimumInteractiveComponentSize()` };
       }
       if (f.lang === 'swift' && (m = t.match(/\.frame\(\s*width:\s*(\d+)\s*,\s*height:\s*(\d+)/)) && Math.min(num(m[1]), num(m[2])) < 44 && /Button\s*[({]|\.onTapGesture/.test(win(L, i - 4, i)) && !/contentShape/.test(win(L, i, i + 3))) {
-        return { msg: `Touch target ${m[1]}×${m[2]}; iOS minimum is 44×44pt. Add padding plus .contentShape(Rectangle()); don't just shrink the icon` };
+        const sev = Math.min(num(m[1]), num(m[2])) < 28 ? 'P1' : 'P2';
+        return { sev, msg: `Touch target ${m[1]}×${m[2]}; Apple's default is 44×44pt, its minimum 28×28. Add padding plus .contentShape(Rectangle()); don't just shrink the icon` };
       }
       return false;
     },

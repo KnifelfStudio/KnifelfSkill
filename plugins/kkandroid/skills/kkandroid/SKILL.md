@@ -20,10 +20,10 @@ Workflow stays generic (kkclarify, kkplan, kktdd, kkdebug, kkverify, kkreview). 
 
 ## Generic workflow on Android
 
-- **Before coding**: check module layout in `settings.gradle(.kts)`, `libs.versions.toml`, minSdk/targetSdk, Compose vs View, DI approach, async approach (coroutines, Flow, RxJava). New code follows existing choices.
+- **Before coding**: check module layout in `settings.gradle(.kts)`, `libs.versions.toml`, minSdk/targetSdk, Compose vs View, DI approach, async approach (coroutines, Flow, RxJava), and the libraries for images, JSON and network with their versions. New code follows existing choices; fixes in the specialist skills differ per library and version.
 - **Seven-step ladder**: first what Jetpack/platform provide (`ViewModel`, `SavedStateHandle`, `DataStore`, `WorkManager`, `Room`, Activity Result API, Photo Picker), then installed libs. No base class for one screen; no interface for a single-implementation repository unless tests must swap it.
 - **TDD**: business logic in framework-free classes, JVM unit tests (`src/test`); coroutines with `runTest` plus `Dispatchers.setMain`; table-driven via `listOf(input to expected).forEach`. Layering and frameworks: `kkandroid-testing`.
-- **Debug**: read full `adb logcat` and `Caused by` first; suspect R8 first only when it reproduces in release only; config changes and process-death restore are common root causes, reproduce with developer option "Don't keep activities". ANR → `kkandroid-anr`.
+- **Debug**: read full `adb logcat` and `Caused by` first; suspect R8 first only when it reproduces in release only; ANR → `kkandroid-anr`.
 - **Verify** (run tasks the project actually has; exit code decides):
 
   ```bash
@@ -51,7 +51,7 @@ Use `kklocate`'s kkgraph; it also indexes XML resources. Common Android entry po
 - **Views**: `explore view_id` finds both `@+id/x` in layouts and `R.id.x` in code; ViewBinding fields are camelCase (`btn_ok` → `binding.btnOk`), search with `find btn ok`.
 - **Screens**: Manifest Activities, nav routes (NavKey, route strings), `@Composable` screen functions like `XxxScreen`, then follow `XxxViewModel` to the data layer.
 - **Modules**: `include` and `project(":core:data")` in `settings.gradle(.kts)`; confirm which module holds the code first.
-- **DI**: `explore InterfaceName`; find Hilt `@Binds`, `@Provides` and implementations in references.
+- **DI**: `explore InterfaceName`; then follow the project's DI: Hilt or Dagger `@Binds`, `@Provides`; Koin `single`, `factory`, `viewModel` in its modules; hand-written containers.
 
 ## Not covered
 

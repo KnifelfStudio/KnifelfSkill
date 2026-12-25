@@ -52,4 +52,4 @@ Stop and verify when:
 | "I'm confident" | Confidence isn't evidence. |
 | "Skip it just this once" | No exceptions. |
 | "Lint passed" | Lint isn't a compile, let alone a test. |
-| "Tiny change" | Tiny changes break too; running takes seconds. |
+| "Tiny change" | Tiny changes break too; run it. |

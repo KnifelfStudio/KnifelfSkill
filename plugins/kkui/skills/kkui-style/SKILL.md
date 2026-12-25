@@ -5,7 +5,7 @@ description: Pick a style, palette, type scale and spacing that avoid AI default
 
 # UI style
 
-Goal: a UI that looks like this product's own, not an "AI-generated SaaS template". Every decision needs a reason; unjustified defaults (indigo/violet, Inter, `rounded-2xl`, three feature cards) are where AI look comes from.
+Goal: a UI that looks like this product's own, not an "AI-generated SaaS template". Every decision needs a reason; unjustified defaults (indigo/violet, Inter, `rounded-2xl`, three feature cards) make it look generated. The values below are defaults for projects without a design system, not standards; contrast and touch-target numbers are the exceptions (sources in `kkui-review`'s rules.md).
 
 ## 1. Check what exists
 

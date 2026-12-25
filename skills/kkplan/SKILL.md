@@ -38,6 +38,7 @@ Files: create `path/a`; modify `path/b:line range`; test `tests/path/c`
 - **Minutes per step**: one thing per step.
 - **No gaps**: no "TODO", "fill in later", "same as task 3". Every step names files, key code and commands.
 - **Filter tasks with the ladder**: run each task through the seven-step ladder; drop unneeded ones, name what to reuse.
+- **Checked facts**: library APIs, config keys and commands come from the versions the project resolves, looked up in their docs or source. Note the version in the task; mark what you couldn't check.
 - **Lean tests**: one behavior per test, table-driven edges, no tests for trivial changes.
 - **Bottom-up**: dependencies first; after every task the repo builds and tests pass.
 

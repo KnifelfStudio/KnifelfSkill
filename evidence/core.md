@@ -1,0 +1,99 @@
+# core 依据清单
+
+查证日期：2026-12-25。结论的含义见 [README.md](README.md)。
+
+## core rules / kk
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| 技能路由、七步阶梯、四条铁律、强度档位、测试求精 | 约定，不是事实 | 本项目的流程选择，思路来自 Superpowers 和 Ponytail |
+| 给修法前先看项目用的库和版本（新加的"先有证据"规则） | 分库或版本，已补 | 本次按你的要求加入；整份规范仍低于 Codex 的 2500 token 上限（测试把关） |
+| Codex 和 omp 没有 ultracode | 属实 | codex 和 omp 源码中没有这个开关 |
+| ultracode 可由 /effort、--effort、设置项、关键词打开；关键词放进反引号不算 | 属实 | code.claude.com workflows、model-config |
+| 关掉 dynamic workflows 后 ultracode 失效；workflowKeywordTriggerEnabled=false 时关键词不算 | 属实 | code.claude.com workflows、settings-reference |
+| hook 输入里看不到 ultracode 状态 | 属实 | code.claude.com hooks：effort 字段只有 low 到 max |
+
+## kktdd
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| 先写失败测试、红绿整理、写了实现就删掉重来 | 约定，不是事实 | 流程选择 |
+| "没有测试框架就用语言自带的：pytest、JUnit" | 有误，已改 | pytest 和 JUnit 都是第三方库。改成 node:test、unittest、go test、cargo test、Swift Testing；JVM 没有自带的，要用就说明是新依赖 |
+| "写个测试只要半分钟"、"后补的测试什么也证明不了" | 没依据，已删或改口 | 没有依据的数字和断言，已改口 |
+
+## kkdebug
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| 四步找根因、三次失败就停 | 约定，不是事实 | 流程选择 |
+| "把相关库的文档读完" | 分库或版本，已补 | 同一现象换个库或版本修法就不同，补上先查项目实际解析到的库和版本，再读那一版的文档或源码 |
+| "流程比乱试更快"、"多半是设计问题"、"花两分钟确认" | 没依据，已删或改口 | 没有依据，已删或改口 |
+
+## kkverify
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| 没跑命令不说完成；证据对照表 | 约定，不是事实 | 流程选择 |
+| 改了代码没跑测试就想结束时拦一次 | 属实 | 本仓库自测（完成拦截的动作序列表） |
+| "跑一下只要几秒" | 没依据，已删或改口 | 没有依据，已删 |
+
+## kkclarify / kkplan / kksubagent
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| 一次问一个问题、方案对比、任务拆分、独立审查 | 约定，不是事实 | 流程选择 |
+| hook 把 docs/knifelfskill/ 加进 .git/info/exclude；.gitignore 里写 ! 可以改回 | 属实 | 本仓库自测 |
+| "确认只要几秒" | 没依据，已删或改口 | 没有依据，已改口 |
+| 计划里的接口、配置和命令 | 分库或版本，已补 | 补上：按项目解析到的版本查过再写，查不了要标明 |
+| "Codex 要先开启 multi-agent 才有子 agent" | 有误，已改 | codex features/src/lib.rs：multi_agent 默认开启 |
+
+## kkreview / kkaudit
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| 审查顺序、分级、报告格式 | 约定，不是事实 | 流程选择 |
+| 对库或平台行为下结论 | 分库或版本，已补 | 补上：按项目用的版本核对，查不了就在问题里说明 |
+
+## kkpr
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| "gh pr view --comments 能读到未处理意见" | 有误，已改 | gh 源码 pr/view：只含会话评论和 review 总评，不含代码行上的评论。补上读取行内评论的接口 |
+| 最多五轮、不合并、先征得同意 | 约定，不是事实 | 流程选择 |
+
+## kkdebt
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| "跳过 .git 和被忽略的文件"（用 git grep） | 有误，已改 | 实测：git grep 还会漏掉未跟踪的新文件。命令加上 --untracked |
+
+## kkinit
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| Claude Code 通过 @AGENTS.md 引用读一次 | 属实 | code.claude.com memory |
+| Codex 默认不读 CLAUDE.md | 属实 | codex config_toml.rs：后备文件名默认是空表 |
+| 同一目录有 AGENTS.md 时 omp 不再读 CLAUDE.md | 属实 | omp docs/context-files.md：每层目录只取一个文件；上一版装机时实测过 |
+| --target CLAUDE.local.md | 分库或版本，已补 | Claude Code 2.1.277 起会直接读 AGENTS.md，但有 CLAUDE.local.md 时默认就不读了，补上提醒 |
+| 重跑不丢用户文字、检查路径和长度 | 属实 | 本仓库自测 |
+
+## kklocate
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| 建索引约一秒每千文件 | 属实 | 实测：nowinandroid 419 个文件 0.22 s，excalidraw 858 个文件 0.65 s |
+| 超过 1 MB 和压缩成一行的文件不建索引；支持的语言列表；引用用 git grep | 属实 | kkgraph.js 源码 |
+| "再不行就用 Grep、Glob 工具" | 有误，已改 | code.claude.com tools-reference：macOS、Linux 上默认没有这两个工具，改成按宿主有什么用什么 |
+| Glob 没有忽略大小写的参数 | 属实 | code.claude.com tools-reference |
+| 装了语言服务器插件才有 LSP | 属实 | code.claude.com tools-reference |
+
+## README 和 hook
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| SessionStart 的 startup、resume、clear、compact、fork；Stop 的 stop_hook_active | 属实 | code.claude.com hooks |
+| Codex 把超过约 2500 token 的 hook 输出写到文件 | 属实 | codex hooks/src/output_spill.rs |
+| omp 读 hooks/pre 和 hooks/post，用 pi.on 订阅 | 属实 | omp docs/hooks.md、discovery/claude-plugins.ts |
+| 代码图谱的文件数和符号数 | 属实 | 重测 nowinandroid 419 / 2080，excalidraw 858 / 11114，和表里基本一致 |
+| 扫描器的命中数：40、25、2、4 | 属实 | 重测结果相同 |
+| 评测数字 8.3 对 15.5、8/8 对 2/8 | 属实 | eval/results 原始记录重新汇总；样本小，README 已写明 |

@@ -30,7 +30,7 @@ The env var beats the file. Claude Code, Codex and omp all read both.
 
 ## Help
 
-Argument `help` or none: show this in the user's language. First line: `KnifelfSkill 0.12.2 · level <current level>`. Then the three tables. Write commands the way this host takes them: Claude Code `/kkreview`, Codex `$kkreview`, omp `/skill:kkreview`.
+Argument `help` or none: show this in the user's language. First line: `KnifelfSkill 0.13.0 · level <current level>`. Then the three tables. Write commands the way this host takes them: Claude Code `/kkreview`, Codex `$kkreview`, omp `/skill:kkreview`.
 
 **You call these**
 

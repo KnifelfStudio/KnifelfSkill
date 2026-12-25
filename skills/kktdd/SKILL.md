@@ -30,17 +30,17 @@ Stop the most bugs with the least test code:
 - **Don't mock what can run for real**: mock only slow or nondeterministic deps like network, time, randomness.
 - **Allocate by risk**: branches, parsing, money, security, data writes must be tested; every bug fix needs a reproducing test first. Copy text, pure renames, config changes need none.
 - **Delete duplicate tests**: two tests catching the same failure → keep one.
-- New project without a test framework: use the language's built-in (`node:test`, `pytest`, `go test`, JUnit); don't add a framework just for tests.
+- New project without a test framework: use the built-in one (`node:test`, Python `unittest`, `go test`, `cargo test`, Swift Testing or XCTest). No built-in one (JVM, Android): the ecosystem's default such as JUnit, and tell the user it's a new dependency.
 
 ## Excuses
 
 | Excuse | Reality |
 |------|------|
-| "Too simple to test" | Simple code breaks; a test takes half a minute. |
-| "Implement now, test later" | Tests written after pass immediately and prove nothing. |
+| "Too simple to test" | Simple code breaks too; its test is just as simple. |
+| "Implement now, test later" | A test that has never failed doesn't show it can catch the bug. |
 | "I tested it by hand" | Manual checks leave no record and won't rerun next change. |
 | "Deleting written code is wasteful" | The time is spent; untrustworthy code is the waste. |
-| "This is hard to test" | Hard to test means hard to use; fix the design. |
+| "This is hard to test" | Often a sign the design is hard to use too; look there first. |
 | "Tests add lots of code" | Use tables; one test covers a whole set of edges. |
 | "Existing code has no tests" | Add tests wherever you change it. |
 

@@ -17,7 +17,7 @@ Workflow still follows the general skills (kkclarify, kkplan, kktdd, kkdebug, kk
 
 ## Check first
 
-Deployment target (iOS version), SwiftUI or UIKit, dependency manager (SPM, CocoaPods), concurrency model (async/await, Combine, callbacks), whether Swift 6 strict concurrency is on. New code follows existing choices.
+Deployment target (iOS version), Xcode and Swift version, SwiftUI or UIKit, dependency manager (SPM, CocoaPods), concurrency model (async/await, Combine, callbacks), whether Swift 6 strict concurrency is on. New code follows existing choices. The specialist skills mark which iOS, Swift or Xcode an API needs; an API without a mark: check its availability in Apple's docs before using it.
 
 ## Locating code
 
@@ -29,7 +29,7 @@ Use `kklocate`'s kkgraph. Common iOS entry points:
 
 ## Seven-step ladder, iOS
 
-- Use system frameworks first: `Codable`, `URLSession` async API, `Observation` (`@Observable`), `UserDefaults`, `FileManager`, `Foundation` formatters (`formatted()`).
+- Use system frameworks first: `Codable`, `URLSession` async API, `Observation` (`@Observable`, iOS 17+), `UserDefaults`, `FileManager`, `Foundation` formatters (`formatted()`).
 - No new library if an existing one does it; no unrequested generic networking wrapper.
 - No protocol with a single implementation unless tests must substitute it (then extract only the methods tests need).
 
@@ -54,7 +54,8 @@ Run what fits the project; exit code decides:
 
 ```bash
 swift test                                   # Swift Package
-xcodebuild test -scheme <Scheme> -destination 'platform=iOS Simulator,name=iPhone 16'
+xcrun simctl list devices available            # pick a simulator this Xcode has
+xcodebuild test -scheme <Scheme> -destination 'platform=iOS Simulator,name=<device>'
 xcodebuild build -scheme <Scheme> -destination 'generic/platform=iOS'
 swiftlint                                    # if configured
 ```

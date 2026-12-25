@@ -12,9 +12,10 @@ Read-only: report, don't edit project files (edit only after user agrees; then `
 Check app module `build.gradle(.kts)` and `gradle.properties`:
 
 - **AGP 9.3+**: `optimization { enable = true }` in release enables code shrinking, resource shrinking and `proguard-android-optimize.txt` at once. If present, don't report those three missing or suggest the old form.
-- **AGP < 9.3**: release needs `isMinifyEnabled = true`, `isShrinkResources = true`, and `getDefaultProguardFile("proguard-android-optimize.txt")` (not the non-optimize one). May suggest upgrading to 9.3 for the new DSL.
+- **AGP < 9.3**: release needs `isMinifyEnabled = true`, `isShrinkResources = true`, and `getDefaultProguardFile("proguard-android-optimize.txt")` (not the non-optimize one, which AGP 9 no longer supports). May suggest upgrading to 9.3 for the new DSL.
 - **R8 full mode**: default since AGP 8.0; `gradle.properties` must not contain `android.enableR8.fullMode=false`; before 8.0 set it true explicitly.
 - **Optimized resource shrinking**: AGP 8.12/8.13 need `android.r8.optimizedResourceShrinking=true`; default from 9.0.
+- **AGP 9 and constructors**: `android.r8.strictFullModeForKeepRules` is on by default, so `-keep class A` alone no longer keeps A's no-arg constructor. Classes created by reflection need `-keep class A { <init>(); }`.
 
 ## 2. Common redundant or harmful rules
 
@@ -40,9 +41,18 @@ To score each rule's size impact, use the official r8-analyzer skill: on AGP 9.3
 2. **Retrace the stack**: `retrace <module>/build/outputs/mapping/<variant>/mapping.txt stack.txt` (in the SDK's `cmdline-tools/<version>/bin/`). Use the `mapping.txt` of the build that crashed; every build overwrites it.
 3. **Match the symptom**:
    - `ClassNotFoundException`, `NoClassDefFoundError`, `NoSuchMethod*`, `NoSuchField*`: something reached by reflection, JNI or a string name was removed or renamed. Find the lookup (`Class.forName`, `::class`, native code).
-   - Parsed fields null or JSON keys wrong, no exception: serialized fields were renamed or removed.
+   - Parsed fields null or JSON keys wrong, no exception, or `Abstract classes can't be instantiated`: serialized classes or fields were renamed or removed. The fix depends on the JSON library, next table.
    - Resource missing: its name is built at runtime (`getIdentifier`) and resource shrinking dropped it. List it under `tools:keep` in a keep file such as `res/raw/keep_<package>.xml`.
-4. **Prove it**: `configuration.txt` next to `mapping.txt` shows every merged rule; a temporary `-printusage <file>` rule lists the removed code.
+
+   | JSON library in use | Survives R8 on its own | Needs work |
+   |------|------|------|
+   | Gson 2.11+ | fields with `@SerializedName` in classes R8 can see are used | annotate every serialized field; or keep the model classes. Before 2.11 the library ships no such rules: copy them from Gson's troubleshooting guide |
+   | Moshi with codegen (`@JsonClass(generateAdapter = true)`) | yes | enums: `@JsonClass(generateAdapter = false)` |
+   | Moshi with `KotlinJsonAdapterFactory` | no | keep rules for the model classes, or switch them to codegen |
+   | kotlinx.serialization | yes | classes whose companion object has a custom name: the rule in its README |
+   | Another one | unknown | read that version's docs and the rules inside its artifact (`META-INF/proguard`, `META-INF/com.android.tools`) |
+
+4. **Prove it**: `configuration.txt` next to `mapping.txt` shows every merged rule.
 5. **Fix narrowly**: `@Keep` or a rule for that exact class and member. Never keep a whole package or turn R8 off. Rebuild release and rerun the crashing flow.
 
 ## Report format
@@ -51,4 +61,4 @@ Groups: "Config issues", "Removable rules", "Narrowable rules". Each item: file 
 
 ## Source
 
-Distilled from [android/skills](https://github.com/android/skills) `performance/r8-analyzer` and its references (Google LLC, Apache-2.0), rewritten; section 4 added from the Android developer docs.
+Distilled from [android/skills](https://github.com/android/skills) `performance/r8-analyzer` and its references (Google LLC, Apache-2.0), rewritten; section 4 added from the Android developer docs and each JSON library's own docs.

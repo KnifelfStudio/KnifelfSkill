@@ -36,6 +36,6 @@ Rules and style knowledge distilled from [nextlevelbuilder/ui-ux-pro-max-skill](
 
 Not copied, and why:
 
-- **Palettes**: 179 of the original's 194 palettes use Tailwind defaults as primary; for the "AI/chatbot" category it recommends purple `#6366F1`/`#7C3AED`, while its own anti-pattern table says "avoid AI purple/pink gradients" 14 times. Default palettes are a main source of AI look, so this pack keeps only "color direction by category" and derives palettes from the brand color.
+- **Palettes**: 179 of the original's 194 palettes use Tailwind defaults as primary; for the "AI/chatbot" category it recommends purple `#6366F1`/`#7C3AED`, while its own anti-pattern table lists "AI purple/pink gradients" 14 times. This pack treats default palettes as a main source of AI look, so it keeps only "color direction by category" and derives palettes from the brand color.
 - **Python search script and 1.3 MB CSV library**: need Python, little use in review. Kept: distilled rules and a compact style table.
-- **Installer, MCP config, permissions**: the original's `cli/` installer, `.mcp.json` in `stack/` (an MCP server pulling latest each run), permission-loosening `settings.json` and `setup.sh` were not brought over. The original has no telemetry.
+- **Installer, MCP config, permissions**: the original's `cli/` installer, `.mcp.json` in `stack/` (an MCP server pulling latest each run), permission-loosening `settings.json` and `setup.sh` were not brought over. No telemetry was found in the original (checked at 5d580c3, 2026-12-25).

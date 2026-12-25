@@ -9,7 +9,7 @@ Goal: component APIs stay manageable as requirements grow. Consistent with the s
 
 ## 1. Architecture (high)
 
-- **Don't customize behavior with boolean props.** `<Composer isThread isEditing showAttachments />` combinations grow exponentially, each needing tests. Use composition: callers assemble the parts they need.
+- **Don't customize behavior with boolean props.** `<Composer isThread isEditing showAttachments />` combinations double with each prop. Use composition: callers assemble the parts they need.
 - **Complex components as compound components**: parent shares state via context; children (`Composer.Input`, `Composer.Submit`) own one piece each; callers compose and arrange freely.
 
 ## 2. State management (medium)
@@ -24,6 +24,8 @@ Goal: component APIs stay manageable as requirements grow. Consistent with the s
 - **Compose with children, not render props like `renderHeader`**; use render props only to pass child data back to the caller.
 
 ## 4. React 19 (React 19+ only)
+
+On React 18 and below keep `forwardRef` and `useContext`.
 
 - No `forwardRef`; pass `ref` as a normal prop.
 - `use(Context)` instead of `useContext(Context)`; it also works in conditionals.

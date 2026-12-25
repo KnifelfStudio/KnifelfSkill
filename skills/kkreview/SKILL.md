@@ -33,6 +33,7 @@ Review like the senior dev who gets paged at night if this ships broken. Report 
 ## 3. Verify before reporting
 
 - Every issue needs a concrete scenario: "this input or situation produces this wrong result". No scenario, no report.
+- Claims about a library or platform: check the version the project resolves, in its docs or source. Can't check: say so in the finding.
 - Leanness suggestions: confirm behavior stays the same and no caller depends on it.
 - No style preferences; no old issues unrelated to the change (unless they break it).
 
