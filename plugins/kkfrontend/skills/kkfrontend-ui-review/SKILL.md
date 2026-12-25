@@ -5,9 +5,11 @@ description: "Web UI checklist: accessibility, focus, forms, motion, i18n, hydra
 
 # UI quality review
 
-Reviews have one entry: when `kkui-review` is installed and you didn't come from it, load it instead; it brings you back here for web pages. Coming from it, use the rules below and put findings in its report.
+**Writing pages**: apply the rules below as you write; no report.
 
-Without it: read the user-specified files (ask if none), check each category below. Read-only review; edit only after user approval.
+**Reviewing** has one entry: when `kkui-review` is installed and you didn't come from it, load it instead; it brings you back here for web pages. Coming from it, use the rules below and put findings in its report.
+
+Reviewing without it: read the user-specified files (ask if none), check each category below. Read-only review; edit only after user approval.
 
 ## Rules
 

@@ -1,6 +1,6 @@
 ---
 name: kkfrontend-react-perf
-description: React and Next.js performance rules, from request waterfalls and bundle size to re-renders. Use when writing, reviewing or optimizing React/Next.js code.
+description: "React and Next.js performance: request waterfalls, bundle size, server rendering, re-renders. Use for data fetching, slow pages, large bundles or a performance review."
 ---
 
 # React / Next.js performance

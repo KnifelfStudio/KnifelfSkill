@@ -13,11 +13,12 @@ Skills are written in English; reply, and fill their report templates, in the us
 Before acting, check for a matching KnifelfSkill skill; if one fits, load and follow it. When in doubt, look.
 
 - New feature, behavior change, vague request → `kkclarify`; clear but multi-step → `kkplan`
-- Any new logic or bug fix → `kktdd`
-- Error, failing test, wrong behavior → `kkdebug`
+- Any new logic → `kktdd`
+- Bug, error, failing test, wrong behavior → `kkdebug` first; fix with `kktdd` once the cause is known
 - Where is code, who calls it, what a change affects → `kklocate` (local code graph first, then Grep)
-- Executing a plan with several tasks → `kksubagent`
-- Before saying "done / fixed / tests pass" → `kkverify`. Take verify commands from the "Project commands (KnifelfSkill)" block of AGENTS.md or CLAUDE.md (between `<!-- knifelfskill:init` markers); if it's missing or the user wants project setup → `kkinit`
+- Executing a plan with several tasks → `kksubagent` if the user picks it; ask if they haven't said
+- Before saying "done / fixed / tests pass" → `kkverify`. Take verify commands from the "Project commands (KnifelfSkill)" block of AGENTS.md or CLAUDE.md (between `<!-- knifelfskill:init` markers); if it's missing, find them in build files and CI config and suggest `/kkinit`
+- User asks to set up or document the project → `kkinit`
 - Review a change → `kkreview`; review the whole repo → `kkaudit`; list shortcuts → `kkdebt`
 - Task all the way to a PR → `kkpr`, which only the user can start. If they ask for it in words, don't load or imitate it; tell them to type `/kkpr <task>` (Codex `$kkpr`, omp `/skill:kkpr`)
 - Switch level or help → `kk`

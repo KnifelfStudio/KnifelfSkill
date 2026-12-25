@@ -1,6 +1,6 @@
 ---
 name: kkbackend-api
-description: API design, error handling, auth and zero-downtime migrations (expand-contract). Use when designing or changing APIs, errors, auth or live table schemas.
+description: API design, error handling, auth and zero-downtime schema migrations (expand-contract). Use when designing or changing APIs, errors or auth, or altering a table already in production.
 ---
 
 # APIs, errors, auth, migrations

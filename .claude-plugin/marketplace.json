@@ -9,43 +9,43 @@
   "plugins": [
     {
       "name": "knifelfskill",
-      "description": "Development standards for AI coding agents: clarify, plan, TDD, root-cause debugging, code graph, verify before done, minimal code. On by default every session.",
-      "version": "0.12.0",
+      "description": "Development standards for AI coding agents: clarify, plan, TDD, root-cause debugging, code graph, change review, repo audit, task to PR, verify before done, minimal code. On by default every session.",
+      "version": "0.12.1",
       "source": "./",
       "category": "development"
     },
     {
       "name": "kkfrontend",
       "description": "Frontend pack: React/Next.js performance, UI review and component patterns, distilled from vercel-labs/agent-skills. Requires knifelfskill.",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "source": "./plugins/kkfrontend",
       "category": "development"
     },
     {
       "name": "kkbackend",
       "description": "Backend pack: PostgreSQL, API design, errors, auth and zero-downtime migrations, distilled from supabase/agent-skills and wshobson/agents. Requires knifelfskill.",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "source": "./plugins/kkbackend",
       "category": "development"
     },
     {
       "name": "kkandroid",
       "description": "Android pack: testing, Compose performance, ANR, R8, security and migrations, distilled from android/skills. Requires knifelfskill.",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "source": "./plugins/kkandroid",
       "category": "development"
     },
     {
       "name": "kkios",
       "description": "iOS pack: SwiftUI, accessibility and adaptive layout, Swift concurrency, distilled from twostraws and AvdLee skills. Requires knifelfskill.",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "source": "./plugins/kkios",
       "category": "development"
     },
     {
       "name": "kkui",
       "description": "UI pack: review that removes the AI look (kkui scanner, P0-P3) and style choices for web, Android and iOS, distilled from ui-ux-pro-max-skill. Requires knifelfskill.",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "source": "./plugins/kkui",
       "category": "development"
     }

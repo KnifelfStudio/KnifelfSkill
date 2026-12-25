@@ -1,6 +1,6 @@
 ---
 name: kkpr
-description: "Take a task or issue all the way to a reviewed PR: branch, TDD, verify, push, open PR, review-and-fix loop. Use only when the user invokes /kkpr by name."
+description: "Take a GitHub issue, task or open PR to a cleanly reviewed PR: branch, TDD, verify, push, review-and-fix loop; never merges. Use only when the user invokes /kkpr by name."
 disable-model-invocation: true
 argument-hint: "[issue URL or number | task description | PR URL]"
 ---

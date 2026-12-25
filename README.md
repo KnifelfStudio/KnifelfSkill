@@ -36,7 +36,7 @@ These are the Claude Code forms. In Codex type `$kkreview`, in omp `/skill:kkrev
 | `kktdd` | Test-driven development: red → green → refactor, with a few table-driven tests covering as many edges as possible | Tests and code |
 | `kkdebug` | Systematic debugging: four steps to the root cause; after three failed fixes, stop and question the design | Tests and code |
 | `kklocate` | Find code fast: a local code graph returns definition, source, references and impact in one query, then a search ladder fills the gaps | Index in `.kkgraph/`, never enters git |
-| `kksubagent` | Subagent implementation with independent review: one implementer and one reviewer per task | Code, committed task by task |
+| `kksubagent` | Subagent implementation with independent review: one implementer and one reviewer per task. Runs when you pick it for a plan | Code, committed task by task |
 | `kkverify` | Verify before claiming done: no command run, no output seen, no "done" | Runs tests and builds |
 | Completion gate (hook) | Blocks once when a turn changed code and tries to end without running tests or a build (Claude Code, Codex, omp) | Nothing |
 
@@ -48,7 +48,7 @@ The core skills handle process. The packs cover what models tend to get wrong on
 
 | Pack | Specialist skills | Distilled from |
 |------|-------------------|----------------|
-| `kkandroid` | Testing (`kkandroid-testing`), Compose performance (`kkandroid-compose-perf`), ANR audit and trace triage (`kkandroid-anr`), R8 rules (`kkandroid-r8`), Intent / permission / JNI security (`kkandroid-security`), edge-to-edge, large screens, AGP 9, XML to Compose, Navigation 3 (`kkandroid-modernize`) | Google's [android/skills](https://github.com/android/skills) |
+| `kkandroid` | Testing (`kkandroid-testing`), Compose performance (`kkandroid-compose-perf`), ANR audit and trace triage (`kkandroid-anr`), R8 rules and release-only crashes (`kkandroid-r8`), Intent / permission / JNI security (`kkandroid-security`), edge-to-edge, large screens, AGP 9, XML to Compose, Navigation 3 (`kkandroid-modernize`) | Google's [android/skills](https://github.com/android/skills) |
 | `kkfrontend` | React / Next.js performance (`kkfrontend-react-perf`), web UI checklist (`kkfrontend-ui-review`, included in `kkui-review` when `kkui` is installed), component composition (`kkfrontend-components`) | Vercel's [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
 | `kkbackend` | PostgreSQL best practices (`kkbackend-postgres`), API design, errors, auth and zero-downtime migrations (`kkbackend-api`) | [supabase/agent-skills](https://github.com/supabase/agent-skills), [wshobson/agents](https://github.com/wshobson/agents) |
 | `kkios` | SwiftUI (`kkios-swiftui`), accessibility and window adaptation (`kkios-design`), Swift concurrency (`kkios-concurrency`) | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill), [AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill), [AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) |
@@ -276,6 +276,8 @@ In your projects nothing breaks: blocks written by `ks-init` are still read, and
 | omp | 19.8.12 | Upgraded core plus the Android pack from 0.10.1; `omp render-system` shows the core rules and the AGENTS.md text once, and all skills under their new names. A real omp session loop against a mock model (`eval/omp/run.sh`): no test after an edit is blocked once and the agent then runs the tests; testing after the edit isn't blocked; ignoring the gate is blocked only once; the lite and off notes reach the model | No real model account; the model is a scripted mock, so a real model's reaction to the gate is untested |
 
 0.12.0 (2026-12-25) ran in real Claude Code 2.1.352 sessions: `/kk` help, asking for `kkpr` in words, a web page review that merged both UI checklists, and a plan that stayed out of git. On omp only the git-ignore step was checked, by calling the hook module from a script. Codex was not retested.
+
+0.12.1 (2026-12-25) compared which skills load for 8 easily confused prompts, one run each on 0.12.0 and 0.12.1 in Claude Code 2.1.352: plans no longer start `kksubagent` by themselves, renaming a live column also loads `kkbackend-postgres`, the other six were unchanged. Editing and subagents were turned off. Codex and omp were not retested.
 
 ## How it switches on
 

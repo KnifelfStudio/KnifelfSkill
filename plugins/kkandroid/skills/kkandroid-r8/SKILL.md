@@ -1,9 +1,9 @@
 ---
 name: kkandroid-r8
-description: Review R8 / ProGuard keep rules and release optimization. Use to shrink app size or clean up overly broad keep rules.
+description: Review R8 / ProGuard keep rules and release optimization. Use to shrink app size, clean up broad keep rules, or fix crashes that only happen in release builds.
 ---
 
-# R8 config review
+# R8 config review and release-only crashes
 
 Read-only: report, don't edit project files (edit only after user agrees; then `kkverify` runs a release build and checks key features).
 
@@ -34,10 +34,21 @@ General test: rule for a library → check whether that library version already 
 
 To score each rule's size impact, use the official r8-analyzer skill: on AGP 9.3+ `./gradlew :app:analyzeReleaseR8Config` generates a report, then that skill's scripts convert/analyze it (needs Python and protobuf 6.33.4+). KnifelfSkill doesn't copy the scripts; install the official skill when needed (see `kkandroid`).
 
+## 4. Crashes only in release builds
+
+1. **Confirm R8 is the cause**: with the user's OK, turn off the section 1 settings temporarily and reproduce on a release build. Still crashes: not R8, back to `kkdebug`. Restore the settings afterwards.
+2. **Retrace the stack**: `retrace <module>/build/outputs/mapping/<variant>/mapping.txt stack.txt` (in the SDK's `cmdline-tools/<version>/bin/`). Use the `mapping.txt` of the build that crashed; every build overwrites it.
+3. **Match the symptom**:
+   - `ClassNotFoundException`, `NoClassDefFoundError`, `NoSuchMethod*`, `NoSuchField*`: something reached by reflection, JNI or a string name was removed or renamed. Find the lookup (`Class.forName`, `::class`, native code).
+   - Parsed fields null or JSON keys wrong, no exception: serialized fields were renamed or removed.
+   - Resource missing: its name is built at runtime (`getIdentifier`) and resource shrinking dropped it. List it under `tools:keep` in a keep file such as `res/raw/keep_<package>.xml`.
+4. **Prove it**: `configuration.txt` next to `mapping.txt` shows every merged rule; a temporary `-printusage <file>` rule lists the removed code.
+5. **Fix narrowly**: `@Keep` or a rule for that exact class and member. Never keep a whole package or turn R8 off. Rebuild release and rerun the crashing flow.
+
 ## Report format
 
 Groups: "Config issues", "Removable rules", "Narrowable rules". Each item: file and verbatim rule, why redundant/too broad, suggested fix, prerequisites (e.g. upgrade a library first). Omit empty groups. No boilerplate about R8 benefits.
 
 ## Source
 
-Distilled from [android/skills](https://github.com/android/skills) `performance/r8-analyzer` and its references (Google LLC, Apache-2.0), rewritten.
+Distilled from [android/skills](https://github.com/android/skills) `performance/r8-analyzer` and its references (Google LLC, Apache-2.0), rewritten; section 4 added from the Android developer docs.

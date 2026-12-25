@@ -1,6 +1,6 @@
 ---
 name: kktdd
-description: "Test-driven development with few, sharp tests: red, green, refactor. Use before writing code for any feature, bug fix or behavior change."
+description: "Test-driven development with few, sharp tests: red, green, refactor. Use before writing code for an agreed feature or behavior change, or for a bug whose cause is known."
 ---
 
 # Test-driven development

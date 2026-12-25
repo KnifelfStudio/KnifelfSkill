@@ -1,6 +1,6 @@
 ---
 name: kksubagent
-description: "Run a plan task by task: a fresh subagent implements each with TDD, another reviews it. Use when executing a multi-task plan."
+description: "Carry out a written plan task by task: a fresh subagent implements each with TDD, another reviews it. Use when a plan has several tasks and the user chose subagents."
 ---
 
 # Subagent implement + review

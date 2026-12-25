@@ -1,6 +1,6 @@
 {
   "name": "kkui",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "UI pack: review that removes the AI look (kkui scanner, P0-P3) and style choices for web, Android and iOS, distilled from ui-ux-pro-max-skill. Requires knifelfskill.",
   "author": {
     "name": "KnifelfStudio",
@@ -12,7 +12,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "KnifelfSkill UI",
-    "shortDescription": "UI review and style pack",
+    "shortDescription": "UI review without the AI look, style choices",
     "developerName": "KnifelfStudio",
     "category": "Developer Tools",
     "capabilities": [

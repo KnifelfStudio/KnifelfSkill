@@ -1,6 +1,6 @@
 ---
 name: kkbackend-postgres
-description: "PostgreSQL best practices: indexes, queries, connections, RLS, schema, locking. Use for any Postgres schema, migration or query work."
+description: "PostgreSQL best practices: indexes, queries, connections, RLS, schema, locking. Use for table design, SQL or slow queries; to change a live table, load kkbackend-api too."
 ---
 
 # PostgreSQL best practices
@@ -19,7 +19,7 @@ Use with `kktdd`, `kkverify`: performance claims rest on `EXPLAIN ANALYZE`, not 
 
 - **Always pool** (PgBouncer or platform pool); each connection costs 1–3MB. Pool size ≈ CPU cores × 2 + disks, e.g. ~10 for 4 cores.
 - Transaction mode for most apps; session mode when prepared statements or temp tables are needed.
-- **No named prepared statements in transaction mode** (next request may get another connection): use the driver's unnamed prepares (most ORM defaults), or disable prepares (Node `pg` `prepare: false`, JDBC `prepareThreshold=0`), or use session mode.
+- **No named prepared statements in transaction mode** (next request may get another connection): use the driver's unnamed prepares (most ORM defaults), or disable prepares (Node `pg`: give queries no `name`; postgres.js: `prepare: false`; JDBC: `prepareThreshold=0`), or use session mode.
 - **Don't blindly raise `max_connections`**; size by memory.
 - **Idle timeouts**: `idle_in_transaction_session_timeout` (e.g. 30s) for idle-in-transaction, `idle_session_timeout` for fully idle; with a pool, configure on the pool.
 
@@ -38,6 +38,7 @@ Use with `kktdd`, `kkverify`: performance claims rest on `EXPLAIN ANALYZE`, not 
 - **Index FK columns manually**; Postgres doesn't, so JOINs and cascade deletes are slow otherwise.
 - **All-lowercase identifiers**; no quoted mixed case (`"userId"`) — needs quotes everywhere and breaks ORMs/tools.
 - **Constraints in migrations**: no `add constraint if not exists`; write idempotently by checking `pg_constraint` first.
+- **Changing a live table** (rename, type change, big-table index or constraint): follow `kkbackend-api` section 4, expand-contract.
 - Partition very large tables (time-growing events, logs).
 
 ## 5. Concurrency and locking (medium-high)

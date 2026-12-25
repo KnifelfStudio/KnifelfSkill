@@ -1,6 +1,6 @@
 ---
 name: kkios-design
-description: iOS accessibility, Human Interface Guidelines, adaptive windows, safe areas and localization. Use for Dynamic Type, VoiceOver or resizable layouts.
+description: iOS accessibility, adaptive windows, safe areas, toolbars and localization. Use for Dynamic Type, VoiceOver, iPad or foldable resizing, tab bars, or translated and right-to-left UI.
 ---
 
 # iOS UI: accessibility, adaptivity, localization

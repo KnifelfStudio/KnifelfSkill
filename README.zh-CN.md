@@ -34,7 +34,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `kktdd` | 测试驱动开发：红 → 绿 → 整理，用表驱动的少量测试覆盖尽量多的边界 | 测试和代码 |
 | `kkdebug` | 系统化调试：四步找根因，三次修不好就停下来质疑设计 | 测试和代码 |
 | `kklocate` | 快速定位代码：本地代码图谱一次查出定义、源码、引用和影响面，再按定位阶梯补搜 | 索引放在 `.kkgraph/`，不会进 git |
-| `kksubagent` | 子 agent 实现加独立审查：每个任务一个实现者、一个审查者 | 代码，每个任务提交一次 |
+| `kksubagent` | 子 agent 实现加独立审查：每个任务一个实现者、一个审查者。执行计划时由你选用 | 代码，每个任务提交一次 |
 | `kkverify` | 完成前验证：没跑命令、没看到输出，不说完成 | 运行测试和构建 |
 | 完成拦截（hook） | 一轮里改了代码、之后没跑测试或构建就想结束时拦一次（Claude Code、Codex、omp） | 不动文件 |
 
@@ -46,7 +46,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 
 | 扩展包 | 专项技能 | 提炼自 |
 |-------|---------|-------|
-| `kkandroid` | 测试体系（`kkandroid-testing`）、Compose 性能（`kkandroid-compose-perf`）、ANR 审计与堆栈诊断（`kkandroid-anr`）、R8 规则（`kkandroid-r8`）、Intent/权限/JNI 安全（`kkandroid-security`）、全面屏/大屏/AGP 9/XML 迁 Compose/Navigation 3（`kkandroid-modernize`） | Google 官方 [android/skills](https://github.com/android/skills) |
+| `kkandroid` | 测试体系（`kkandroid-testing`）、Compose 性能（`kkandroid-compose-perf`）、ANR 审计与堆栈诊断（`kkandroid-anr`）、R8 规则和只在 release 出现的崩溃（`kkandroid-r8`）、Intent/权限/JNI 安全（`kkandroid-security`）、全面屏/大屏/AGP 9/XML 迁 Compose/Navigation 3（`kkandroid-modernize`） | Google 官方 [android/skills](https://github.com/android/skills) |
 | `kkfrontend` | React/Next.js 性能（`kkfrontend-react-perf`）、网页界面清单（`kkfrontend-ui-review`，装了 `kkui` 时并入 `kkui-review`）、组件组合模式（`kkfrontend-components`） | Vercel 的 [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
 | `kkbackend` | PostgreSQL 最佳实践（`kkbackend-postgres`）、接口/错误/鉴权/零停机迁移（`kkbackend-api`） | [supabase/agent-skills](https://github.com/supabase/agent-skills)、[wshobson/agents](https://github.com/wshobson/agents) |
 | `kkios` | SwiftUI（`kkios-swiftui`）、可访问性与窗口适配（`kkios-design`）、Swift 并发（`kkios-concurrency`） | [twostraws/SwiftUI-Agent-Skill](https://github.com/twostraws/SwiftUI-Agent-Skill)、[AvdLee/SwiftUI-Agent-Skill](https://github.com/AvdLee/SwiftUI-Agent-Skill)、[AvdLee/Swift-Concurrency-Agent-Skill](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) |
@@ -274,6 +274,8 @@ omp plugin install kkandroid@knifelfskill
 | omp | 19.8.12 | 从 0.10.1 升级核心和 Android 包；`omp render-system` 里核心规范和 AGENTS.md 的内容都只出现一次，技能都是新名字。用假的模型接口跑了真实会话循环（`eval/omp/run.sh`）：改完不测会被拦一次、助手接着跑了测试；改完就测不拦；被拦后仍不测只拦一次就放行；lite 和 off 的提示都送到了模型 | 没有真实模型账号，模型是脚本化的假接口，没测真模型被拦后的反应 |
 
 0.12.0（2026-12-25）在 Claude Code 2.1.352 的真实会话里跑过：`/kk` 帮助、用文字提到 `kkpr`、把两份界面清单合并的网页审查、写出的计划不进 git。omp 只用脚本调用 hook 模块查了忽略这一步。Codex 没有重新测。
+
+0.12.1（2026-12-25）在 Claude Code 2.1.352 里用 8 句容易混淆的话比过选中的技能，0.12.0 和 0.12.1 各跑一次：执行计划不再自动用 `kksubagent`，给线上表改列名时还会加载 `kkbackend-postgres`，其余六句没有变化。测试时关掉了编辑和子 agent。Codex 和 omp 没有重新测。
 
 ## 自动生效的原理
 

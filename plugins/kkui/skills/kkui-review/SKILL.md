@@ -1,6 +1,6 @@
 ---
 name: kkui-review
-description: Review a UI for AI-look and real defects with the kkui scanner plus a manual checklist, graded P0-P3. Use for "review my UI", design audits or screenshots.
+description: "Read-only UI review for web, Android and iOS: accessibility, usability and AI-generated look, graded P0-P3. Use for \"review my UI\", accessibility or design audits, or screenshots."
 argument-hint: "[files | screens | screenshot]"
 ---
 

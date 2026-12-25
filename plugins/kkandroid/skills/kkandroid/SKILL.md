@@ -33,7 +33,15 @@ Workflow stays generic (kkclarify, kkplan, kktdd, kkdebug, kkverify, kkreview). 
   ./gradlew connectedDebugAndroidTest   # when a device exists and the change touches instrumented tests
   ```
 
-- **Extra review checks**: lifecycle leaks (long-lived objects holding Activity/View, binding used after `onDestroyView`), main-thread I/O, `GlobalScope` and coroutines not lifecycle-bound, UI collecting Flow without `repeatOnLifecycle`, state lost on process death, API above minSdk without version check, targetSdk upgrade behavior changes (notification permission, foreground service types, exact alarms, scoped storage). All security → `kkandroid-security`. With the UI pack installed, visual style and AI look (template palettes, gradients, emoji icons, hardcoded colors/sizes) → `kkui-review`.
+- **Extra review checks**: lifecycle leaks (long-lived objects holding Activity/View, binding used after `onDestroyView`), main-thread I/O, `GlobalScope` and coroutines not lifecycle-bound, UI collecting Flow without `repeatOnLifecycle`, state lost on process death, API above minSdk without version check, targetSdk upgrade behavior changes (notification permission, foreground service types, exact alarms, scoped storage). Components, Intents, permissions, JNI → `kkandroid-security`; other security → the floor below. With the UI pack installed, visual style and AI look (template palettes, gradients, emoji icons, hardcoded colors/sizes) → `kkui-review`.
+
+## Security floor (Android)
+
+- Tokens and passwords never in plain `SharedPreferences`, files or external storage: encrypt with an AndroidKeyStore key. `EncryptedSharedPreferences` is deprecated; don't add it to new code. No secrets in code, resources or `BuildConfig`.
+- No cleartext traffic to production hosts (`usesCleartextTraffic`, `cleartextTrafficPermitted`; on by default up to API 27). Never a trust-all `TrustManager` or `HostnameVerifier`; debug CAs go in `<debug-overrides>`.
+- WebView: load only allowlisted hosts; JavaScript and file access off unless needed; `addJavascriptInterface` only for content you control; never `proceed()` in `onReceivedSslError`.
+- Never log tokens or personal data; keep secrets out of backups (`allowBackup`, backup rules).
+- Validate every deep link and Intent parameter.
 
 ## Locating code
 

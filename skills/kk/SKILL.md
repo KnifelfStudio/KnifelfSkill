@@ -30,7 +30,7 @@ The env var beats the file. Claude Code, Codex and omp all read both.
 
 ## Help
 
-Argument `help` or none: show this in the user's language. First line: `KnifelfSkill 0.12.0 · level <current level>`. Then the three tables. Write commands the way this host takes them: Claude Code `/kkreview`, Codex `$kkreview`, omp `/skill:kkreview`.
+Argument `help` or none: show this in the user's language. First line: `KnifelfSkill 0.12.1 · level <current level>`. Then the three tables. Write commands the way this host takes them: Claude Code `/kkreview`, Codex `$kkreview`, omp `/skill:kkreview`.
 
 **You call these**
 
@@ -50,9 +50,9 @@ Argument `help` or none: show this in the user's language. First line: `KnifelfS
 | `kkclarify` | New feature or vague request, before coding | Design note in `docs/knifelfskill/specs/`, ignored by git locally |
 | `kkplan` | Clear multi-step task | Plan in `docs/knifelfskill/plans/`, ignored by git locally |
 | `kktdd` | Any new logic or bug fix | Tests and code |
-| `kkdebug` | Error, failing test, wrong behavior | Tests and code |
+| `kkdebug` | Bug, error, failing test, wrong behavior | Tests and code |
 | `kklocate` | Where is code, who calls it, what a change affects | Index in `.kkgraph/`, ignored by git |
-| `kksubagent` | Carrying out a plan with several tasks | Code, committed task by task |
+| `kksubagent` | Carrying out a plan with several tasks, if you choose subagents | Code, committed task by task |
 | `kkverify` | Before saying "done" | Runs tests and builds |
 
 **Platform packs** (load on their own in matching projects; you can also call each skill)
@@ -62,7 +62,7 @@ Argument `help` or none: show this in the user's language. First line: `KnifelfS
 | `kkui` | Any UI: web, Android, iOS | `kkui-review` review a page or screen, graded P0–P3, read-only; `kkui-style` pick style, colors, type |
 | `kkfrontend` | Web frontend | `kkfrontend-react-perf` React/Next.js speed; `kkfrontend-components` component APIs; `kkfrontend-ui-review` web UI checklist, included in `kkui-review` |
 | `kkbackend` | Servers, APIs, databases | `kkbackend-api` APIs, errors, auth, live migrations; `kkbackend-postgres` PostgreSQL |
-| `kkandroid` | Android | `kkandroid-testing` tests; `kkandroid-compose-perf` Compose jank; `kkandroid-anr` ANR; `kkandroid-r8` app size and keep rules; `kkandroid-security` components, intents, permissions; `kkandroid-modernize` edge-to-edge, large screens, AGP 9, Navigation 3 |
-| `kkios` | iOS and other Apple platforms | `kkios-swiftui` SwiftUI; `kkios-design` accessibility, window sizes, localization; `kkios-concurrency` Swift concurrency |
+| `kkandroid` | Android | `kkandroid-testing` tests; `kkandroid-compose-perf` Compose jank; `kkandroid-anr` ANR; `kkandroid-r8` app size, keep rules, release-only crashes; `kkandroid-security` components, intents, permissions; `kkandroid-modernize` edge-to-edge, large screens, AGP 9, Navigation 3 |
+| `kkios` | iOS | `kkios-swiftui` SwiftUI; `kkios-design` accessibility, window sizes, localization; `kkios-concurrency` Swift concurrency |
 
 Show rows only for installed packs (those in your available skills). Name the rest in one line as installable: `<pack>@knifelfskill`.

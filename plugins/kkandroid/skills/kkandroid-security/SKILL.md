@@ -1,6 +1,6 @@
 ---
 name: kkandroid-security
-description: "Harden Android components: exported components, intents, PendingIntent, ContentProvider, permissions, JNI. Use when writing or reviewing such code."
+description: "Harden Android code: exported components, intents, PendingIntent, ContentProvider, broadcasts, permissions, JNI. Use when writing or reviewing any of these."
 ---
 
 # Android security
