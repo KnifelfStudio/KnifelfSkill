@@ -277,6 +277,8 @@ omp plugin install kkandroid@knifelfskill
 
 0.12.1（2026-12-25）在 Claude Code 2.1.352 里用 8 句容易混淆的话比过选中的技能，0.12.0 和 0.12.1 各跑一次：执行计划不再自动用 `kksubagent`，给线上表改列名时还会加载 `kkbackend-postgres`，其余六句没有变化。测试时关掉了编辑和子 agent。Codex 和 omp 没有重新测。
 
+0.12.2（2026-12-25）用一个小样例页面比过 `kkandroid-compose-perf` 写出的 Compose 性能计划，0.12.1 跑 5 次、0.12.2 跑 9 次（Claude Code 2.1.352，Opus、Sonnet、Haiku）。没有效果的任务变少：给单一类型列表加常量 `contentType` 从 4/5 降到 0/9，换成 `onPlaced` 从 5/5 降到 0/9；真正逐帧重组的 `contentPadding` 动画，给出修法的从 1/5 升到 9/9。换成没有问题的样例，0.12.2 有 4/4 次不提代码改动，0.12.1 有 2/2 次仍然列了任务。样例不能编译，也没有真机数据。Codex 和 omp 没有重新测。
+
 ## 自动生效的原理
 
 核心规范只有一份：`rules/knifelfskill.md`。

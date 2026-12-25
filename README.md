@@ -279,6 +279,8 @@ In your projects nothing breaks: blocks written by `ks-init` are still read, and
 
 0.12.1 (2026-12-25) compared which skills load for 8 easily confused prompts, one run each on 0.12.0 and 0.12.1 in Claude Code 2.1.352: plans no longer start `kksubagent` by themselves, renaming a live column also loads `kkbackend-postgres`, the other six were unchanged. Editing and subagents were turned off. Codex and omp were not retested.
 
+0.12.2 (2026-12-25) compared the Compose performance plans that `kkandroid-compose-perf` writes for a small sample screen, 5 runs on 0.12.1 and 9 on 0.12.2 (Opus, Sonnet and Haiku in Claude Code 2.1.352). Tasks with no effect: a constant `contentType` on single-type lists went from 4/5 to 0/9, swapping in `onPlaced` from 5/5 to 0/9. Fixing the animated `contentPadding` that recomposes every frame went from 1/5 to 9/9. On a sample with nothing to fix, 0.12.2 proposed no code change in 4/4 runs; 0.12.1 still listed tasks in 2/2. The samples don't compile and nothing was measured on a device. Codex and omp were not retested.
+
 ## How it switches on
 
 The core rules live in one file: `rules/knifelfskill.md`.
