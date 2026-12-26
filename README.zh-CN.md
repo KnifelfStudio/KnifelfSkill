@@ -41,6 +41,15 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 
 设计说明和计划不提交：写第一份时，hook 会把 `docs/knifelfskill/` 加进这个仓库的本地忽略列表（`.git/info/exclude`），不改你的 `.gitignore`。想让它们进 git，就在 `.gitignore` 里写一行 `!docs/knifelfskill/`。以前提交过的文件仍然被跟踪。
 
+### 装上之后有什么变化
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="eval/charts/test-first.zh.dark.svg">
+  <img alt="各场景先写测试、看到失败再改的比例：装插件 33/33 次，不装 5/42 次。" src="eval/charts/test-first.zh.light.svg">
+</picture>
+
+14 个场景里，装插件时 33 次全都先写测试、看到失败再改代码，不装是 42 次里有 5 次。样本小，一个模型，不是真实安装。[看完整报告](eval/report.zh-CN.md)。
+
 ### 技能的依据
 
 技能里的技术说法在 2026-12-25 对过官方文档、库的源码或实际运行。[evidence/](evidence/README.md) 列出结论、出处和版本，只有上游技能这么写、找不到别的依据的，已经删掉，也列在里面。这些文件放在技能外面，不占会话的 token。

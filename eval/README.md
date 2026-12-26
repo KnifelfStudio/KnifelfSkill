@@ -67,7 +67,11 @@ What changed in 0.14.0 because of these numbers:
 
 Limits: small samples, one model, no real install, no hooks. Vague requests, long multi-step tasks and the platform packs weren't measured, so nothing here shows whether the skills load when they should. The no-plugin and 0.13.0 runs on the ten tasks are from a few hours earlier; a five-task rerun gave similar numbers.
 
+Charts for all 14 scenarios are in the [full report](report.md).
+
 ## Results from 2026-12-22
+
+> Older run on version 0.7.0. The gap in production code did not hold up: the same four tasks showed 6.9 versus 7.7 lines on 2026-12-26 with 0.13.0. Use the results above.
 
 Results are in `results/2026-12-22-subagent/`. Neither Claude Code nor Codex was signed in where this ran, so the runner was a Claude Code subagent (Opus 5.5): the plugin group got the rules the hook would inject placed in its prompt, and read skills by path; the other group got only the user's request. Four tasks, two rounds each, 8 runs per group.
 

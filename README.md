@@ -43,6 +43,15 @@ These are the Claude Code forms. In Codex type `$kkreview`, in omp `/skill:kkrev
 
 Design notes and plans are not committed: when the first one is written, a hook adds `docs/knifelfskill/` to the repo's local ignore list (`.git/info/exclude`) and leaves your `.gitignore` alone. Want them in git? Put `!docs/knifelfskill/` in `.gitignore`. Files committed earlier stay tracked.
 
+### Does it change how the agent works?
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="eval/charts/test-first.en.dark.svg">
+  <img alt="Failing test written before the change, by scenario: 33 of 33 runs with the plugin, 5 of 42 without." src="eval/charts/test-first.en.light.svg">
+</picture>
+
+Across 14 scenarios, the agent wrote a failing test before changing code in 33 of 33 runs with the plugin and 5 of 42 without. Small sample, one model, not a real install. [See the full report](eval/report.md).
+
 ### What the skills are based on
 
 The technical claims in the skills were checked on 2026-12-25 against official docs, library source or real runs. [evidence/](evidence/README.md) lists them with verdict, source and version (in Chinese), plus what was removed for lack of a source beyond the upstream skill. The files sit outside the skills, so they cost no session tokens.
