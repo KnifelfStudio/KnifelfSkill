@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "node -e \"require(require('path').join(process.env.CURSOR_PLUGIN_ROOT,'hooks','hook.js'))\"",
+        "timeout": 10
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "node -e \"require(require('path').join(process.env.CURSOR_PLUGIN_ROOT,'hooks','hook.js'))\"",
+        "timeout": 10
+      }
+    ],
+    "postToolUse": [
+      {
+        "matcher": "Shell|Write",
+        "command": "node -e \"require(require('path').join(process.env.CURSOR_PLUGIN_ROOT,'hooks','hook.js'))\"",
+        "timeout": 10
+      }
+    ],
+    "stop": [
+      {
+        "command": "node -e \"require(require('path').join(process.env.CURSOR_PLUGIN_ROOT,'hooks','hook.js'))\"",
+        "timeout": 10,
+        "loop_limit": null
+      }
+    ]
+  }
+}

@@ -22,7 +22,7 @@ Before saying "done", "passing", "fixed":
 
 ## Completion gate
 
-In Claude Code, Codex and omp, if you edited code in a turn and try to end without running tests or a build, the KnifelfSkill hook blocks once and sends you back to this gate. When blocked, follow the gate; if you truly can't run it (missing environment, needs a real device, user said not to), state in the reply that it's unverified and why; don't claim done.
+If you edited code in a turn and try to end without running tests or a build, the KnifelfSkill hook blocks once and sends you back to this gate. When blocked, follow the gate; if you truly can't run it (missing environment, needs a real device, user said not to), state in the reply that it's unverified and why; don't claim done.
 
 ## Evidence per claim
 

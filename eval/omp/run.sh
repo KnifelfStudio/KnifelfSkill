@@ -29,7 +29,7 @@ for spec in "no-test gate" "test verify" "ignore-gate ignore" "level-lite verify
   proj=$WORK/proj-$name; log=$WORK/model-$name.log
   node "$REPO/eval/run.js" prepare slug "$proj"
   : > "$log"
-  node "$REPO/eval/omp/mock-model.js" "$log" "$mode" 18080 > /dev/null 2>&1 &
+  node "$REPO/eval/mock-model.js" "$log" "$mode" 18080 "$proj" > /dev/null 2>&1 &
   mock=$!
   sleep 1
   # omp waits for piped input when stdin isn't a TTY, so attach /dev/null.

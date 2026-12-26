@@ -1,0 +1,13 @@
+{
+  "name": "kkios",
+  "version": "0.15.0",
+  "description": "iOS pack: SwiftUI, accessibility and adaptive layout, Swift concurrency, distilled from twostraws and AvdLee skills. Requires knifelfskill.",
+  "license": "MIT",
+  "repository": "github:KnifelfStudio/KnifelfSkill",
+  "exports": {
+    "./server": "./opencode.js"
+  },
+  "engines": {
+    "opencode": ">=1.18.29"
+  }
+}

@@ -8,7 +8,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 - **先有证据**：同一个问题换个库或版本，解法就可能不同。技能先看项目实际用的库和版本，再按那一版的文档给做法；确认不了就说没核实。
 - **精简原则**：写代码前走七步阶梯，能不写就不写；测试求精不求多；精简时绝不砍校验、错误处理和安全相关代码。
 
-支持 Claude Code、Codex 和 omp（Oh My Pi）。
+支持 Claude Code、Codex、omp（Oh My Pi）、Cursor（2026 年 11 月改名 Grok Build）和 OpenCode。
 
 ## 能力
 
@@ -23,7 +23,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `/kkpr <issue、任务或 PR 链接>` | 从任务做到 PR，并循环审查修复。只有你输入命令才会开始，用文字提到时助手会提醒你输入 | 你同意后推分支、开 PR、在 PR 上评论，不合并 |
 | `/kk [lite、full、ultra、off]` | 切换强度；不带参数时显示帮助，列出已装的全部技能和版本号 | 不动文件 |
 
-以上是 Claude Code 里的写法。Codex 里输入 `$kkreview`，omp 里输入 `/skill:kkreview`。
+以上写法在 Claude Code、Cursor、Grok Build 和 OpenCode 1 里通用。Codex 里输入 `$kkreview`，omp 里输入 `/skill:kkreview`，OpenCode 2 里输入 `@kkreview`。
 
 ### 自动生效
 
@@ -37,7 +37,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `kklocate` | 快速定位代码：本地代码图谱一次查出定义、源码、引用和影响面，再按定位阶梯补搜 | 索引放在 `.kkgraph/`，不会进 git |
 | `kksubagent` | 子 agent 实现加独立审查：每个任务一个实现者、一个审查者。执行计划时由你选用 | 代码，每个任务提交一次 |
 | `kkverify` | 完成前验证：没跑命令、没看到输出，不说完成 | 运行测试和构建 |
-| 完成拦截（hook） | 一轮里改了代码、之后没跑测试或构建就想结束时拦一次（Claude Code、Codex、omp） | 不动文件 |
+| 完成拦截（hook） | 一轮里改了代码、之后没跑测试或构建就想结束时拦一次 | 不动文件 |
 
 设计说明和计划不提交：写第一份时，hook 会把 `docs/knifelfskill/` 加进这个仓库的本地忽略列表（`.git/info/exclude`），不改你的 `.gitignore`。想让它们进 git，就在 `.gitignore` 里写一行 `!docs/knifelfskill/`。以前提交过的文件仍然被跟踪。
 
@@ -128,7 +128,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 
 没有做向量语义检索（要嵌入模型和向量库，太重），也没有在插件里打包语言服务器（要用户本机先装好对应的服务器）；装了 Claude Code 官方 LSP 插件时，技能会让助手在已知位置跳定义、查引用时优先用 LSP。
 
-技能里写了怎么在 Claude Code、Codex、omp 里调用它。平台扩展包补充了各平台的定位入口，比如 Android 按资源名、控件 id、页面和 Gradle 模块找，后端按接口路径找处理函数。ultracode 开着时它照常可用。
+技能里写了各宿主怎么调用它。平台扩展包补充了各平台的定位入口，比如 Android 按资源名、控件 id、页面和 Gradle 模块找，后端按接口路径找处理函数。ultracode 开着时它照常可用。
 
 ### 项目初始化（`kkinit`）
 
@@ -139,7 +139,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 写到哪里：
 
 - **正文在 AGENTS.md，CLAUDE.md 用 `@AGENTS.md` 引用它**，每个宿主都只读一遍。
-- **你自己写的内容不会丢。** 只改两个标记段。只有 CLAUDE.md 时，它的内容原样搬到 AGENTS.md，因为 omp 在同目录有 AGENTS.md 时不读 CLAUDE.md，Codex 从来不读 CLAUDE.md。两个文件都有自己的内容时，各自保留。
+- **你自己写的内容不会丢。** 只改两个标记段。只有 CLAUDE.md 时，它的内容原样搬到 AGENTS.md，因为 omp 和 OpenCode 在同目录有 AGENTS.md 时不读 CLAUDE.md，Codex 从来不读 CLAUDE.md。两个文件都有自己的内容时，各自保留。
 - **重跑**会重新生成命令表，说明部分不动，除非助手带来修订稿。识别错的命令用 `--set "Single test=..."` 改，重跑也保留。
 - **语言**默认英文，省 token；要给团队看可以让它用中文写。命令表保持英文，因为完成拦截要从里面取测试命令。
 
@@ -155,15 +155,15 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 
 ### 完成拦截
 
-铁律 3"没跑命令不说完成"原来只是文字，现在三个宿主里都有 hook 兜底：
+铁律 3"没跑命令不说完成"原来只是文字，现在每个宿主里都有 hook 兜底：
 
 - 每次改文件和跑命令后记一笔（PostToolUse），每条新消息开始时清空（UserPromptSubmit）。
 - 助手要结束这一轮时（Stop），如果改过代码文件、之后没跑过测试、构建或 lint，就拦一次，告诉它该跑哪条命令（优先用 `kkinit` 记录的命令）。被拦后再结束就放行，不会死循环；确实跑不了时，它要在回复里写明没验证和原因。
 - 只改文档和图片不拦；什么都没改不出声。认得的命令包括 npm / pnpm / yarn / bun、`node --test`、Gradle、Maven、Go、Cargo、pytest、ruff、mypy、Swift、xcodebuild、Flutter、dotnet、make，以及项目里记录的命令。
 - ultracode 开着（设置或本条消息的关键词）时不拦，工作流自己交叉验证；强度 `off` 时不拦；设置环境变量 `KNIFELFSKILL_GATE=off` 可以单独关掉。
 - 开销：每次改文件或跑命令多启动一次 node，本机约 40 毫秒。
-- omp 里是同一套判断，走 omp 自己的 hook 机制：结束时发一条拦截消息并让助手接着干（每条用户消息最多一次），见下面 omp 的安装说明。
-- 局限：用 shell 命令（`sed -i`、`cat >`）改的文件看不到；子 agent 跑的测试在 Claude Code 里算进来，在 Codex 和 omp 里不一定。
+- omp、Cursor 和 OpenCode 里是同一套判断，走它们自己的 hook：结束时发一条拦截消息让助手接着干，每条用户消息最多一次。
+- 局限：用 shell 命令（`sed -i`、`cat >`）改的文件看不到；子 agent 跑的测试在 Claude Code 和 OpenCode 里算进来，其他宿主不一定。OpenCode 1 的 `opencode run` 会在拦截消息得到回应前退出，终端界面和服务器模式正常。
 
 ### 效果评测
 
@@ -188,7 +188,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `ultra` | 先质疑需求，任何改动都走澄清 → 计划 → TDD → 验证 |
 | `off` | 停用 |
 
-会话内用 `/kk ultra` 这样切换。想一直用某个强度：设置环境变量 `KNIFELFSKILL_LEVEL=lite`，或在项目根目录放一个只写一个词的 `.knifelfskill` 文件。环境变量优先。三个宿主都认这两个设置（omp 从 0.9.0 起）。
+会话内用 `/kk ultra` 这样切换。想一直用某个强度：设置环境变量 `KNIFELFSKILL_LEVEL=lite`，或在项目根目录放一个只写一个词的 `.knifelfskill` 文件。环境变量优先。每个宿主都认这两个设置。
 
 ### 和 Claude Code 的 ultracode 一起用
 
@@ -204,9 +204,9 @@ ultracode 开着时，Claude Code 会自己规划工作流、派 agent、交叉�
 2. 每条消息提交时，hook 检查用户有没有用 `ultracode` 关键词（反引号里的不算，和 Claude Code 自己的规则一致），用了就附一句本轮让路的提示。
 3. 会话中途用 `/effort ultracode` 打开、启动时用 `claude --effort ultracode`、托管设置或 `--settings` 打开的情况 hook 看不到，由核心规范第 7 节让模型根据 Claude Code 自己给出的提示来判断。用户直接说"用工作流做"也按关键词处理，只对那一个任务让路。
 
-动态工作流被关掉时（`"disableWorkflows": true` 或环境变量 `CLAUDE_CODE_DISABLE_WORKFLOWS=1`），ultracode 不起作用，hook 不让路；`"workflowKeywordTriggerEnabled": false` 时关键词不算数。hook 在 Codex 里不做这些检测，免得读到同机 Claude Code 的设置。
+动态工作流被关掉时（`"disableWorkflows": true` 或环境变量 `CLAUDE_CODE_DISABLE_WORKFLOWS=1`），ultracode 不起作用，hook 不让路；`"workflowKeywordTriggerEnabled": false` 时关键词不算数。hook 在其他宿主里不做这些检测，免得读到同机 Claude Code 的设置。
 
-怎么改回：会话里说 `/kk full` 恢复全部规则；设置环境变量 `KNIFELFSKILL_ULTRACODE=full` 则始终不让路；关掉 ultracode 后自动恢复原来的强度。Codex 和 omp 没有 ultracode，这一节不起作用。
+怎么改回：会话里说 `/kk full` 恢复全部规则；设置环境变量 `KNIFELFSKILL_ULTRACODE=full` 则始终不让路；关掉 ultracode 后自动恢复原来的强度。其他宿主没有 ultracode，这一节不起作用。
 
 ## 安装
 
@@ -252,7 +252,7 @@ omp plugin install kkandroid@knifelfskill   # 按需装扩展包
 
 然后开一个新会话，不用额外设置。已经装过旧版的，用 `omp plugin upgrade` 更新后开新会话。
 
-omp 不读 Claude Code 的 `hooks/hooks.json`，它有自己的 hook 机制：插件里 `hooks/pre/`、`hooks/post/` 下的 JS/TS 模块会被当成 omp 原生 hook 加载，用 `pi.on(事件, 处理函数)` 订阅事件。KnifelfSkill 在 `hooks/post/knifelfskill.js` 里接上这些事件，判断逻辑和另外两个宿主共用 `hooks/core.js`：
+omp 不读 Claude Code 的 `hooks/hooks.json`，它有自己的 hook 机制：插件里 `hooks/pre/`、`hooks/post/` 下的 JS/TS 模块会被当成 omp 原生 hook 加载，用 `pi.on(事件, 处理函数)` 订阅事件。KnifelfSkill 在 `hooks/post/knifelfskill.js` 里接上这些事件，判断逻辑和其他宿主共用 `hooks/core.js`：
 
 | omp 事件 | 对应 | 做什么 |
 |---------|------|-------|
@@ -262,6 +262,55 @@ omp 不读 Claude Code 的 `hooks/hooks.json`，它有自己的 hook 机制：�
 | `agent_end` | Stop | 改了代码没跑验证，就用 `pi.sendMessage(..., { triggerTurn: true })` 发一条拦截消息让助手接着干；每条用户消息最多拦一次，被拦后的那一轮不再拦 |
 
 omp 没有 ultracode，不做让路检测，也不读同机 Claude Code 的设置。hook 由 omp 自己的运行时（bun）执行，不需要另装 `node`；会话记录在 `~/.omp/knifelfskill/`（可用环境变量 `KNIFELFSKILL_DATA` 改）。`KNIFELFSKILL_LEVEL`、`.knifelfskill` 和 `KNIFELFSKILL_GATE=off` 在 omp 里同样有效。
+
+### Cursor（Grok Build）
+
+Cursor 在 2026-11-30 改名 Grok Build，插件格式和 `~/.cursor` 目录的名字没变。应用和它的新命令行 `grok` 要分开装。
+
+**应用。** 把插件放进本地插件目录，然后重启，或运行 **Developer: Reload Window**：
+
+```bash
+git clone https://github.com/KnifelfStudio/KnifelfSkill ~/.cursor/plugins/local/knifelfskill
+cd ~/.cursor/plugins/local
+ln -s knifelfskill/plugins/kkandroid kkandroid   # 按需装扩展包；Windows 上改为复制目录
+```
+
+在 **Customize** 里确认能看到 KnifelfSkill 的规则、技能和 hook。更新时在 `knifelfskill` 目录里 `git pull`，再重新加载。Teams 或 Enterprise 套餐也可以由管理员在 Dashboard → Plugins & MCPs → New marketplace → Import from a repository 导入这个仓库。
+
+- 应用默认还会加载你在 Claude Code 里装的插件（Settings → Agents → Third-Party Imports）。两边只装一处，或者关掉这项导入，免得加载两遍。
+- 云端 agent 只加载装在账号或团队里的插件，也不运行会话开始的 hook，所以 `lite`、`ultra`、`off` 的设置传不到那里。
+
+**命令行（`grok`）。**
+
+```bash
+grok plugin marketplace add KnifelfStudio/KnifelfSkill
+grok plugin install knifelfskill --trust
+grok plugin install kkandroid --trust   # 按需装扩展包
+```
+
+这个命令行不理会会话开始 hook 的输出，所以核心规范随会话里第一次读文件、搜索、改文件或跑命令的结果送到，压缩上下文后再送一次。整轮没用工具的回答拿不到规范。更新用 `grok plugin update`。
+
+两者都需要本机有 `node`。
+
+### OpenCode
+
+OpenCode 2（`@opencode/cli`）：
+
+```bash
+opencode plugin add 'github:KnifelfStudio/KnifelfSkill#main'
+opencode plugin add 'github:KnifelfStudio/KnifelfSkill#main::path:plugins/kkandroid'   # 按需装扩展包
+```
+
+OpenCode 1（`opencode-ai`，1.18.29 或更高）：
+
+```bash
+opencode plugin -g 'knifelfskill@git+https://github.com/KnifelfStudio/KnifelfSkill.git'
+opencode plugin -g 'kkandroid@git+https://github.com/KnifelfStudio/KnifelfSkill.git#main::path:plugins/kkandroid'   # 按需装扩展包
+```
+
+重启 OpenCode。2 版跟着 `#main` 自动更新。1 版一直用下载好的那份，更新时删掉 `~/.cache/opencode/packages/` 里的 `knifelfskill@*` 和扩展包目录，再重启。
+
+`hooks/opencode.js` 是两个版本通用的 OpenCode 插件：把核心规范加进主会话的系统提示，记录改过的文件和跑过的命令，会话空闲时发拦截消息。子 agent 不带规范，它改的文件和跑的测试算在启动它的会话上。`kkpr` 仍然只能由你启动：1 版输入 `/kkpr`，2 版输入 `@kkpr`。只有代码图谱、`kkinit` 和界面扫描器需要 `node`。
 
 ### 从 0.10.x（`ks-*` 名字）升级
 
@@ -304,6 +353,16 @@ omp plugin install kkandroid@knifelfskill
 | Codex | 0.180.0 | 从 0.10.1 升级核心和 Android 包；`codex debug prompt-input` 里技能都是新名字，AGENTS.md 的内容只出现一次。用 Codex 的环境变量和输入格式（`apply_patch`）手动跑 hook 是在 0.7.0 上做的 | 没有 OpenAI 账号，没跑真实会话，所以没看到 Codex 本身调用 hook |
 | omp | 19.8.12 | 从 0.10.1 升级核心和 Android 包；`omp render-system` 里核心规范和 AGENTS.md 的内容都只出现一次，技能都是新名字。用假的模型接口跑了真实会话循环（`eval/omp/run.sh`）：改完不测会被拦一次、助手接着跑了测试；改完就测不拦；被拦后仍不测只拦一次就放行；lite 和 off 的提示都送到了模型 | 没有真实模型账号，模型是脚本化的假接口，没测真模型被拦后的反应 |
 
+0.15.0（2026-12-26）加入 Cursor 和 OpenCode。这几处用的都是按脚本回复的假模型，真实模型被拦后的反应没有测：
+
+| 宿主 | 版本 | 测了什么 | 没测什么 |
+|------|------|------|------|
+| Cursor 应用 | 2026-12-25 的插件和 hook 文档、`@cursor/sdk` 1.7.0 | 用文档里的输入输出格式跑过 hook 命令；格式和文档、官方发布的 SDK、Cursor 自己的插件对过 | 应用本身没跑：它要桌面环境和账号 |
+| Grok Build 命令行 | 1.0.116 | 从市场装核心和界面包；真实会话循环：规范随第一个工具结果送到一次，改完不测拦一次、助手接着跑了测试，改完就测不拦，被拦后仍不测只拦一次 | 登录后的会话；压缩上下文 |
+| OpenCode 2 | 2.6.7 | 用上面的命令从 git 地址（本地克隆）装核心和界面包；`eval/opencode/run.js`：同样几种拦截情况、子 agent 改代码、`lite` 和 `off`；每次请求规范只有一份，模型看不到 `kkpr` | 登录后的会话 |
+| OpenCode 1 | 1.19.6 | 和 OpenCode 2 相同，通过它的服务器驱动 | 登录后的会话、终端界面 |
+| Claude Code、Codex、omp | 2.1.358、0.180.0、19.8.14 | 行为没变，重新查过：六个插件都通过 `claude plugin validate`；Codex 能装核心和界面包并列出技能；`eval/omp/run.sh` 五种情况全过 | 登录后的会话 |
+
 0.12.0（2026-12-25）在 Claude Code 2.1.352 的真实会话里跑过：`/kk` 帮助、用文字提到 `kkpr`、把两份界面清单合并的网页审查、写出的计划不进 git。omp 只用脚本调用 hook 模块查了忽略这一步。Codex 没有重新测。
 
 0.12.1（2026-12-25）在 Claude Code 2.1.352 里用 8 句容易混淆的话比过选中的技能，0.12.0 和 0.12.1 各跑一次：执行计划不再自动用 `kksubagent`，给线上表改列名时还会加载 `kkbackend-postgres`，其余六句没有变化。测试时关掉了编辑和子 agent。Codex 和 omp 没有重新测。
@@ -318,6 +377,8 @@ omp plugin install kkandroid@knifelfskill
 
 - Claude Code 和 Codex：`hooks/hooks.json` 在会话开始、恢复、分叉、清空和压缩上下文时运行 `hooks/hook.js`，它读取这份规范、去掉文件头、加上当前强度，作为会话上下文注入；每条消息提交时检查 ultracode 关键词并开始新一轮记录；改文件、跑命令和结束时用于完成拦截。
 - omp：直接把这份规范当成始终生效的规则；`hooks/post/knifelfskill.js` 作为 omp 原生 hook 补强度提示和完成拦截。
+- Cursor：直接把这份规范当成始终生效的规则；`hooks/cursor.json` 运行 `hooks/hook.js` 补强度提示和完成拦截。命令行 `grok` 用 `hooks/grok.json`，规范也由它送到。
+- OpenCode：`hooks/opencode.js` 在 OpenCode 里运行，把规范加进系统提示，并负责完成拦截。
 
 注入内容控制在约 2000 token 以内，因为 Codex 会把超过约 2500 token 的 hook 输出转存到文件里。
 
@@ -327,7 +388,10 @@ omp plugin install kkandroid@knifelfskill
 .claude-plugin/       Claude Code 插件清单和市场（omp 也读这里的市场）
 .codex-plugin/        Codex 插件清单
 .agents/plugins/      Codex 市场
-hooks/                注入规范、ultracode 让路、完成拦截、设计说明和计划不进 git（core.js 共用逻辑；hook.js 给 Claude Code 和 Codex，post/ 给 omp）
+.cursor-plugin/       Cursor 插件清单和市场
+.grok-plugin/         同上，给 Grok Build 命令行
+package.json、opencode.js   OpenCode 包和技能注册（每个扩展包各带一份）
+hooks/                注入规范、ultracode 让路、完成拦截、设计说明和计划不进 git（core.js 共用逻辑；hook.js 给 Claude Code、Codex、Cursor 和 grok，post/ 给 omp，opencode.js 给 OpenCode）
 rules/knifelfskill.md      核心规范（唯一来源）
 skills/               13 个通用技能（kklocate 带 kkgraph.js，kkinit 带 kkinit.js）
 eval/                 效果评测：任务、脚本和结果
@@ -344,17 +408,18 @@ node --test tests/*.test.js
 claude plugin validate .
 node eval/run.js claude --runs 2   # 可选：效果评测，需要已登录的 Claude Code
 bash eval/omp/run.sh               # 可选：在 omp 里用假模型检查 hook，需要 omp 和 bun
+node eval/opencode/run.js <opencode>  # 可选：在 OpenCode 1 或 2 里做同样的检查
 ```
 
-测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，一张表覆盖完成拦截的各种动作顺序，一张表覆盖设计说明和计划怎样不进 git，一张表覆盖 kkinit 对各类项目的识别，一张表覆盖 AGENTS.md / CLAUDE.md 的各种初始状态（用户自己写的内容一个字都不能丢），一张表覆盖 kkgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 kkgraph 的查询和增量更新，一张表覆盖 kkui 在 Web、Compose、XML、SwiftUI 上该报和不该报的写法，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、`/kk` 帮助是否列全技能、参数提示，以及各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范和帮助。
+测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，一张表覆盖完成拦截的各种动作顺序，Cursor、Grok Build 和 OpenCode 适配各走一遍事件顺序，一张表覆盖设计说明和计划怎样不进 git，一张表覆盖 kkinit 对各类项目的识别，一张表覆盖 AGENTS.md / CLAUDE.md 的各种初始状态（用户自己写的内容一个字都不能丢），一张表覆盖 kkgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 kkgraph 的查询和增量更新，一张表覆盖 kkui 在 Web、Compose、XML、SwiftUI 上该报和不该报的写法，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、`/kk` 帮助是否列全技能、参数提示，以及各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范和帮助。
 
 发版时同时改所有插件清单、市场和 `skills/kk/SKILL.md` 帮助一节里的版本号，测试会检查它们一致。
 
 ## 新增扩展包
 
-1. 复制 `plugins/kkandroid` 为 `plugins/kk<平台>`，改两份清单里的名字和描述。
+1. 复制 `plugins/kkandroid` 为 `plugins/kk<平台>`，改各清单（`.claude-plugin`、`.codex-plugin`、`.cursor-plugin`、`package.json`）里的名字和描述。`opencode.js` 不用动。
 2. 写入口技能 `skills/kk<平台>/SKILL.md`，专项技能放在同级目录，并在入口技能的表格里列出每个专项技能。
-3. 在 `.claude-plugin/marketplace.json` 和 `.agents/plugins/marketplace.json` 里各加一条。
+3. 在 `.claude-plugin`、`.agents/plugins`、`.cursor-plugin`、`.grok-plugin` 的 `marketplace.json` 里各加一条。
 4. 在 `rules/knifelfskill.md` 的扩展包那一行加上入口技能的名字。
 5. 每条技术说法都要有文档、源码或实际运行作依据，并在 `evidence/` 里加一行；只在某个库或版本成立的，在技能里写明是哪个。上游技能只能说明一句话的出处，不能证明它是对的。
 6. 提炼了别人的内容就在技能末尾注明出处，并更新 `THIRD_PARTY_NOTICES.md`。

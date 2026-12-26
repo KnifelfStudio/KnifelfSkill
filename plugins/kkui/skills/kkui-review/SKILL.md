@@ -18,7 +18,7 @@ Review the files, screens or changes the user names. If none named, review UI fi
 node "${CLAUDE_PLUGIN_ROOT}/skills/kkui-review/kkui.js" scan <dirs or files...>
 ```
 
-Claude Code replaces `${CLAUDE_PLUGIN_ROOT}` with this pack's path. If the literal remains (Codex, omp), use the absolute path of `kkui.js` in this skill's dir.
+Claude Code replaces `${CLAUDE_PLUGIN_ROOT}` with this pack's path. If the literal remains (other hosts), use the absolute path of `kkui.js` in this skill's dir.
 
 | Arg | Purpose |
 |------|------|

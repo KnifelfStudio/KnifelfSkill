@@ -14,7 +14,7 @@ argument-hint: "[symbol | error or UI text]"
 node "${CLAUDE_PLUGIN_ROOT}/skills/kklocate/kkgraph.js" explore <query>
 ```
 
-Claude Code substitutes `${CLAUDE_PLUGIN_ROOT}`. If it stays literal (Codex, omp), use the absolute path of `kkgraph.js` in this skill's dir. Defaults to the git repo of the current dir; others via `--root <dir>`.
+Claude Code substitutes `${CLAUDE_PLUGIN_ROOT}`. If it stays literal (other hosts), use the absolute path of `kkgraph.js` in this skill's dir. Defaults to the git repo of the current dir; others via `--root <dir>`.
 
 | Command | Use |
 |------|------|

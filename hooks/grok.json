@@ -1,0 +1,49 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"require(require('path').join(process.env.GROK_PLUGIN_ROOT,'hooks','hook.js'))\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "read_file|list_dir|grep|write|search_replace|run_terminal_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"require(require('path').join(process.env.GROK_PLUGIN_ROOT,'hooks','hook.js'))\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"require(require('path').join(process.env.GROK_PLUGIN_ROOT,'hooks','hook.js'))\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"require(require('path').join(process.env.GROK_PLUGIN_ROOT,'hooks','hook.js'))\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

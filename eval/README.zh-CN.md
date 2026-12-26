@@ -34,9 +34,11 @@ node eval/run.js claude --runs 2
 
 用别的执行者时分步跑：`prepare` 准备工作目录，`prompt` 打印提示（`with` 会把会话开始时注入的规范放进提示里），执行者干完后把动作按 `EDIT 路径` / `RUN 命令` 一行一条记下来，用 `score` 打分，`report` 汇总。
 
-## omp 的 hook 检查
+## omp 和 OpenCode 的检查
 
-`omp/run.sh` 不用任何模型账号检查 omp 里的 hook。`omp/mock-model.js` 是一个按脚本回复的 OpenAI 兼容接口；脚本把插件装进一个临时的 omp 目录，对着它跑真实的 omp 会话，分五种情况：改完不测、改完就测、被拦后仍不测、强度 lite、强度 off。需要 `omp`、`bun` 和空闲的 18080 端口。
+`omp/run.sh` 不用任何模型账号检查 omp 里的 hook。`mock-model.js` 是一个按脚本回复的 OpenAI 兼容接口；脚本把插件装进一个临时的 omp 目录，对着它跑真实的 omp 会话，分五种情况：改完不测、改完就测、被拦后仍不测、强度 lite、强度 off。需要 `omp`、`bun` 和空闲的 18080 端口。
+
+`node opencode/run.js <opencode 可执行文件>` 在 OpenCode 1 或 2 里做同样的检查，多一种由子 agent 改代码的情况，并数出第一次请求里的核心规范份数和技能个数。需要空闲的 18090 到 18101 端口。
 
 ## 2026-12-26 的结果（0.14.0）
 

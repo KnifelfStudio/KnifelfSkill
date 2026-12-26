@@ -26,11 +26,11 @@ An in-session switch resets after context compaction or a new session. To make a
 - Env var `KNIFELFSKILL_LEVEL=lite` (all projects).
 - A `.knifelfskill` file in the project root containing one word, e.g. `ultra` (this project only).
 
-The env var beats the file. Claude Code, Codex and omp all read both.
+The env var beats the file. Every host reads both.
 
 ## Help
 
-Argument `help` or none: show this in the user's language. First line: `KnifelfSkill 0.14.0 · level <current level>`. Then the three tables. Write commands the way this host takes them: Claude Code `/kkreview`, Codex `$kkreview`, omp `/skill:kkreview`.
+Argument `help` or none: show this in the user's language. First line: `KnifelfSkill 0.15.0 · level <current level>`. Then the three tables. Write commands the way this host takes them: Claude Code, Cursor, Grok Build and OpenCode 1 `/kkreview`, Codex `$kkreview`, omp `/skill:kkreview`, OpenCode 2 `@kkreview`.
 
 **You call these**
 
@@ -65,4 +65,4 @@ Argument `help` or none: show this in the user's language. First line: `KnifelfS
 | `kkandroid` | Android | `kkandroid-testing` tests; `kkandroid-compose-perf` Compose jank; `kkandroid-anr` ANR; `kkandroid-r8` app size, keep rules, release-only crashes; `kkandroid-security` components, intents, permissions; `kkandroid-modernize` edge-to-edge, large screens, AGP 9, Navigation 3 |
 | `kkios` | iOS | `kkios-swiftui` SwiftUI; `kkios-design` accessibility, window sizes, localization; `kkios-concurrency` Swift concurrency |
 
-Show rows only for installed packs (those in your available skills). Name the rest in one line as installable: `<pack>@knifelfskill`.
+Show rows only for installed packs (those in your available skills). Name the rest in one line as installable: `<pack>@knifelfskill`, or for Cursor and OpenCode the commands in the README.

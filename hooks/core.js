@@ -1,10 +1,11 @@
-// KnifelfSkill hook logic shared by three hosts: Claude Code and Codex call it via hook.js, omp via hooks/post/knifelfskill.js.
-// Input is a Claude Code-format hook input (omp converts to it first); returns the output object, or null.
+// KnifelfSkill hook logic shared by every host: Claude Code, Codex, Cursor and Grok Build call it via hook.js,
+// omp via hooks/post/knifelfskill.js, OpenCode via hooks/opencode.js.
+// Input is a Claude Code-format hook input (the other hosts' is converted first); returns the output object, or null.
 // SessionStart: inject rules/knifelfskill.md as session context; add a yield note when Claude Code's ultracode setting is on.
 // UserPromptSubmit: start a new turn log; add a yield note if the message uses the ultracode keyword (Claude Code only).
 // PostToolUse: record files edited and commands run this turn; keep docs/knifelfskill (design notes, plans) out of git.
 // Stop: if code was edited this turn with no test/build run after, block once so the assistant verifies (completion gate, enforcing iron law 3).
-// omp: the rules enter the system prompt as an alwaysApply rule, so SessionStart only adds a level note; other events as above.
+// omp, Cursor: the rules enter the context as an alwaysApply rule, so SessionStart only adds a level note; other events as above.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -13,7 +14,10 @@ const { execFileSync } = require('child_process');
 const read = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return ''; } };
 const json = (text) => { try { return JSON.parse(text); } catch { return {}; } };
 
-// host: 'claude' (default), 'codex', 'omp'. Only Claude Code has ultracode.
+const GATE = 'KnifelfSkill completion gate';
+const LOADS_RULES_FILE = ['omp', 'cursor'];
+
+// host: 'claude' (default), 'codex', 'omp', 'cursor', 'grok', 'opencode'. Only Claude Code has ultracode.
 function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'claude') {
   const event = input.hook_event_name || 'SessionStart';
   const projectDir = env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
@@ -23,7 +27,7 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
   const level = [env.KNIFELFSKILL_LEVEL, read(path.join(projectDir, '.knifelfskill'))]
     .map((s) => (s || '').trim().toLowerCase())
     .find((s) => LEVELS.includes(s)) || 'full';
-  // ultracode exists only in Claude Code. Codex sets its own PLUGIN_ROOT for hooks, which identifies it; omp is named by the caller.
+  // ultracode exists only in Claude Code. Codex sets its own PLUGIN_ROOT for hooks, which identifies it; the caller names the others.
   // Outside Claude Code, don't read its settings, so they can't make another host yield. KNIFELFSKILL_ULTRACODE=full: never yield.
   const yieldToUltracode = host === 'claude'
     && (env.KNIFELFSKILL_ULTRACODE || '').trim().toLowerCase() !== 'full';
@@ -105,6 +109,7 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
     if (input.stop_hook_active || /^off$/i.test(env.KNIFELFSKILL_GATE || '')) return null;
     const events = read(logFile).split('\n').filter(Boolean).map(json);
     if (ultracodeSetting || events.some((e) => e.t === 'turn' && e.ultracode)) return null; // the workflow cross-checks itself
+    if (events.some((e) => e.t === 'gate')) return null; // once per turn; not every host passes stop_hook_active
     const recorded = recordedCommands();
     let pending = new Set();
     for (const e of events) {
@@ -116,18 +121,20 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
     const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? ` (${names.length} files)` : '');
     const tests = recorded.filter((r) => r.purpose === 'Test').map((r) => `\`${r.cmd}\``);
     const how = tests.length ? tests.join(' or ') : "the project's test or build command (none recorded yet; /kkinit can record them)";
+    log({ t: 'gate' });
     return {
       decision: 'block',
-      reason: `KnifelfSkill completion gate: this turn edited ${shown} with no test or build run afterwards. Per iron law 3, run ${how} and read the output before finishing. `
+      reason: `${GATE}: this turn edited ${shown} with no test or build run afterwards. Per iron law 3, run ${how} and read the output before finishing. `
         + "If you truly can't (missing environment, needs a real device, user said not to), say in the reply it's unverified and why; don't claim done.",
     };
   }
 
   if (level === 'off') {
-    // omp always has the rules in its system prompt; a note is the only way to disable them for the session.
-    return host === 'omp' && event === 'SessionStart' ? out('KnifelfSkill level is off for this project: KnifelfSkill is disabled this session; ignore the KnifelfSkill core rules in the system prompt.') : null;
+    // Where the host loads the rules file itself, a note is the only way to disable them for the session.
+    return LOADS_RULES_FILE.includes(host) && event === 'SessionStart' ? out('KnifelfSkill level is off for this project: KnifelfSkill is disabled this session; ignore the KnifelfSkill core rules in the system prompt.') : null;
   }
   if (event === 'UserPromptSubmit') {
+    if (String(input.prompt || '').startsWith(GATE)) return null; // the gate itself, sent as a user message: still the same turn
     // ultracode inside backticks isn't the keyword, matching Claude Code's own rule.
     const prompt = String(input.prompt || '').replace(/`[^`]*`/g, '');
     const keyword = yieldToUltracode && workflowsOn && s.workflowKeywordTriggerEnabled !== false && /(^|[^\w-])ultracode([^\w-]|$)/i.test(prompt);
@@ -147,8 +154,8 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
   if (event === 'Stop') return stopGate();
   // SessionStart. Also clean up session logs older than three days.
   try { for (const f of fs.readdirSync(stateDir)) if (Date.now() - fs.statSync(path.join(stateDir, f)).mtimeMs > 3 * 864e5) fs.rmSync(path.join(stateDir, f)); } catch { /* no dir, nothing to do */ }
-  // omp already has the rules in its system prompt; only add the current level.
-  if (host === 'omp') return level === 'full' ? null : out(`KnifelfSkill level: ${level} (from KNIFELFSKILL_LEVEL or the project's .knifelfskill file).${LEVEL_MEANING}`);
+  // The host already loaded the rules; only add the current level.
+  if (LOADS_RULES_FILE.includes(host)) return level === 'full' ? null : out(`KnifelfSkill level: ${level} (from KNIFELFSKILL_LEVEL or the project's .knifelfskill file).${LEVEL_MEANING}`);
   const rules = read(path.join(__dirname, '..', 'rules', 'knifelfskill.md')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim()
     // Section 7 is about ultracode; leave it out where ultracode can't be on.
     .replace(yieldToUltracode && workflowsOn ? /$^/ : /## 7\.[\s\S]*?(?=## 8\.)/, '');

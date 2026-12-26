@@ -109,7 +109,7 @@ test('core rules stay short (Codex spills context to disk above ~2500 tokens)', 
   assert.ok(tokens < 2500, `estimated ${tokens} tokens`);
 });
 
-test('omp rules file has alwaysApply', () => {
+test('rules file has alwaysApply for omp and Cursor', () => {
   assert.equal(frontmatter(read('rules/knifelfskill.md')).alwaysApply, 'true');
 });
 
@@ -145,29 +145,36 @@ test('skills the user calls with arguments show a hint', () => {
   }
 });
 
-test('every plugin has both manifests, is listed in both marketplaces, with matching name and version', () => {
-  const version = json('.claude-plugin/plugin.json').version;
-  const market = json('.claude-plugin/marketplace.json').plugins;
-  const agents = json('.agents/plugins/marketplace.json').plugins;
+test('every plugin has its manifests, is listed in every marketplace, with matching name and version', () => {
+  const { name: core, version } = json('.claude-plugin/plugin.json');
+  const markets = ['.claude-plugin', '.agents/plugins', '.cursor-plugin', '.grok-plugin'].map((d) => json(`${d}/marketplace.json`).plugins);
   const norm = (p) => path.posix.join(p, '.');
   for (const r of pluginRoots) {
     const claude = json(`${r}/.claude-plugin/plugin.json`);
     const codex = json(`${r}/.codex-plugin/plugin.json`);
-    const m = market.find((e) => e.name === claude.name);
-    const a = agents.find((e) => e.name === claude.name);
-    assert.ok(m && a, `${claude.name} not in marketplace`);
-    assert.equal(norm(m.source), norm(`./${r}`));
-    assert.equal(norm(a.source.path), norm(`./${r}`));
-    for (const v of [claude.version, codex.version, m.version]) assert.equal(v, version, claude.name);
-    assert.equal(codex.name, claude.name);
-    assert.ok(fs.existsSync(path.join(root, r, codex.skills)));
+    const cursor = json(`${r}/.cursor-plugin/plugin.json`);
+    const npm = json(`${r}/package.json`); // OpenCode
+    assert.equal(claude.name, r === '.' ? core : path.basename(r));
+    for (const m of [codex, cursor, npm]) assert.deepEqual([m.name, m.version, m.description], [claude.name, version, claude.description], r);
+    assert.equal(claude.version, version, r);
+    for (const plugins of markets) {
+      const e = plugins.find((x) => x.name === claude.name);
+      assert.ok(e, `${claude.name} not in marketplace`);
+      assert.equal(norm(e.source.path || e.source), norm(`./${r}`));
+      assert.equal(e.version || version, version, claude.name);
+    }
+    for (const file of [codex.skills, cursor.skills, npm.exports['./server']]) assert.ok(fs.existsSync(path.join(root, r, file)), `${r}/${file}`);
     // Packs need the core rules; Claude Code must install knifelfskill with them.
     if (r !== '.') assert.deepEqual(claude.dependencies, ['knifelfskill'], `${claude.name} missing dependency`);
+    // A pack installs alone, so each carries its own copy of the OpenCode entry.
+    assert.equal(read(`${r}/opencode.js`), read('opencode.js'), `${r}/opencode.js differs from the one at the root`);
   }
-  assert.equal(market.length, pluginRoots.length, 'extra marketplace entries');
+  for (const plugins of markets) assert.equal(plugins.length, pluginRoots.length, 'extra marketplace entries');
+  const grok = json('.grok-plugin/plugin.json');
+  assert.deepEqual([grok.name, grok.version], [core, version]);
+  for (const file of [grok.hooks, json('.cursor-plugin/plugin.json').hooks, json('.cursor-plugin/plugin.json').rules]) assert.ok(fs.existsSync(path.join(root, file)), file);
   // Packs were named ks-* before 0.11.0; Claude Code moves installed ones over with this map.
   for (const p of ['frontend', 'backend', 'android', 'ios', 'ui']) assert.equal(json('.claude-plugin/marketplace.json').renames[`ks-${p}`], `kk${p}`);
-  assert.equal(agents.length, pluginRoots.length, 'extra Codex marketplace entries');
 });
 
 // ---------- kklocate local code graph ----------
@@ -554,4 +561,153 @@ test('omp hook: unverified edits trigger a follow-up message, once per user mess
   u.fire('tool_result', { toolName: 'write', input: { path: 'a.js' } });
   u.fire('agent_end');
   assert.equal(gates(u.sent).length, 1);
+});
+
+// ---------- Cursor and Grok Build's terminal: same hook.js, other event names, tool names and output ----------
+function hostSession(file, rootVar, base, env = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kkhost-'));
+  const { hooks } = json(file);
+  return (event, body = {}) => {
+    const entry = hooks[event][0];
+    const { command } = entry.hooks ? entry.hooks[0] : entry;
+    const out = execFileSync(process.execPath, ['-e', command.match(/^node -e "(.*)"$/)[1]], {
+      cwd: dir,
+      input: JSON.stringify({ hook_event_name: event, ...base(dir), ...body }),
+      env: { PATH: process.env.PATH, TMPDIR: dir, [rootVar]: root, GROK_PLUGIN_DATA: rootVar === 'GROK_PLUGIN_ROOT' ? path.join(dir, 'data') : undefined, ...env },
+      encoding: 'utf8',
+    });
+    return out && JSON.parse(out);
+  };
+}
+
+test('Cursor hook: one follow-up per message after unverified edits, none for a stopped turn', () => {
+  const session = (env) => hostSession('hooks/cursor.json', 'CURSOR_PLUGIN_ROOT', (dir) => ({ cursor_version: '3.9.0', conversation_id: 'c1', workspace_roots: [dir] }), env);
+  const edit = { tool_name: 'Write', tool_input: { file_path: 'src/a.js', content: 'x' } };
+  const done = { status: 'completed', loop_count: 0 };
+  const a = session();
+  assert.equal(a('sessionStart'), '', 'the rules come from rules/, not the hook');
+  a('beforeSubmitPrompt', { prompt: 'fix' });
+  a('postToolUse', edit);
+  assert.equal(a('stop', { ...done, status: 'aborted' }), '', 'the user stopped it');
+  const { followup_message: gate } = a('stop', done);
+  assert.match(gate, /completion gate.*src\/a\.js.*iron law 3/);
+  a('beforeSubmitPrompt', { prompt: gate }); // Cursor sends the follow-up as a user message
+  assert.equal(a('stop', { ...done, loop_count: 1 }), '', 'only once');
+  a('beforeSubmitPrompt', { prompt: 'next' });
+  a('postToolUse', edit);
+  a('postToolUse', { tool_name: 'Shell', tool_input: { command: 'npm test' } });
+  assert.equal(a('stop', done), '', 'tests ran');
+  assert.match(session({ KNIFELFSKILL_LEVEL: 'lite' })('sessionStart').additional_context, /KnifelfSkill level: lite/);
+  assert.match(session({ KNIFELFSKILL_LEVEL: 'off' })('sessionStart').additional_context, /ignore the KnifelfSkill core rules/);
+});
+
+test('Grok Build hook: rules arrive once with the first tool result, again after compaction; the gate knows its tool names', () => {
+  const session = (env) => hostSession('hooks/grok.json', 'GROK_PLUGIN_ROOT', (dir) => ({ session_id: 'g1', cwd: dir }), env);
+  const edit = { tool_name: 'search_replace', tool_input: { file_path: 'src/a.js' } };
+  const a = session();
+  a('UserPromptSubmit', { prompt: 'fix' });
+  const first = a('PostToolUse', { tool_name: 'read_file', tool_input: { target_file: 'src/a.js' } }).hookSpecificOutput;
+  assert.equal(first.hookEventName, 'PostToolUse');
+  assert.match(first.additionalContext, /# KnifelfSkill core rules/);
+  assert.ok(first.additionalContext.length < 10000, 'Grok Build cuts longer hook context');
+  assert.equal(a('PostToolUse', edit), '');
+  assert.equal(a('Stop').decision, 'block');
+  assert.equal(a('Stop', { stop_hook_active: true }), '');
+  a('PostCompact');
+  assert.ok(a('PostToolUse', edit), 'sent again after compaction');
+  a('UserPromptSubmit', { prompt: 'next' });
+  a('PostToolUse', edit);
+  a('PostToolUse', { tool_name: 'run_terminal_command', tool_input: { command: 'npm test' } });
+  assert.equal(a('Stop'), '');
+  assert.equal(session({ KNIFELFSKILL_LEVEL: 'off' })('PostToolUse', edit), '');
+});
+
+// ---------- OpenCode plugin modules, versions 1 and 2 ----------
+test('OpenCode entries register every skill of their plugin; kkpr stays with the user', async () => {
+  for (const r of pluginRoots) {
+    const { default: plugin } = await import(path.join(root, r, 'opencode.js'));
+    const names = fs.readdirSync(path.join(root, r, 'skills')).sort();
+    assert.equal(plugin.id, json(`${r}/package.json`).name);
+    const added = [];
+    await plugin.setup({ skill: { transform: (fn) => fn({ add: (s) => added.push(s) }) } });
+    assert.deepEqual(added.map((s) => s.id).sort(), names);
+    for (const s of added) {
+      assert.ok(s.description && s.content.trim() && fs.existsSync(s.path), s.id);
+      assert.equal(s.autoinvoke, s.id !== 'kkpr', s.id);
+    }
+    const config = { skills: { paths: ['/mine'] }, permission: { skill: 'ask' } };
+    await (await plugin.server()).config(config);
+    assert.deepEqual(config.skills.paths, ['/mine', path.join(root, r, 'skills')]);
+    assert.deepEqual(config.permission.skill, { '*': 'ask', ...(r === '.' && { kkpr: 'deny' }) });
+  }
+});
+
+test('OpenCode core plugin: rules for the main session only; one follow-up per message, counting subagent edits', async () => {
+  const { default: plugin } = await import(path.join(root, 'hooks', 'opencode.js'));
+  const tag = `kk${process.pid}`;
+  const parents = { [`${tag}-sub`]: `${tag}-main`, [`${tag}-sub2`]: `${tag}-main2` };
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kkoc-'));
+
+  // Version 1
+  const sent = [];
+  const v1 = await plugin.server({
+    directory,
+    client: { session: { get: async ({ path: { id } }) => ({ data: { id, parentID: parents[id] } }), promptAsync: async (o) => sent.push(o) } },
+  });
+  const main = `${tag}-main`;
+  const say = (text) => v1['chat.message']({ sessionID: main, agent: 'build' }, { parts: [{ type: 'text', text }] });
+  const idle = (type = 'session.idle') => v1.event({ event: { type, properties: { sessionID: main } } });
+  const system = async (sessionID, first = 'You are OpenCode') => { const s = [first]; await v1['experimental.chat.system.transform']({ sessionID }, { system: s }); return s; };
+  const [withRules, ...more] = await system(main);
+  assert.match(withRules, /^You are OpenCode\n\n<KNIFELFSKILL level="full">/);
+  assert.equal(more.length, 0);
+  assert.deepEqual(await system(`${tag}-sub`), ['You are OpenCode'], 'none for a subagent');
+  assert.deepEqual(await system(main, 'You are a title generator.'), ['You are a title generator.']);
+  await say('fix');
+  await v1['tool.execute.after']({ sessionID: `${tag}-sub`, tool: 'write', args: { filePath: 'src/a.js' } });
+  await idle();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].path.id, main);
+  assert.equal(sent[0].body.agent, 'build');
+  await say(sent[0].body.parts[0].text);
+  await idle();
+  assert.equal(sent.length, 1, 'only once');
+  await say('next');
+  await v1['tool.execute.after']({ sessionID: main, tool: 'apply_patch', args: { patchText: '*** Update File: src/a.js' } });
+  await v1['tool.execute.after']({ sessionID: main, tool: 'bash', args: { command: 'npm test' } });
+  await idle();
+  assert.equal(sent.length, 1, 'tests ran');
+  await say('again');
+  await v1['tool.execute.after']({ sessionID: main, tool: 'edit', args: { filePath: 'src/a.js' } });
+  await idle('session.error');
+  await idle();
+  assert.equal(sent.length, 1, 'the user interrupted it');
+
+  // Version 2
+  const hooks = {}, notes = [];
+  await plugin.setup({
+    location: { directory },
+    skill: { transform: () => {} },
+    tool: { hook: async (k, fn) => { hooks[k] = fn; } },
+    session: { hook: async (k, fn) => { hooks[k] = fn; }, get: async ({ sessionID }) => ({ parentID: parents[sessionID] }), synthetic: async (o) => notes.push(o) },
+  });
+  const main2 = `${tag}-main2`;
+  for (const kind of ['context', 'compaction', 'generate']) {
+    const event = { sessionID: main2, system: [] };
+    await hooks[kind](event);
+    assert.match(event.system[0].text, /^<KNIFELFSKILL level="full">/, kind);
+  }
+  await hooks.prompt({ sessionID: main2, prompt: { text: 'fix' } });
+  await hooks['execute.after']({ sessionID: `${tag}-sub2`, tool: 'edit', input: { path: 'src/a.js' } });
+  await hooks['experimental.idle']({ sessionID: main2, background: [{ kind: 'subagent', sessionID: main2 }] });
+  assert.equal(notes.length, 0, 'a subagent is still running');
+  await hooks['experimental.idle']({ sessionID: main2, background: [] });
+  await hooks['experimental.idle']({ sessionID: main2, background: [] });
+  assert.equal(notes.length, 1);
+  assert.match(notes[0].text, /completion gate/);
+  await hooks.prompt({ sessionID: main2, prompt: { text: 'next' } });
+  await hooks['execute.after']({ sessionID: main2, tool: 'patch', input: { patchText: '*** Update File: src/a.js' } });
+  await hooks['execute.after']({ sessionID: main2, tool: 'shell', input: { command: 'npm test' } });
+  await hooks['experimental.idle']({ sessionID: main2, background: [] });
+  assert.equal(notes.length, 1, 'tests ran');
 });

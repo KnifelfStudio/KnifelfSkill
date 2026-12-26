@@ -1,0 +1,13 @@
+{
+  "name": "kkandroid",
+  "version": "0.15.0",
+  "description": "Android pack: testing, Compose performance, ANR, R8, security and migrations, distilled from android/skills. Requires knifelfskill.",
+  "license": "MIT",
+  "repository": "github:KnifelfStudio/KnifelfSkill",
+  "exports": {
+    "./server": "./opencode.js"
+  },
+  "engines": {
+    "opencode": ">=1.18.29"
+  }
+}

@@ -24,7 +24,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/kkinit/kkinit.js" --guide <draft.md>      # s
 node "${CLAUDE_PLUGIN_ROOT}/skills/kkinit/kkinit.js" --write --guide <draft.md> [--set "Single test=<command>"]
 ```
 
-If `${CLAUDE_PLUGIN_ROOT}` stays literal (Codex, omp), use the absolute path of `kkinit.js` in this skill's dir. Defaults to the current dir; others via `--root <dir>`.
+If `${CLAUDE_PLUGIN_ROOT}` stays literal (other hosts), use the absolute path of `kkinit.js` in this skill's dir. Defaults to the current dir; others via `--root <dir>`.
 
 - `--set "<Purpose>=<command>"` corrects or adds a command and survives reruns; an empty command returns to the detected one. Purposes: Build, Test, Single test, Lint, Typecheck, Run, Device test. It replaces every row of that purpose, so repeat it to keep several.
 - `--target <file>` puts everything in that one file instead, e.g. `CLAUDE.local.md` when the user doesn't want it committed. In a repo with only an AGENTS.md, warn first: once a CLAUDE.local.md exists, Claude Code by default stops reading AGENTS.md on its own.
@@ -86,6 +86,6 @@ Rerun after new modules, a new build tool, or when the guide misleads. The init 
 
 The script never drops the user's own text; it only changes the marked blocks, plus:
 
-- No AGENTS.md yet: CLAUDE.md's text moves there unchanged and CLAUDE.md becomes `@AGENTS.md`. omp ignores CLAUDE.md next to an AGENTS.md, and Codex never reads it, so rules left behind would be lost to them. If the user objects, use `--target CLAUDE.md`.
+- No AGENTS.md yet: CLAUDE.md's text moves there unchanged and CLAUDE.md becomes `@AGENTS.md`. omp and OpenCode ignore CLAUDE.md next to an AGENTS.md, and Codex never reads it, so rules left behind would be lost to them. If the user objects, use `--target CLAUDE.md`.
 - Both exist with their own text: each keeps it; CLAUDE.md gains the reference. Offer to move shared rules to AGENTS.md.
 - Neither exists: both are created. One is a symlink to the other: only the real file is written.

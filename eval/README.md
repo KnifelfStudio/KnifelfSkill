@@ -34,9 +34,11 @@ Both groups first disable any KnifelfSkill installed on the machine; the plugin 
 
 For other runners, go step by step: `prepare` sets up a working folder, `prompt` prints the prompt (`with` includes the rules that session start would inject), record the agent's actions one per line as `EDIT path` / `RUN command`, score them with `score`, and summarize with `report`.
 
-## omp hook check
+## omp and OpenCode checks
 
-`omp/run.sh` checks the omp hooks without any model account. `omp/mock-model.js` is a scripted OpenAI-compatible endpoint; the script installs the plugin into a temporary omp home and runs real omp sessions against it in five cases: no test after an edit, testing right after the edit, ignoring the gate, strength lite and strength off. Requires `omp`, `bun` and a free port 18080.
+`omp/run.sh` checks the omp hooks without any model account. `mock-model.js` is a scripted OpenAI-compatible endpoint; the script installs the plugin into a temporary omp home and runs real omp sessions against it in five cases: no test after an edit, testing right after the edit, ignoring the gate, strength lite and strength off. Requires `omp`, `bun` and a free port 18080.
+
+`node opencode/run.js <opencode binary>` does the same in OpenCode 1 or 2, plus a case where a subagent makes the edit. It also counts the core rules and the skills in the first request. Requires free ports 18090 to 18101.
 
 ## Results from 2026-12-26 (0.14.0)
 

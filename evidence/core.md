@@ -11,7 +11,7 @@
 | 先看现在哪些能用、修到报告的问题为止、新功能也先写测试 | 属实（实测，样本小） | 同上：0.13.0 有 3 次改坏原有行为，中间版本有一次修复涨到 45 行，跨文件功能 3 次有 2 次没先写测试；改后没再出现 |
 | 用不了 ultracode 的环境不注入第 7 节；lite、ultra 的含义只在设了时注入 | 属实 | 本仓库自测 |
 | 给修法前先看项目用的库和版本（新加的"先有证据"规则） | 分库或版本，已补 | 本次按你的要求加入；整份规范仍低于 Codex 的 2500 token 上限（测试把关） |
-| Codex 和 omp 没有 ultracode | 属实 | codex 和 omp 源码中没有这个开关 |
+| Claude Code 以外的宿主没有 ultracode | 属实 | codex、omp、OpenCode（v1.19.6、dev d348fa40）和 grok-build（2bdd1d6a）源码中没有这个开关；Cursor 的 hook 文档里没有 |
 | ultracode 可由 /effort、--effort、设置项、关键词打开；关键词放进反引号不算 | 属实 | code.claude.com workflows、model-config |
 | 关掉 dynamic workflows 后 ultracode 失效；workflowKeywordTriggerEnabled=false 时关键词不算 | 属实 | code.claude.com workflows、settings-reference |
 | hook 输入里看不到 ultracode 状态 | 属实 | code.claude.com hooks：effort 字段只有 low 到 max |
@@ -97,6 +97,40 @@
 | SessionStart 的 startup、resume、clear、compact、fork；Stop 的 stop_hook_active | 属实 | code.claude.com hooks |
 | Codex 把超过约 2500 token 的 hook 输出写到文件 | 属实 | codex hooks/src/output_spill.rs |
 | omp 读 hooks/pre 和 hooks/post，用 pi.on 订阅 | 属实 | omp docs/hooks.md、discovery/claude-plugins.ts |
+
+## Cursor 和 Grok Build（0.15.0，2026-12-26 查证）
+
+文档在 docs.grok.com/build/agents-window，读取的是 2026-12-25 的版本；源码指 npm 包 `@cursor/sdk` 1.7.0 和 xai-org/grok-build 2bdd1d6a。应用没有实际跑过。
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| Cursor 改名 Grok Build，`.cursor-plugin`、`~/.cursor` 名字没变 | 属实 | docs.grok.com 的插件页和改名公告（2026-11-30） |
+| 插件清单的 skills、rules、hooks 字段；rules 里 alwaysApply 始终生效 | 属实 | 插件参考页；官方示例仓库 cursor/plugins 3f7f415a |
+| sessionStart 用 additional_context 加内容；stop 用 followup_message 让助手继续，自动作为下一条用户消息发出；loop_limit 默认 5 | 属实 | hook 文档；cursor/plugins 的 ralph-loop 用的是同一写法 |
+| 改文件和跑命令在 hook 里叫 Write 和 Shell | 属实 | hook 文档的匹配值；SDK 把 Edit 和 Write 都对应到 Write |
+| 应用默认会加载 Claude Code 里装的插件 | 属实 | 第三方 hook 页；SDK 源码 |
+| 云端 agent 不运行 sessionStart，只加载账号和团队装的插件 | 属实 | hook 文档的云端表格；插件页 |
+| 本地插件放 `~/.cursor/plugins/local`，符号链接只有指向该目录内部才加载 | 属实 | 插件页；没有实际安装过 |
+| 斜杠调用技能；AGENTS.md 会加载；子 agent 用 Task 工具 | 属实 | 技能和规则文档；SDK 源码；cursor/plugins |
+| 命令行 grok 先读 `.grok-plugin`，再读 `.claude-plugin`；只有 plugin.json 时市场只剩一个插件 | 属实 | grok-build 的 manifest.rs、marketplace/index.rs；grok 1.0.116 实测 |
+| grok 不用 SessionStart 和 UserPromptSubmit 的输出；PostToolUse 的 additionalContext 会到模型，上限 1 万字符 | 属实 | 用户手册 10-hooks；实测 |
+| grok 的工具名是 write、search_replace、run_terminal_command、spawn_subagent | 属实 | 实测的 hook 输入和模型请求；用户手册 16-subagents |
+| 改完不测拦一次，测过不拦，不会循环 | 属实 | grok 1.0.116 接假模型实测 |
+
+## OpenCode（0.15.0，2026-12-26 查证）
+
+源码和文档：1 版 v1.19.6（f4e363c），2 版 dev d348fa40；实测用 opencode-ai 1.19.6 和 @opencode/cli 2.6.7。
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| 同一个文件导出 id、server、setup 可以同时给两版用；1 版从 1.18.29 起支持 | 分库或版本，已补 | 2 版文档 build/plugins/migrate-v1；1 版的插件加载源码；两版实测 |
+| 1 版用 config、chat.message、tool.execute.after、session.idle；2 版用 skill.transform、session.hook、tool.hook、experimental.idle | 分库或版本，已补 | 两版插件文档和类型定义；实测。experimental 开头的接口以后可能改 |
+| 1 版不认 disable-model-invocation，要用 permission.skill 的 deny 藏起来；2 版用 autoinvoke: false | 分库或版本，已补 | 两版技能源码；实测模型看不到 kkpr |
+| 技能在 1 版用 `/名字`、2 版用 `@名字` 调用；子 agent 工具 1 版叫 task、2 版叫 subagent | 分库或版本，已补 | 两版文档；实测请求里的工具名 |
+| 有 AGENTS.md 时不读同目录的 CLAUDE.md | 属实 | 1 版 session/instruction.ts；2 版 instruction-discovery.ts |
+| 从 git 仓库和子目录安装；2 版跟着分支自动更新，1 版不会 | 分库或版本，已补 | 2 版 plugins 文档；两版都用本地 git 仓库实测安装和更新。推送前没有从 GitHub 装过 |
+| 1 版的 `opencode run` 等不到拦截后的回应就退出 | 属实 | 1.19.6 实测；服务器模式正常 |
+| 子 agent 改的代码算在主会话上，拦的是主会话 | 属实 | 两版 `eval/opencode/run.js` 的 subagent-edits |
 | 代码图谱的文件数和符号数 | 属实 | 重测 nowinandroid 419 / 2080，excalidraw 858 / 11114，和表里基本一致 |
 | 扫描器的命中数：40、25、2、4 | 属实 | 重测结果相同 |
 | 评测数字 8.3 对 15.5、8/8 对 2/8 | 属实 | eval/results 原始记录重新汇总；样本小，README 已写明 |

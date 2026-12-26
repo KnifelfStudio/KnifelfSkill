@@ -19,7 +19,7 @@ One clear behavior, bug or feature:
 ## 2. Bigger than that: load the skill that fits
 
 - Vague, or could mean different behavior, and the user can answer → `kkclarify`. Several tasks → `kkplan`, then `kksubagent` if the user picks it. Cause unknown after reproducing → `kkdebug`. Search doesn't settle where code is or what a change affects → `kklocate`. Hard to test → `kktdd`; hard to prove → `kkverify`.
-- On request: `kkreview`, `kkaudit`, `kkdebt`, `kkinit`, `kk`. Only the user can start `kkpr`: if they ask in words, don't imitate it; tell them to type `/kkpr <task>` (Codex `$kkpr`, omp `/skill:kkpr`).
+- On request: `kkreview`, `kkaudit`, `kkdebt`, `kkinit`, `kk`. Only the user can start `kkpr`: if they ask in words, don't imitate it; tell them to type `/kkpr <task>` (Codex `$kkpr`, omp `/skill:kkpr`, OpenCode 2 `@kkpr`).
 - Installed platform packs, in matching projects, small changes too: `kkfrontend`, `kkbackend`, `kkandroid`, `kkios`; `kkui` for UI.
 
 **Evidence first.** Before naming an API, flag, config or fix, read which library version the project resolves (lockfile, version catalog, build files) and follow that version's docs or source. Advice for one library doesn't fit another; don't swap libraries. Can't confirm it? Say "unverified". Never invent APIs, flags, numbers or sources.

@@ -1,0 +1,41 @@
+{
+  "name": "knifelfskill",
+  "owner": {
+    "name": "KnifelfStudio"
+  },
+  "metadata": {
+    "description": "KnifelfSkill plugin marketplace by KnifelfStudio"
+  },
+  "plugins": [
+    {
+      "name": "knifelfskill",
+      "source": "./",
+      "description": "Development standards for AI coding agents: clarify, plan, TDD, root-cause debugging, code graph, change review, repo audit, task to PR, verify before done, minimal code. On by default every session."
+    },
+    {
+      "name": "kkfrontend",
+      "source": "./plugins/kkfrontend",
+      "description": "Frontend pack: React/Next.js performance, UI review and component patterns, distilled from vercel-labs/agent-skills. Requires knifelfskill."
+    },
+    {
+      "name": "kkbackend",
+      "source": "./plugins/kkbackend",
+      "description": "Backend pack: PostgreSQL, API design, errors, auth and zero-downtime migrations, distilled from supabase/agent-skills and wshobson/agents. Requires knifelfskill."
+    },
+    {
+      "name": "kkandroid",
+      "source": "./plugins/kkandroid",
+      "description": "Android pack: testing, Compose performance, ANR, R8, security and migrations, distilled from android/skills. Requires knifelfskill."
+    },
+    {
+      "name": "kkios",
+      "source": "./plugins/kkios",
+      "description": "iOS pack: SwiftUI, accessibility and adaptive layout, Swift concurrency, distilled from twostraws and AvdLee skills. Requires knifelfskill."
+    },
+    {
+      "name": "kkui",
+      "source": "./plugins/kkui",
+      "description": "UI pack: review that removes the AI look (kkui scanner, P0-P3) and style choices for web, Android and iOS, distilled from ui-ux-pro-max-skill. Requires knifelfskill."
+    }
+  ]
+}

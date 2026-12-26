@@ -8,7 +8,7 @@ KnifelfSkill is a general development-standards plugin for AI coding agents. It 
 - **Evidence first:** the right fix depends on the library and version in use, so skills check what the project resolves, follow that version's docs, and say "unverified" when they can't confirm.
 - **Minimal code:** walk a seven-step ladder before writing anything and skip what isn't needed; keep tests few but sharp; never cut validation, error handling or security code in the name of brevity.
 
-Works with Claude Code, Codex and omp (Oh My Pi).
+Works with Claude Code, Codex, omp (Oh My Pi), Cursor (renamed Grok Build in November 2026) and OpenCode.
 
 > The core rules and skills are written in concise English to keep input tokens low. They work whatever language you use.
 
@@ -25,7 +25,7 @@ Works with Claude Code, Codex and omp (Oh My Pi).
 | `/kkpr <issue, task or PR URL>` | A task taken all the way to a PR with review-and-fix loops. Starts only when you type it; asking in words gets you a reminder | After you agree: pushes a branch, opens a PR, comments on it. Never merges |
 | `/kk [lite, full, ultra, off]` | Another strength level; without an argument, help with every installed skill and the version | Nothing |
 
-These are the Claude Code forms. In Codex type `$kkreview`, in omp `/skill:kkreview`.
+These forms work in Claude Code, Cursor, Grok Build and OpenCode 1. In Codex type `$kkreview`, in omp `/skill:kkreview`, in OpenCode 2 `@kkreview`.
 
 ### These work on their own
 
@@ -39,7 +39,7 @@ These are the Claude Code forms. In Codex type `$kkreview`, in omp `/skill:kkrev
 | `kklocate` | Find code fast: a local code graph returns definition, source, references and impact in one query, then a search ladder fills the gaps | Index in `.kkgraph/`, never enters git |
 | `kksubagent` | Subagent implementation with independent review: one implementer and one reviewer per task. Runs when you pick it for a plan | Code, committed task by task |
 | `kkverify` | Verify before claiming done: no command run, no output seen, no "done" | Runs tests and builds |
-| Completion gate (hook) | Blocks once when a turn changed code and tries to end without running tests or a build (Claude Code, Codex, omp) | Nothing |
+| Completion gate (hook) | Blocks once when a turn changed code and tries to end without running tests or a build | Nothing |
 
 Design notes and plans are not committed: when the first one is written, a hook adds `docs/knifelfskill/` to the repo's local ignore list (`.git/info/exclude`) and leaves your `.gitignore` alone. Want them in git? Put `!docs/knifelfskill/` in `.gitignore`. Files committed earlier stay tracked.
 
@@ -130,7 +130,7 @@ Measured on a local machine with node 22:
 
 There is no vector search (it needs an embedding model and a vector store, too heavy) and no bundled language server (that needs the server installed on your machine). When Claude Code's official LSP plugin is installed, the skill tells the agent to prefer LSP for go-to-definition and references at a known location.
 
-The skill explains how to call it from Claude Code, Codex and omp. Platform packs add entry points for locating code, such as resource names, view ids, screens and Gradle modules on Android, or route paths to handlers on the backend. It stays available when ultracode is on.
+The skill explains how to call it from every host. Platform packs add entry points for locating code, such as resource names, view ids, screens and Gradle modules on Android, or route paths to handlers on the backend. It stays available when ultracode is on.
 
 ### Project setup (`kkinit`)
 
@@ -141,7 +141,7 @@ That gives the command table. The rest is written by the agent after it has read
 Where it goes:
 
 - **AGENTS.md holds the text, CLAUDE.md references it** with `@AGENTS.md`, so each host reads it once.
-- **Your own text is never dropped.** Only the two marked blocks are changed. If there is only a CLAUDE.md, its text moves to AGENTS.md unchanged, because omp ignores CLAUDE.md next to an AGENTS.md and Codex never reads it. If both have their own text, both keep it.
+- **Your own text is never dropped.** Only the two marked blocks are changed. If there is only a CLAUDE.md, its text moves to AGENTS.md unchanged, because omp and OpenCode ignore CLAUDE.md next to an AGENTS.md and Codex never reads it. If both have their own text, both keep it.
 - **Reruns** regenerate the command table and leave the guide alone unless the agent brings a revised one. Correct a detected command with `--set "Single test=..."`; it survives reruns.
 - **Language:** English by default to save tokens; ask for Chinese (or another language) when the team reads it. The command table stays English because the completion gate reads its test command from there.
 
@@ -157,15 +157,15 @@ On android/nowinandroid the command table contains:
 
 ### Completion gate
 
-Iron law 3, "no command run, no done", used to be words only. Now a hook backs it up on all three hosts:
+Iron law 3, "no command run, no done", used to be words only. Now a hook backs it up on every host:
 
 - Each file edit and each command is logged (PostToolUse), and the log is cleared at every new message (UserPromptSubmit).
 - When the agent tries to end the turn (Stop) after editing code files without running tests, a build or lint since, it is blocked once and told which command to run, preferring the one `kkinit` recorded. The next stop goes through, so it cannot loop. If verification really can't run, the agent has to say so and why in its reply.
 - Edits to docs and images don't count, and nothing is said when nothing changed. Recognized commands include npm / pnpm / yarn / bun, `node --test`, Gradle, Maven, Go, Cargo, pytest, ruff, mypy, Swift, xcodebuild, Flutter, dotnet, make, and any command recorded for the project.
 - It stays quiet when ultracode is on (setting or keyword in the message), since the workflow cross-checks itself, and at strength `off`. Set `KNIFELFSKILL_GATE=off` to turn off only the gate.
 - Cost: one extra `node` start per edit or command, about 40 ms locally.
-- omp uses the same logic through omp's own hook system: at the end of a turn it sends a gate message and lets the agent continue, at most once per user message. See the omp install notes below.
-- Limits: files changed through shell commands (`sed -i`, `cat >`) are not seen. Tests run by subagents count in Claude Code, but not necessarily in Codex or omp.
+- omp, Cursor and OpenCode use the same logic through their own hooks: at the end of a turn the gate arrives as a message and the agent continues, at most once per user message.
+- Limits: files changed through shell commands (`sed -i`, `cat >`) are not seen. Tests run by subagents count in Claude Code and OpenCode, but not necessarily in the others. In OpenCode 1, `opencode run` exits before the gate's message is answered; the TUI and the server handle it.
 
 ### Evaluation
 
@@ -190,7 +190,7 @@ Iron law 3, "no command run, no done", used to be words only. Now a hook backs i
 | `ultra` | Challenge the requirement first; every change goes clarify → plan → TDD → verify |
 | `off` | Disabled |
 
-Switch within a session with `/kk ultra` and so on. To keep a level, set `KNIFELFSKILL_LEVEL=lite`, or put a `.knifelfskill` file containing a single word in the project root. The environment variable wins. All three hosts honor both (omp since 0.9.0).
+Switch within a session with `/kk ultra` and so on. To keep a level, set `KNIFELFSKILL_LEVEL=lite`, or put a `.knifelfskill` file containing a single word in the project root. The environment variable wins. Every host honors both.
 
 ### Working with Claude Code's ultracode
 
@@ -206,9 +206,9 @@ How ultracode is detected: Claude Code doesn't pass the ultracode switch to plug
 2. On each message the hook checks for the `ultracode` keyword (not inside backticks, matching Claude Code's own rule) and adds a note to step aside for that turn.
 3. Turning it on mid-session with `/effort ultracode`, at launch with `claude --effort ultracode`, or through managed settings or `--settings` is invisible to hooks. Section 7 of the core rules tells the model to go by Claude Code's own notice. Saying "use a workflow" counts like the keyword, for that one task.
 
-When dynamic workflows are disabled (`"disableWorkflows": true` or `CLAUDE_CODE_DISABLE_WORKFLOWS=1`), ultracode does nothing and the hook doesn't step aside; with `"workflowKeywordTriggerEnabled": false` the keyword doesn't count. In Codex and omp the hook skips these checks so it never reads Claude Code settings on the same machine.
+When dynamic workflows are disabled (`"disableWorkflows": true` or `CLAUDE_CODE_DISABLE_WORKFLOWS=1`), ultracode does nothing and the hook doesn't step aside; with `"workflowKeywordTriggerEnabled": false` the keyword doesn't count. On the other hosts the hook skips these checks so it never reads Claude Code settings on the same machine.
 
-To undo: say `/kk full` in the session to restore all rules, or set `KNIFELFSKILL_ULTRACODE=full` to never step aside. Turning ultracode off restores the previous level. Codex and omp have no ultracode, so this section doesn't apply to them.
+To undo: say `/kk full` in the session to restore all rules, or set `KNIFELFSKILL_ULTRACODE=full` to never step aside. Turning ultracode off restores the previous level. The other hosts have no ultracode, so this section doesn't apply to them.
 
 ## Install
 
@@ -254,7 +254,7 @@ omp plugin install kkandroid@knifelfskill   # packs as needed
 
 Start a new session; nothing else to set up. If you installed an older version, run `omp plugin upgrade` and start a new session.
 
-omp doesn't read Claude Code's `hooks/hooks.json`. It has its own hook system: JS/TS modules under a plugin's `hooks/pre/` and `hooks/post/` are loaded as native omp hooks that subscribe with `pi.on(event, handler)`. KnifelfSkill wires these events up in `hooks/post/knifelfskill.js` and shares its logic with the other two hosts through `hooks/core.js`:
+omp doesn't read Claude Code's `hooks/hooks.json`. It has its own hook system: JS/TS modules under a plugin's `hooks/pre/` and `hooks/post/` are loaded as native omp hooks that subscribe with `pi.on(event, handler)`. KnifelfSkill wires these events up in `hooks/post/knifelfskill.js` and shares its logic with the other hosts through `hooks/core.js`:
 
 | omp event | Maps to | What it does |
 |-----------|---------|--------------|
@@ -264,6 +264,55 @@ omp doesn't read Claude Code's `hooks/hooks.json`. It has its own hook system: J
 | `agent_end` | Stop | If code changed without verification, sends a gate message with `pi.sendMessage(..., { triggerTurn: true })` so the agent keeps going; at most once per user message, and the turn the gate started is not gated again |
 
 omp has no ultracode, so there's no step-aside check and Claude Code settings on the same machine are never read. The hook runs in omp's own runtime (bun), so `node` isn't needed. Turn logs live in `~/.omp/knifelfskill/` (change with `KNIFELFSKILL_DATA`). `KNIFELFSKILL_LEVEL`, `.knifelfskill` and `KNIFELFSKILL_GATE=off` work in omp too.
+
+### Cursor (Grok Build)
+
+Cursor was renamed Grok Build on 2026-11-30; its plugin format and the `~/.cursor` folder kept their names. The app and its new terminal, `grok`, install plugins separately.
+
+**App.** Put the plugin in the local plugin folder, then restart or run **Developer: Reload Window**:
+
+```bash
+git clone https://github.com/KnifelfStudio/KnifelfSkill ~/.cursor/plugins/local/knifelfskill
+cd ~/.cursor/plugins/local
+ln -s knifelfskill/plugins/kkandroid kkandroid   # packs as needed; on Windows copy the folder
+```
+
+Check **Customize** for the KnifelfSkill rule, skills and hooks. To update, run `git pull` in the `knifelfskill` folder and reload. On a Teams or Enterprise plan an admin can instead import this repo under Dashboard → Plugins & MCPs → New marketplace → Import from a repository.
+
+- By default the app also loads plugins you installed in Claude Code (Settings → Agents → Third-Party Imports). Install KnifelfSkill in one of the two places, or turn that import off, so it doesn't load twice.
+- Cloud agents load only plugins installed for your account or team, and don't run the session-start hook, so a `lite`, `ultra` or `off` setting doesn't reach them.
+
+**Terminal (`grok`).**
+
+```bash
+grok plugin marketplace add KnifelfStudio/KnifelfSkill
+grok plugin install knifelfskill --trust
+grok plugin install kkandroid --trust   # packs as needed
+```
+
+This terminal ignores what a session-start hook returns, so the core rules arrive with the first file read, search, edit or command of a session, and again after a compaction. A reply that uses no tool doesn't get them. Update with `grok plugin update`.
+
+Both need `node`.
+
+### OpenCode
+
+OpenCode 2 (`@opencode/cli`):
+
+```bash
+opencode plugin add 'github:KnifelfStudio/KnifelfSkill#main'
+opencode plugin add 'github:KnifelfStudio/KnifelfSkill#main::path:plugins/kkandroid'   # packs as needed
+```
+
+OpenCode 1 (`opencode-ai`, 1.18.29 or later):
+
+```bash
+opencode plugin -g 'knifelfskill@git+https://github.com/KnifelfStudio/KnifelfSkill.git'
+opencode plugin -g 'kkandroid@git+https://github.com/KnifelfStudio/KnifelfSkill.git#main::path:plugins/kkandroid'   # packs as needed
+```
+
+Restart OpenCode. Version 2 follows `#main` and updates by itself. Version 1 keeps the copy it downloaded: to update, delete `knifelfskill@*` and the packs' folders from `~/.cache/opencode/packages/` and restart.
+
+`hooks/opencode.js` is an OpenCode plugin for both versions. It adds the core rules to the main session's system prompt, records edits and commands, and sends the gate's message when the session goes idle. Subagents don't get the rules; their edits and test runs count for the session that started them. `/kkpr` stays yours to start: `/kkpr` in version 1, `@kkpr` in version 2. `node` is only needed for the code graph, `kkinit` and the UI scanner.
 
 ### Upgrading from 0.10.x (`ks-*` names)
 
@@ -306,6 +355,16 @@ In your projects nothing breaks: blocks written by `ks-init` are still read, and
 | Codex | 0.180.0 | Upgraded core plus the Android pack from 0.10.1; `codex debug prompt-input` lists the new skill names and shows the AGENTS.md text once. Hook run by hand with Codex's environment and input format (`apply_patch`), last done on 0.7.0 | No OpenAI account, so no real session and no sight of Codex itself calling the hook |
 | omp | 19.8.12 | Upgraded core plus the Android pack from 0.10.1; `omp render-system` shows the core rules and the AGENTS.md text once, and all skills under their new names. A real omp session loop against a mock model (`eval/omp/run.sh`): no test after an edit is blocked once and the agent then runs the tests; testing after the edit isn't blocked; ignoring the gate is blocked only once; the lite and off notes reach the model | No real model account; the model is a scripted mock, so a real model's reaction to the gate is untested |
 
+0.15.0 (2026-12-26) added Cursor and OpenCode. The model was a scripted mock everywhere, so a real model's reaction to the gate is untested there:
+
+| Host | Version | Tested | Not tested |
+|------|---------|--------|------------|
+| Cursor app | plugin and hook docs of 2026-12-25, `@cursor/sdk` 1.7.0 | Hook commands run with the documented input and output; formats compared with the docs, the shipped SDK and Cursor's own plugins | The app itself: it needs a desktop and an account |
+| Grok Build terminal | 1.0.116 | Installed core and the UI pack from the marketplace; real session loop: rules arrive once with the first tool result, an untested edit is blocked once and the agent then runs the tests, testing after the edit isn't blocked, ignoring the gate is blocked only once | Signed-in session; compaction |
+| OpenCode 2 | 2.6.7 | Installed core and the UI pack from a git address (a local clone) with the commands above; `eval/opencode/run.js`: the same gate cases, a subagent's edits, `lite` and `off`; rules once per request, `kkpr` hidden from the model | Signed-in session |
+| OpenCode 1 | 1.19.6 | Same as OpenCode 2, driven through its server | Signed-in session, the TUI |
+| Claude Code, Codex, omp | 2.1.358, 0.180.0, 19.8.14 | Unchanged for them, rechecked: `claude plugin validate` for all six plugins; Codex installs core and the UI pack and lists the skills; `eval/omp/run.sh` passes all five cases | Signed-in session |
+
 0.12.0 (2026-12-25) ran in real Claude Code 2.1.352 sessions: `/kk` help, asking for `kkpr` in words, a web page review that merged both UI checklists, and a plan that stayed out of git. On omp only the git-ignore step was checked, by calling the hook module from a script. Codex was not retested.
 
 0.12.1 (2026-12-25) compared which skills load for 8 easily confused prompts, one run each on 0.12.0 and 0.12.1 in Claude Code 2.1.352: plans no longer start `kksubagent` by themselves, renaming a live column also loads `kkbackend-postgres`, the other six were unchanged. Editing and subagents were turned off. Codex and omp were not retested.
@@ -320,6 +379,8 @@ The core rules live in one file: `rules/knifelfskill.md`.
 
 - Claude Code and Codex: `hooks/hooks.json` runs `hooks/hook.js` on session start, resume, fork, clear and compaction. It reads the rules, strips the front matter, adds the current level and injects it as session context. On each message it checks for the ultracode keyword and starts a new turn log; edits, commands and the end of a turn feed the completion gate.
 - omp: loads the rules as an always-on rule; `hooks/post/knifelfskill.js` runs as a native omp hook for the level note and the completion gate.
+- Cursor: loads the rules as an always-on rule; `hooks/cursor.json` runs `hooks/hook.js` for the level note and the completion gate. The `grok` terminal uses `hooks/grok.json`, which also delivers the rules.
+- OpenCode: `hooks/opencode.js` runs inside OpenCode, adds the rules to the system prompt and handles the gate.
 
 The injected text stays under about 2000 tokens, because Codex writes hook output over about 2500 tokens to a file instead.
 
@@ -329,7 +390,10 @@ The injected text stays under about 2000 tokens, because Codex writes hook outpu
 .claude-plugin/       Claude Code plugin manifest and marketplace (omp reads this marketplace too)
 .codex-plugin/        Codex plugin manifest
 .agents/plugins/      Codex marketplace
-hooks/                Rules injection, ultracode step-aside, completion gate, keeping notes out of git (core.js shared; hook.js for Claude Code and Codex; post/ for omp)
+.cursor-plugin/       Cursor plugin manifest and marketplace
+.grok-plugin/         The same for Grok Build's terminal
+package.json, opencode.js   OpenCode package and skill registration (each pack has its own copy)
+hooks/                Rules injection, ultracode step-aside, completion gate, keeping notes out of git (core.js shared; hook.js for Claude Code, Codex, Cursor and grok; post/ for omp; opencode.js for OpenCode)
 rules/knifelfskill.md Core rules (single source)
 skills/               13 general skills (kklocate ships kkgraph.js, kkinit ships kkinit.js)
 eval/                 Evaluation: tasks, scripts and results
@@ -346,17 +410,18 @@ node --test tests/*.test.js
 claude plugin validate .
 node eval/run.js claude --runs 2   # optional: evaluation, needs a signed-in Claude Code
 bash eval/omp/run.sh               # optional: check the hooks in omp with a mock model, needs omp and bun
+node eval/opencode/run.js <opencode>  # optional: the same in OpenCode 1 or 2
 ```
 
-There is one test file: a table over every source of the strength level, a table over action sequences for the completion gate, a table over how design notes and plans stay out of git, a table over kkinit's project detection, a table over kkinit's AGENTS.md / CLAUDE.md starting states (nothing the user wrote may be lost), a table over kkgraph's symbol extraction per language, one case that runs kkgraph queries and incremental updates in a temp repo, a table of what kkui should and shouldn't flag on Web, Compose, XML and SwiftUI, plus checks on rules length, skill naming, routing between the rules and the skills, the `/kk` help listing every skill, argument hints, and matching names and versions across host manifests. Rename or add a skill and the tests remind you to update the core rules and the help.
+There is one test file: a table over every source of the strength level, a table over action sequences for the completion gate, event sequences for the Cursor, Grok Build and OpenCode adapters, a table over how design notes and plans stay out of git, a table over kkinit's project detection, a table over kkinit's AGENTS.md / CLAUDE.md starting states (nothing the user wrote may be lost), a table over kkgraph's symbol extraction per language, one case that runs kkgraph queries and incremental updates in a temp repo, a table of what kkui should and shouldn't flag on Web, Compose, XML and SwiftUI, plus checks on rules length, skill naming, routing between the rules and the skills, the `/kk` help listing every skill, argument hints, and matching names and versions across host manifests. Rename or add a skill and the tests remind you to update the core rules and the help.
 
 When releasing, bump the version in every plugin manifest, the marketplace and the help section of `skills/kk/SKILL.md`; the tests check they match.
 
 ## Adding a pack
 
-1. Copy `plugins/kkandroid` to `plugins/kk<platform>` and change the name and description in both manifests.
+1. Copy `plugins/kkandroid` to `plugins/kk<platform>` and change the name and description in its manifests (`.claude-plugin`, `.codex-plugin`, `.cursor-plugin`, `package.json`). Leave `opencode.js` as it is.
 2. Write the entry skill `skills/kk<platform>/SKILL.md`, put specialist skills next to it, and list each one in the entry skill's table.
-3. Add an entry to both `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`.
+3. Add an entry to `marketplace.json` in `.claude-plugin`, `.agents/plugins`, `.cursor-plugin` and `.grok-plugin`.
 4. Add the entry skill's name to the packs line in `rules/knifelfskill.md`.
 5. Back every technical claim with docs, source or a run, and add a line for it in `evidence/`. If it holds only for some library or version, say which in the skill. An upstream skill shows where a line came from, not that it is true.
 6. If you distilled someone else's work, credit it at the end of the skill and update `THIRD_PARTY_NOTICES.md`.

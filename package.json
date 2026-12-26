@@ -1,0 +1,13 @@
+{
+  "name": "knifelfskill",
+  "version": "0.15.0",
+  "description": "Development standards for AI coding agents: clarify, plan, TDD, root-cause debugging, code graph, change review, repo audit, task to PR, verify before done, minimal code. On by default every session.",
+  "license": "MIT",
+  "repository": "github:KnifelfStudio/KnifelfSkill",
+  "exports": {
+    "./server": "./hooks/opencode.js"
+  },
+  "engines": {
+    "opencode": ">=1.18.29"
+  }
+}

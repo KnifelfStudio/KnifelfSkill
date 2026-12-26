@@ -3,7 +3,7 @@
 // Writes two marked blocks into AGENTS.md, and makes CLAUDE.md reference it with @AGENTS.md:
 //   init block:  build, test, lint, run commands, detected here; the completion-gate hook reads them back.
 //   guide block: project overview, layout, conventions, pitfalls, written by the model (--guide <file>) from the code and the facts printed here.
-// All three hosts load the result natively (Claude Code: CLAUDE.md and its import; Codex, omp: AGENTS.md).
+// Every host loads the result natively (Claude Code: CLAUDE.md and its import; the others: AGENTS.md).
 // The user's own text is never dropped: outside the blocks it stays as is, or moves verbatim from CLAUDE.md to a new AGENTS.md.
 'use strict';
 const fs = require('fs');
@@ -293,7 +293,7 @@ function plan(root, { guide = '', set = [], target } = {}) {
   const claudeText = target || linked ? '' : read(claude);
   let text = read(body), rest = claudeText;
 
-  // No AGENTS.md yet: move the CLAUDE.md text there unchanged. If it stayed behind, omp would stop seeing it, since it reads only AGENTS.md
+  // No AGENTS.md yet: move the CLAUDE.md text there unchanged. If it stayed behind, omp and OpenCode would stop seeing it, since they read only AGENTS.md
   // when a directory has both, and Codex never would. .claude/CLAUDE.md stays: its relative imports would break, and omp reads it anyway.
   if (!text.trim() && claude === rootClaude && remove(remove(rest, 'init'), 'guide').trim() && !REF.test(rest)) {
     text = rest; rest = '';
@@ -320,7 +320,7 @@ function plan(root, { guide = '', set = [], target } = {}) {
       rest = bom + ref + eol(rest, '\n') + (rest.trim() ? eol(rest, '\n') + rest.slice(bom.length) : '');
     }
     files.set(claude, rest);
-    if (claude === rootClaude && rest.replace(REF, '').trim()) notes.push('CLAUDE.md keeps its own text. omp reads only AGENTS.md when both exist, and Codex never reads CLAUDE.md: move shared rules to AGENTS.md if the user agrees.');
+    if (claude === rootClaude && rest.replace(REF, '').trim()) notes.push('CLAUDE.md keeps its own text. omp and OpenCode read only AGENTS.md when both exist, and Codex never reads CLAUDE.md: move shared rules to AGENTS.md if the user agrees.');
   }
 
   // Lines someone may have added inside the old generated block.
