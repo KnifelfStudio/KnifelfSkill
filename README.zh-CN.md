@@ -48,7 +48,22 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
   <img alt="各场景先写测试、看到失败再改的比例：装插件 33/33 次，不装 5/42 次。" src="eval/charts/test-first.zh.light.svg">
 </picture>
 
-14 个场景里，装插件时 33 次全都先写测试、看到失败再改代码，不装是 42 次里有 5 次。样本小，一个模型，不是真实安装。[看完整报告](eval/report.zh-CN.md)。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="eval/charts/context.zh.dark.svg">
+  <img alt="各场景上下文净增：14 个里有 12 个装插件多用约 1800 到 4600 token，1 个持平，最大的一个更少。" src="eval/charts/context.zh.light.svg">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="eval/charts/production-code.zh.dark.svg">
+  <img alt="各场景新增业务代码：14 个里有 13 个装插件更少或一样，请求重试多 1 行。" src="eval/charts/production-code.zh.light.svg">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="eval/charts/test-code.zh.dark.svg">
+  <img alt="各场景新增测试代码：有多有少，最大的任务上装插件少得多。" src="eval/charts/test-code.zh.light.svg">
+</picture>
+
+柱子是 14 个场景的平均值，装插件共 33 次，不装共 42 次。两组的隐藏验收全部通过。样本小，一个模型，不是真实安装；其中 10 个场景也是调规则时用过的。
 
 ### 技能的依据
 

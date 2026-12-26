@@ -50,7 +50,22 @@ Design notes and plans are not committed: when the first one is written, a hook 
   <img alt="Failing test written before the change, by scenario: 33 of 33 runs with the plugin, 5 of 42 without." src="eval/charts/test-first.en.light.svg">
 </picture>
 
-Across 14 scenarios, the agent wrote a failing test before changing code in 33 of 33 runs with the plugin and 5 of 42 without. Small sample, one model, not a real install. [See the full report](eval/report.md).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="eval/charts/context.en.dark.svg">
+  <img alt="Net context by scenario: twelve of 14 cost about 1.8k to 4.6k more tokens with the plugin, one was even and the largest used less." src="eval/charts/context.en.light.svg">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="eval/charts/production-code.en.dark.svg">
+  <img alt="Production code added by scenario: less or the same with the plugin in 13 of 14; request retry took one more line." src="eval/charts/production-code.en.light.svg">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="eval/charts/test-code.en.dark.svg">
+  <img alt="Test code added by scenario: mixed, with much less on the largest task with the plugin." src="eval/charts/test-code.en.light.svg">
+</picture>
+
+Bars are averages over 14 scenarios: 33 runs with the plugin and 42 without. Hidden acceptance passed in every run of both groups. Small sample, one model, not a real install; ten of the scenarios were also used to tune the rules.
 
 ### What the skills are based on
 
