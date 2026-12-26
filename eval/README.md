@@ -38,6 +38,35 @@ For other runners, go step by step: `prepare` sets up a working folder, `prompt`
 
 `omp/run.sh` checks the omp hooks without any model account. `omp/mock-model.js` is a scripted OpenAI-compatible endpoint; the script installs the plugin into a temporary omp home and runs real omp sessions against it in five cases: no test after an edit, testing right after the edit, ignoring the gate, strength lite and strength off. Requires `omp`, `bun` and a free port 18080.
 
+## Results from 2026-12-26 (0.14.0)
+
+Same method as below (subagents, now Opus 5.6; nobody was signed in), but test runs and commands were logged by the machine instead of self-reported. Raw data isn't in this repo because some tasks come from other projects.
+
+**Four new tasks, written before the final version was fixed and not run until then.** Three runs per task and group. They cover a shared parsing bug, a duplicate log line, a stuck job queue and a multi-file feature.
+
+| Condition | Runs | Acceptance | Failing test first | Production code + | Test code + | Context tokens (net) | Seconds |
+|---|---|---|---|---|---|---|---|
+| 0.14.0 | 12 | 12/12 | 12/12 | 7.8 | 20.2 | 12.2k | 37.9 |
+| 0.13.0 | 12 | 12/12 | 12/12 | 8.6 | 23.6 | 15.8k | 40.7 |
+| No plugin | 12 | 12/12 | 3/12 | 11.2 | 25.8 | 9.2k | 34.4 |
+
+**Ten earlier tasks, also used to tune the rules**, so read them as a check for regressions. Averages are per task.
+
+| Condition | Runs | Acceptance | Failing test first | Production code + | Test code + | Context tokens (net) | Seconds |
+|---|---|---|---|---|---|---|---|
+| 0.14.0 | 21 | 21/21 | 21/21 | 13.7 | 29.2 | 18.1k | 55.2 |
+| 0.13.0 | 30 | 30/30 | 28/30 | 14.1 | 33.8 | 23.6k | 67.7 |
+| No plugin | 30 | 30/30 | 2/30 | 16.6 | 42.1 | 16.6k | 50.1 |
+
+What changed in 0.14.0 because of these numbers:
+
+- **Skills were loaded for every small change** (3 to 4 files each time). The core rules now carry the four steps themselves; no run on 0.14.0 loaded a skill.
+- **Three runs on 0.13.0 broke something that used to work**, such as rejecting `1h 30m`. A step now asks what works today. None of the 0.14.0 runs repeated those three.
+- **Rules that said "fix every affected input" made one fix grow to 45 lines.** The rule now stops at what was reported and mentions the rest.
+- **Large features skipped the failing test** in 2 of 3 runs. The step now says features are included.
+
+Limits: small samples, one model, no real install, no hooks. Vague requests, long multi-step tasks and the platform packs weren't measured, so nothing here shows whether the skills load when they should. The no-plugin and 0.13.0 runs on the ten tasks are from a few hours earlier; a five-task rerun gave similar numbers.
+
 ## Results from 2026-12-22
 
 Results are in `results/2026-12-22-subagent/`. Neither Claude Code nor Codex was signed in where this ran, so the runner was a Claude Code subagent (Opus 5.5): the plugin group got the rules the hook would inject placed in its prompt, and read skills by path; the other group got only the user's request. Four tasks, two rounds each, 8 runs per group.

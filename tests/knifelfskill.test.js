@@ -59,6 +59,18 @@ test('hook picks level: env var > .knifelfskill file > default full', () => {
   }
 });
 
+test('hook explains lite and ultra only when set, and leaves out ultracode rules where it cannot be on', () => {
+  for (const [input, meaning] of [[{}, null], [{ file: 'lite' }, /offer a smaller option/], [{ file: 'ultra' }, /kkclarify → kkplan → kktdd → kkverify/]]) {
+    const last = runHook(input).split('Current level: ')[1];
+    if (meaning) assert.match(last, meaning); else assert.equal(last, 'full.\n</KNIFELFSKILL>');
+  }
+  for (const [input, kept] of [[{}, true], [{ env: { PLUGIN_ROOT: root } }, false], [{ env: { KNIFELFSKILL_ULTRACODE: 'full' } }, false], [{ user: { disableWorkflows: true } }, false]]) {
+    const ctx = runHook(input);
+    assert.equal(/## 7\. ultracode/.test(ctx), kept, JSON.stringify(input));
+    assert.match(ctx, /## 6\. Levels[\s\S]*## 8\. Wrap-up/);
+  }
+});
+
 test('hook yields when ultracode setting is on or the keyword is used; env var disables yielding', () => {
   const prompt = (text) => ({ event: 'UserPromptSubmit', stdin: JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: text }) });
   const cases = [
@@ -529,7 +541,7 @@ test('omp hook: unverified edits trigger a follow-up message, once per user mess
 
   const lite = session({ KNIFELFSKILL_LEVEL: 'lite' });
   lite.fire('session_start');
-  assert.match(lite.sent[0][0].content, /KnifelfSkill level: lite/);
+  assert.match(lite.sent[0][0].content, /KnifelfSkill level: lite.*offer a smaller option/);
   const off = session({ KNIFELFSKILL_LEVEL: 'off' });
   off.fire('session_start');
   off.fire('before_agent_start', { prompt: 'x' });

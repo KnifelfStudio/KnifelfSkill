@@ -1,6 +1,6 @@
 ---
 name: kkverify
-description: Run the command that proves a claim and read its output before saying done. Use before claiming work is done, fixed or passing, and before committing or opening a PR.
+description: Find and run the command that proves a claim, when it is unclear which one does, and before committing or opening a PR.
 ---
 
 # Verify before done
@@ -13,7 +13,7 @@ description: Run the command that proves a claim and read its output before sayi
 
 Before saying "done", "passing", "fixed":
 
-1. **Find the command**: what proves the claim? Use the test, build, lint commands in the "Project commands (KnifelfSkill)" block of AGENTS.md or CLAUDE.md (between `<!-- knifelfskill:init` markers); if absent, find them in build files and CI config and suggest the user run `/kkinit` to record them.
+1. **Find the command**: what proves the claim? Use the test, build, lint commands in the "Project commands (KnifelfSkill)" block of AGENTS.md or CLAUDE.md (between `<!-- knifelfskill:init` markers); if absent, find them in build files and CI config. Suggest `/kkinit` only if they were hard to find.
 2. **Run it fully**: now, complete; not a previous result.
 3. **Read the output**: exit code, failure count, warnings.
 4. **Compare**: does the output prove the claim?

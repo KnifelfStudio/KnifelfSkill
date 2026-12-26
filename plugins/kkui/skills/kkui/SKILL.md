@@ -5,7 +5,7 @@ description: "UI help for web, Android and iOS: review a screen or pick a style 
 
 # UI pack entry
 
-Goal: no UI defects, and no sign of an AI template. Workflow still follows the general skills (kkclarify, kkplan, kkverify, kkreview); this covers visual and UX quality only. The project's existing design system wins; fill only its gaps.
+Goal: no UI defects, and no sign of an AI template. Workflow follows the core rules: a small change needs no process skill; this covers visual and UX quality only. The project's existing design system wins; fill only its gaps.
 
 ## Specialist skills
 

@@ -1,6 +1,6 @@
 ---
 name: kk
-description: Switch KnifelfSkill level (lite, full, ultra, off) or show help. Use for /kk or questions about what KnifelfSkill does.
+description: Switch KnifelfSkill level (lite, full, ultra, off) or show its help.
 argument-hint: "[lite|full|ultra|off|help]"
 ---
 
@@ -30,7 +30,7 @@ The env var beats the file. Claude Code, Codex and omp all read both.
 
 ## Help
 
-Argument `help` or none: show this in the user's language. First line: `KnifelfSkill 0.13.0 · level <current level>`. Then the three tables. Write commands the way this host takes them: Claude Code `/kkreview`, Codex `$kkreview`, omp `/skill:kkreview`.
+Argument `help` or none: show this in the user's language. First line: `KnifelfSkill 0.14.0 · level <current level>`. Then the three tables. Write commands the way this host takes them: Claude Code `/kkreview`, Codex `$kkreview`, omp `/skill:kkreview`.
 
 **You call these**
 
@@ -43,17 +43,17 @@ Argument `help` or none: show this in the user's language. First line: `KnifelfS
 | `/kkpr <issue, task or PR URL>` | A reviewed PR. Starts only when you type it | Pushes a branch, opens a PR and comments on it, after you agree; never merges |
 | `/kk [lite, full, ultra or off]` | Another level for this session | Nothing |
 
-**These start on their own** (you can also call them)
+**These start on their own when a task needs them** (you can also call them). A small clear change needs none: the core rules carry its four steps.
 
 | Skill | When | What it touches |
 |------|------|------|
-| `kkclarify` | New feature or vague request, before coding | Design note in `docs/knifelfskill/specs/`, ignored by git locally |
+| `kkclarify` | Vague request, before coding | Design note in `docs/knifelfskill/specs/`, ignored by git locally |
 | `kkplan` | Clear multi-step task | Plan in `docs/knifelfskill/plans/`, ignored by git locally |
-| `kktdd` | Any new logic or bug fix | Tests and code |
-| `kkdebug` | Bug, error, failing test, wrong behavior | Tests and code |
+| `kktdd` | No test setup, or code that is hard to test | Tests and code |
+| `kkdebug` | Bug or failure still unexplained after reproducing it | Tests and code |
 | `kklocate` | Where is code, who calls it, what a change affects | Index in `.kkgraph/`, ignored by git |
 | `kksubagent` | Carrying out a plan with several tasks, if you choose subagents | Code, committed task by task |
-| `kkverify` | Before saying "done" | Runs tests and builds |
+| `kkverify` | Unclear what proves the work; before a commit or PR | Runs tests and builds |
 
 **Platform packs** (load on their own in matching projects; you can also call each skill)
 

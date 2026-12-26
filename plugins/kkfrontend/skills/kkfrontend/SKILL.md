@@ -5,7 +5,7 @@ description: "Web frontend help: React/Next.js speed, UI quality, component APIs
 
 # Frontend pack entry
 
-Follow the general skills (kkclarify, kkplan, kktdd, kkdebug, kkverify, kkreview). This covers frontend specifics and when to switch to a specialist skill. Existing project conventions win.
+Workflow follows the core rules: a small change needs no process skill. This covers frontend specifics and when to switch to a specialist skill. Existing project conventions win.
 
 ## Specialist skills
 

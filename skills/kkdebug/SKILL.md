@@ -1,6 +1,6 @@
 ---
 name: kkdebug
-description: "Systematic debugging: find the root cause before fixing. Use first for any bug, error, crash, build failure, wrong behavior or unexpected test failure; kktdd follows once the cause is known."
+description: Find the root cause of a bug, crash or build failure that is still unexplained after reproducing it, or when a first fix failed.
 ---
 
 # Systematic debugging

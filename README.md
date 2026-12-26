@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 KnifelfSkill is a general development-standards plugin for AI coding agents. It switches on by itself at the start of every session and combines three strengths:
 
-- **Process discipline:** clarify the requirement and write a plan before touching code, write a failing test first, find the root cause before fixing, and never say "done" without running a command and reading its output.
+- **Process discipline:** clarify a vague requirement and plan a multi-step task before touching code, write a failing test first, find the root cause before fixing, and never say "done" without running a command and reading its output.
 - **Evidence first:** the right fix depends on the library and version in use, so skills check what the project resolves, follow that version's docs, and say "unverified" when they can't confirm.
 - **Minimal code:** walk a seven-step ladder before writing anything and skip what isn't needed; keep tests few but sharp; never cut validation, error handling or security code in the name of brevity.
 
@@ -145,7 +145,7 @@ Iron law 3, "no command run, no done", used to be words only. Now a hook backs i
 
 ### Evaluation
 
-`eval/` holds a fixed set of small tasks and the scripts to run them with and without the plugin, comparing acceptance, whether verification ran, whether a failing test came first, lines changed and test cases. On 2026-12-22, 8 runs per group with subagents: both groups passed acceptance and verified 8/8; with the plugin, production code grew by +8.3 lines on average versus +15.5 without; failing test first in 8/8 versus 2/8. The sample is small. See [eval/README.md](eval/README.md) for the data and limits.
+`eval/` holds a fixed set of small tasks and the scripts to run them with and without the plugin. The latest comparison (2026-12-26, subagents, one model) covers 14 tasks. On the 4 tasks nobody had tuned the rules on, 3 runs each: acceptance 12/12 in every group; failing test first in 12/12 with 0.14.0 versus 3/12 without the plugin; production code +7.8 versus +11.2 lines; extra context per task over no plugin about 3.0k tokens, down from 6.6k with 0.13.0. The sample is small, and this wasn't a real install. See [eval/README.md](eval/README.md) for the data and limits.
 
 ### The seven-step ladder
 
@@ -206,7 +206,7 @@ Then add any packs you need. Packs declare a dependency, so installing one on it
 /plugin install kkandroid@knifelfskill
 ```
 
-Start a new session. Full skill names look like `/knifelfskill:kktdd`; when there's no clash you can type `/kk` or `/kkreview`. Most skills load on their own when they fit; the ones you call are listed first under [Features](#features).
+Start a new session. Full skill names look like `/knifelfskill:kktdd`; when there's no clash you can type `/kk` or `/kkreview`. A small clear change loads no skill at all: the core rules carry its four steps. Bigger work loads the skill that fits; the ones you call are listed first under [Features](#features).
 
 Requires `node` (the hook uses it to read the rules file).
 

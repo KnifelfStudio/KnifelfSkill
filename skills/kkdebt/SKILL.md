@@ -1,6 +1,6 @@
 ---
 name: kkdebt
-description: "List every `shortcut:` comment, or another marker such as TODO, as a tech-debt report. Use for \"list tech debt\"; to find problems nobody marked, use kkaudit."
+description: "List every `shortcut:` comment (or TODO and the like) as a tech-debt report. Problems nobody marked: kkaudit."
 argument-hint: "[marker, default shortcut:]"
 ---
 

@@ -41,6 +41,12 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
   const workflowsOn = !/^(1|true)$/i.test(env.CLAUDE_CODE_DISABLE_WORKFLOWS || '') && s.disableWorkflows !== true;
   const ultracodeSetting = yieldToUltracode && workflowsOn && s.ultracode === true;
 
+  // The rules only describe full; the other levels' meaning is added when one is set, so everyone else doesn't pay for it.
+  const LEVEL_MEANING = {
+    lite: ' Do what the user says and offer a smaller option in one line; iron laws and security floor still apply.',
+    ultra: ' Challenge the requirement first; every change, small ones too, goes kkclarify → kkplan → kktdd → kkverify.',
+  }[level] || '';
+
   const YIELD = 'yield per KnifelfSkill core rules section 7.';
   const out = (context) => (context ? { hookSpecificOutput: { hookEventName: event, additionalContext: context } } : null);
 
@@ -142,10 +148,12 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
   // SessionStart. Also clean up session logs older than three days.
   try { for (const f of fs.readdirSync(stateDir)) if (Date.now() - fs.statSync(path.join(stateDir, f)).mtimeMs > 3 * 864e5) fs.rmSync(path.join(stateDir, f)); } catch { /* no dir, nothing to do */ }
   // omp already has the rules in its system prompt; only add the current level.
-  if (host === 'omp') return level === 'full' ? null : out(`KnifelfSkill level: ${level} (from KNIFELFSKILL_LEVEL or the project's .knifelfskill file).`);
-  const rules = read(path.join(__dirname, '..', 'rules', 'knifelfskill.md')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim();
+  if (host === 'omp') return level === 'full' ? null : out(`KnifelfSkill level: ${level} (from KNIFELFSKILL_LEVEL or the project's .knifelfskill file).${LEVEL_MEANING}`);
+  const rules = read(path.join(__dirname, '..', 'rules', 'knifelfskill.md')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim()
+    // Section 7 is about ultracode; leave it out where ultracode can't be on.
+    .replace(yieldToUltracode && workflowsOn ? /$^/ : /## 7\.[\s\S]*?(?=## 8\.)/, '');
   const note = ultracodeSetting ? `\nultracode setting detected as on; ${YIELD}` : '';
-  return out(`<KNIFELFSKILL level="${level}">\n${rules}\n\nCurrent level: ${level}${note}\n</KNIFELFSKILL>`);
+  return out(`<KNIFELFSKILL level="${level}">\n${rules}\n\nCurrent level: ${level}.${LEVEL_MEANING}${note}\n</KNIFELFSKILL>`);
 }
 
 module.exports = { handle };

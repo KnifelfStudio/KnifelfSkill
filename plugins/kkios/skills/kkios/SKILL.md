@@ -5,7 +5,7 @@ description: "iOS help: SwiftUI, accessibility, adaptive layout, Swift concurren
 
 # iOS pack entry
 
-Workflow still follows the general skills (kkclarify, kkplan, kktdd, kkdebug, kkverify, kkreview). This covers only iOS specifics and when to switch to a specialist skill. Existing project conventions win.
+Workflow follows the core rules: a small change needs no process skill. This covers only iOS specifics and when to switch to a specialist skill. Existing project conventions win.
 
 ## Specialist skills
 

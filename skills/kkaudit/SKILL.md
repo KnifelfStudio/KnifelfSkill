@@ -1,6 +1,6 @@
 ---
 name: kkaudit
-description: Read-only audit of a whole repo for bugs, security risks, fragile code and over-engineering. Use for "audit this repo" or "what can be deleted".
+description: Read-only audit of a whole repo: bugs, security risks, fragile code, over-engineering, what can be deleted.
 argument-hint: "[directory]"
 ---
 

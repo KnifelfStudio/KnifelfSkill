@@ -1,6 +1,6 @@
 ---
 name: kkinit
-description: Write a project guide and verified build, test, run commands into AGENTS.md, referenced by CLAUDE.md. Use for /kkinit or when the user asks to set up or document the project for agents.
+description: Write a project guide and verified build, test, run commands into AGENTS.md, referenced by CLAUDE.md.
 ---
 
 # Project init

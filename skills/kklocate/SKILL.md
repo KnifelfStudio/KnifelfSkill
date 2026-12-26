@@ -1,6 +1,6 @@
 ---
 name: kklocate
-description: "Find code fast with a local code graph: definition, references, callers, impact. Use for \"where is\", \"who calls\", \"what breaks if I change\", or to trace an error or UI text to its code."
+description: Local code graph for "where is", "who calls", "what breaks if I change", or tracing an error or UI text to its code.
 argument-hint: "[symbol | error or UI text]"
 ---
 

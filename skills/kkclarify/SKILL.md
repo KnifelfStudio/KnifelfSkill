@@ -1,6 +1,6 @@
 ---
 name: kkclarify
-description: "Clarify requirements before coding: one question at a time, 2-3 options with a recommendation. Use before building a feature or changing behavior, or when a request is vague."
+description: Clarify a vague request before coding: one question at a time, 2-3 options with a recommendation.
 ---
 
 # Clarify requirements
@@ -19,7 +19,7 @@ Turn a vague idea into a short design the user has approved.
 4. **Offer options**: 2–3 approaches, one-line trade-off each; recommend the smallest that fully solves it, with reasons.
 5. **Present design in sections**: structure, data flow, error handling, testing, scaled to complexity. After each, ask "is this right?"; revise on mismatch.
 6. **Write it down**: after approval, save to `docs/knifelfskill/specs/YYYY-MM-DD-<topic>.md` (or the user's preferred location), see Location, and tell the user the path.
-7. **Hand off**: multi-step work → `kkplan`; a one- or two-step change → straight to `kktdd`.
+7. **Hand off**: multi-step work → `kkplan`; a small change → core rules section 1.
 
 ## Location
 

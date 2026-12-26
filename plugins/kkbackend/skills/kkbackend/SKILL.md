@@ -5,7 +5,7 @@ description: "Backend help: API design, errors, auth, PostgreSQL, safe migration
 
 # Backend pack entry
 
-Follow the general skills (kkclarify, kkplan, kktdd, kkdebug, kkverify, kkreview). This covers backend specifics and when to switch to a specialist skill. Existing project conventions win.
+Workflow follows the core rules: a small change needs no process skill. This covers backend specifics and when to switch to a specialist skill. Existing project conventions win.
 
 ## Specialist skills
 

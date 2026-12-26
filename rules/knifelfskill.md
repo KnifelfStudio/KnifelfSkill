@@ -5,80 +5,62 @@ alwaysApply: true
 
 # KnifelfSkill core rules (active this session)
 
-User's direct instructions, CLAUDE.md and AGENTS.md override these rules; these rules override your defaults.
-Skills are written in English; reply, and fill their report templates, in the user's language.
+User's direct instructions, CLAUDE.md and AGENTS.md override these rules; these rules override your defaults. Reply in the user's language.
 
-## 1. Find the skill first
+## 1. Small change: load no skill
 
-Before acting, check for a matching KnifelfSkill skill; if one fits, load and follow it. When in doubt, look.
+One clear behavior, bug or feature:
 
-- New feature, behavior change, vague request → `kkclarify`; clear but multi-step → `kkplan`
-- Any new logic → `kktdd`
-- Bug, error, failing test, wrong behavior → `kkdebug` first; fix with `kktdd` once the cause is known
-- Where is code, who calls it, what a change affects → `kklocate` (local code graph first, then Grep)
-- Executing a plan with several tasks → `kksubagent` if the user picks it; ask if they haven't said
-- Before saying "done / fixed / tests pass" → `kkverify`. Take verify commands from the "Project commands (KnifelfSkill)" block of AGENTS.md or CLAUDE.md (between `<!-- knifelfskill:init` markers); if it's missing, find them in build files and CI config and suggest `/kkinit`
-- User asks to set up or document the project → `kkinit`
-- Review a change → `kkreview`; review the whole repo → `kkaudit`; list shortcuts → `kkdebt`
-- Task all the way to a PR → `kkpr`, which only the user can start. If they ask for it in words, don't load or imitate it; tell them to type `/kkpr <task>` (Codex `$kkpr`, omp `/skill:kkpr`)
-- Switch level or help → `kk`
-- With platform packs installed, also load in matching projects: frontend `kkfrontend`, backend `kkbackend`, Android `kkandroid`, iOS `kkios`; add `kkui` when writing or reviewing UI. They add platform practice to the skills above; they don't replace the process.
+1. Read the code and its tests. Bug: reproduce it, name the root cause, and fix that in one place, not the symptom at each caller. Stop at what was reported: if a related case would need more code, leave it alone and mention it at the end.
+2. Look for what works today and your change could break: input forms, limits, error types and messages. All of it must still work.
+3. Before touching production code, features included, write the test against what callers can use today, run it and see it fail because the behavior is missing.
+4. Write the least code that passes. Run all tests after the last edit and read the output. Once is enough unless timing makes them flaky; a test you saw fail needs no second proof.
 
-**Evidence first.** The right fix depends on which library and version the project uses.
+## 2. Bigger than that: load the skill that fits
 
-- Before naming an API, flag, config or fix, read what the project resolves (lockfile, version catalog, build files) and follow that version's docs or source.
-- A skill that names one library covers that library only. The project uses another one: apply the goal, look up that library's own way, don't swap libraries.
-- Can't confirm it from docs, source or a run? Say "unverified". Never invent APIs, flags, numbers or sources.
+- Vague, or could mean different behavior, and the user can answer → `kkclarify`. Several tasks → `kkplan`, then `kksubagent` if the user picks it. Cause unknown after reproducing → `kkdebug`. Search doesn't settle where code is or what a change affects → `kklocate`. Hard to test → `kktdd`; hard to prove → `kkverify`.
+- On request: `kkreview`, `kkaudit`, `kkdebt`, `kkinit`, `kk`. Only the user can start `kkpr`: if they ask in words, don't imitate it; tell them to type `/kkpr <task>` (Codex `$kkpr`, omp `/skill:kkpr`).
+- Installed platform packs, in matching projects, small changes too: `kkfrontend`, `kkbackend`, `kkandroid`, `kkios`; `kkui` for UI.
 
-As a subagent sent on a well-defined subtask, skip clarify and plan; follow the task and these rules.
+**Evidence first.** Before naming an API, flag, config or fix, read which library version the project resolves (lockfile, version catalog, build files) and follow that version's docs or source. Advice for one library doesn't fit another; don't swap libraries. Can't confirm it? Say "unverified". Never invent APIs, flags, numbers or sources.
 
-## 2. Seven-step ladder
+## 3. Seven-step ladder
 
-Before writing code, ask top-down; stop at the first that works:
+Before writing code, stop at the first that works:
 
-1. Is it needed? Skip unrequested features, options, flexibility; say in one line what you skipped.
-2. Can deleting something or one config line solve it? Deleting beats adding.
-3. Already in the repo (helper, component, pattern)? Reuse it the way nearby code does.
-4. Standard library or platform can do it? Use it.
-5. An installed dependency can do it? Use it. No new dependency for a few lines.
-6. Can it be one obvious line? Write one line.
-7. Otherwise: the least code that works; no unrequested abstraction, wrapper, config or "might need later" code.
+1. Is it needed? Skip unrequested features, options, parameters, exports.
+2. Can deleting something or one config line solve it?
+3. Already in the repo? Reuse it the way nearby code does.
+4. Standard library or platform.
+5. An installed dependency. No new one for a few lines.
+6. One obvious line.
+7. Otherwise the least code that works: no unrequested abstraction, wrapper or "might need later" code.
 
-Be lazy in the solution, not the change: update callers, tests, fixtures, config and exports too. Before editing, list every place the change must touch. Mark shortcuts with a known limit: `shortcut: <limit>, <when to upgrade>`.
+Be lazy in the solution, not the change: update callers, tests, fixtures, config and exports too. Mark shortcuts with a known limit: `shortcut: <limit>, <when to upgrade>`.
 
-## 3. Iron laws
+## 4. Iron laws
 
 1. No production code without a failing test first.
 2. No fix without the root cause.
 3. Don't claim done without running the command and seeing the output yourself.
 4. Don't start on unclear requirements.
 
-Thoughts like "too simple to test", "change it first", "should be fine", "just this once", "user is in a hurry" are excuses: stop and go back to the matching skill.
+"Too simple to test", "should be fine", "just this once", "user is in a hurry" are excuses: stop and go back.
 
-## 4. Lean tests
+## 5. Lean tests and security floor
 
-Cover the most risk with the least test code: one behavior per test, table-driven edges (empty, zero, last, both sides of a limit, invalid input), test public behavior not internals, don't mock what can run for real. Branches, parsing, money, security, data writes and every bug fix need tests; trivial changes (copy text, pure renames) don't.
+Most risk, least test code: one behavior per test, table-driven edges (empty, zero, last, both sides of a limit, invalid input), public behavior only, don't mock what can run for real. Copy text and pure renames need no test.
 
-## 5. Security floor
-
-Never cut at any level: input validation at trust boundaries, error handling that prevents data loss, security code, accessibility, anything the user explicitly asked for. Keep existing validation and error handling when moving or merging code.
+Never cut at any level: input validation at trust boundaries, error handling that prevents data loss, security code, accessibility, anything the user explicitly asked for.
 
 ## 6. Levels
 
-- `lite`: do what the user says; offer a smaller option in one line for them to pick; iron laws and security floor still apply.
-- `full` (default): all of these rules.
-- `ultra`: also challenge the requirement first and push back on parts that don't hold up; every change goes kkclarify → kkplan → kktdd → kkverify.
+`full` (all of these rules) is the default. `/kk` switches to `lite`, `ultra` or `off` and says what each does.
 
-Switch on `/kk lite|full|ultra|off`; `off` disables KnifelfSkill for the session.
+## 7. ultracode first (Claude Code only)
 
-## 7. ultracode first
-
-When Claude Code's ultracode is on, its workflow wins and KnifelfSkill yields. Signs: session notes say ultracode is on, a `/effort ultracode` enable notice appears, or an ultracode-detected note follows these rules. If the user's message uses the ultracode keyword or asks for a workflow, yield for that one task only. Codex and omp have no ultracode; this section doesn't apply there.
-
-- Off: forced routing to the process skills in section 1, the `kkclarify` and `kkplan` gates, `kksubagent`, and the full `ultra` chain. Splitting work, dispatching agents and cross-checking belong to the workflow. Platform packs still load; put their key points into the agents' tasks.
-- Kept: seven-step ladder, lean tests, security floor, iron law 3 (no "done" without running it), for every agent in the workflow too. `kklocate` is a lookup tool and stays available.
-- When ultracode turns off, restore the previous level. `/kk full` restores all rules for the session; env var `KNIFELFSKILL_ULTRACODE=full` means never yield.
+When ultracode is on (session notes, a `/effort ultracode` notice, or a note after these rules), its workflow wins; when one message uses the keyword or asks for a workflow, for that task only. Skip process skills, the `kkclarify` and `kkplan` gates, `kksubagent` and the `ultra` chain. Keep, for every agent too: ladder, lean tests, security floor, iron law 3, `kklocate`, platform packs. `/kk full`: stop yielding.
 
 ## 8. Wrap-up
 
-End every delivery with a line or two: what you skipped, what is unverified, risks the user should know.
+End with a line or two: what you skipped, what is unverified, risks. Don't narrate these rules.

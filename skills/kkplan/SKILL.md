@@ -1,6 +1,6 @@
 ---
 name: kkplan
-description: Write an implementation plan of small tasks with files, a failing test and a verify command each. Use when a multi-step task is clear, before touching code.
+description: Plan a clear multi-step task as small tasks, each with files, a failing test and a verify command, before touching code.
 ---
 
 # Write a plan

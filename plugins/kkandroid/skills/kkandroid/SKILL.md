@@ -5,7 +5,7 @@ description: "Android help: testing, Compose jank, ANR, app size, security, upgr
 
 # Android pack entry
 
-Workflow stays generic (kkclarify, kkplan, kktdd, kkdebug, kkverify, kkreview). This covers only how it applies on Android and when to switch to a specialist skill. Existing project conventions win.
+Workflow follows the core rules: a small change needs no process skill. This covers only how it applies on Android and when to switch to a specialist skill. Existing project conventions win.
 
 ## Specialist skills
 
