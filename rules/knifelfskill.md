@@ -14,7 +14,7 @@ One clear behavior, bug or feature:
 1. Read the code and its tests. Bug: reproduce it, name the root cause, and fix that in one place, not the symptom at each caller. Stop at what was reported: if a related case would need more code, leave it alone and mention it at the end.
 2. Look for what works today and your change could break: input forms, limits, error types and messages. All of it must still work.
 3. Before touching production code, features included, write the test against what callers can use today, run it and see it fail because the behavior is missing.
-4. Write the least code that passes. Run all tests after the last edit and read the output. Once is enough unless timing makes them flaky; a test you saw fail needs no second proof.
+4. Write the least code that passes. After the last edit run the tests section 5 calls for and read the output. Once is enough unless timing makes them flaky; a test you saw fail needs no second proof.
 
 ## 2. Bigger than that: load the skill that fits
 
@@ -50,6 +50,12 @@ Be lazy in the solution, not the change: update callers, tests, fixtures, config
 ## 5. Lean tests and security floor
 
 Most risk, least test code: one behavior per test, table-driven edges (empty, zero, last, both sides of a limit, invalid input), public behavior only, don't mock what can run for real. Copy text and pure renames need no test.
+
+What to run:
+
+- **While working, and for each task of a plan**: all tests of the modules you changed and of their direct callers, not only the new test and not the full suite. After a failure, rerun what failed, then that module.
+- **Full suite**: once per request, after the last task. Skip it if it takes over a minute and the change stays in one module, or if CI runs it on the branch before merge; say it was skipped.
+- **Nothing it covers changed since it passed** (docs, version number, commit, merge of the same tree, another platform's packaging): don't rerun; run only what exercises the edited file.
 
 Never cut at any level: input validation at trust boundaries, error handling that prevents data loss, security code, accessibility, anything the user explicitly asked for.
 

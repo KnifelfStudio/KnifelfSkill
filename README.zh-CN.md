@@ -158,8 +158,8 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 铁律 3"没跑命令不说完成"原来只是文字，现在每个宿主里都有 hook 兜底：
 
 - 每次改文件和跑命令后记一笔（PostToolUse），每条新消息开始时清空（UserPromptSubmit）。
-- 助手要结束这一轮时（Stop），如果改过代码文件、之后没跑过测试、构建或 lint，就拦一次，告诉它该跑哪条命令（优先用 `kkinit` 记录的命令）。被拦后再结束就放行，不会死循环；确实跑不了时，它要在回复里写明没验证和原因。
-- 只改文档和图片不拦；什么都没改不出声。认得的命令包括 npm / pnpm / yarn / bun、`node --test`、Gradle、Maven、Go、Cargo、pytest、ruff、mypy、Swift、xcodebuild、Flutter、dotnet、make，以及项目里记录的命令。
+- 助手要结束这一轮时（Stop），如果改过代码文件、之后没跑过测试、构建或 lint，就拦一次，让它跑能覆盖这次改动的测试或构建；`kkinit` 记录的命令会注明是整套。被拦后再结束就放行，不会死循环；确实跑不了时，它要在回复里写明没验证和原因。
+- 只改文档和图片不拦；什么都没改不出声。认得的命令包括 npm / pnpm / yarn / bun、`node --test`、Gradle、Maven、Go、Cargo、pytest、ruff、mypy、Swift、xcodebuild、Flutter、dotnet、make，以及项目里记录的命令。改的是 shell 脚本时，跑过这个脚本也算。
 - ultracode 开着（设置或本条消息的关键词）时不拦，工作流自己交叉验证；强度 `off` 时不拦；设置环境变量 `KNIFELFSKILL_GATE=off` 可以单独关掉。
 - 开销：每次改文件或跑命令多启动一次 node，本机约 40 毫秒。
 - omp、Cursor 和 OpenCode 里是同一套判断，走它们自己的 hook：结束时发一条拦截消息让助手接着干，每条用户消息最多一次。

@@ -82,6 +82,15 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
     return flat.split(/&&|\|\||[;|\n]/).some((seg) => RUNNERS.test(seg.trim()
       .replace(/^(?:\w+=\S*\s+)+/, '').replace(/^(?:sudo|time|timeout\s+\S+|env)\s+/, '')));
   }
+  // Running an edited shell script checks that script: packaging or smoke scripts have no unit tests to run instead.
+  function runsScript(command, file) {
+    if (!/\.(sh|bash|zsh|ps1)$/i.test(file)) return false;
+    return String(command).split(/&&|\|\||[;|\n]/).some((seg) => {
+      const [cmd, ...args] = seg.trim().replace(/^(?:\w+=\S*\s+)+/, '').replace(/^(?:sudo|time|timeout\s+\S+|env)\s+/, '').split(/\s+/);
+      const script = /^(?:ba|z)?sh$|^pwsh$|^powershell$/.test(cmd) ? (args.includes('-n') ? '' : args.find((x) => !x.startsWith('-'))) : cmd; // bash -n only parses
+      return (script || '').replace(/["']/g, '').split(/[\\/]/).pop() === file.split(/[\\/]/).pop();
+    });
+  }
   function recordedCommands() {
     try {
       return require(path.join(__dirname, '..', 'skills', 'kkinit', 'kkinit.js')).recorded(projectDir)
@@ -114,13 +123,16 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
     let pending = new Set();
     for (const e of events) {
       if (e.t === 'edit') e.files.filter((f) => !NOT_CODE.test(f)).forEach((f) => pending.add(f));
-      if (e.t === 'run' && verifies(e.cmd, recorded.map((r) => r.cmd))) pending = new Set();
+      if (e.t === 'run') {
+        if (verifies(e.cmd, recorded.map((r) => r.cmd))) pending = new Set();
+        else pending.forEach((f) => { if (runsScript(e.cmd, f)) pending.delete(f); });
+      }
     }
     if (!pending.size) return null;
     const names = [...pending].map((f) => path.relative(projectDir, path.resolve(projectDir, f)) || f);
     const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? ` (${names.length} files)` : '');
     const tests = recorded.filter((r) => r.purpose === 'Test').map((r) => `\`${r.cmd}\``);
-    const how = tests.length ? tests.join(' or ') : "the project's test or build command (none recorded yet; /kkinit can record them)";
+    const how = `the tests or build that cover it, not the full suite unless core rules section 5 calls for it (${tests.length ? `full suite: ${tests.join(' or ')}` : 'no test command recorded yet; /kkinit can record one'}),`;
     log({ t: 'gate' });
     return {
       decision: 'block',

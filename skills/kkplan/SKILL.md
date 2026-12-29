@@ -29,7 +29,7 @@ Files: create `path/a`; modify `path/b:line range`; test `tests/path/c`
 - [ ] Write failing test: <test name>, asserting <specific behavior> (key code)
 - [ ] Run `<command>`, expect failure because <reason>
 - [ ] Write the least code to pass (key code)
-- [ ] Run `<command>`, expect pass
+- [ ] Run `<command for the modules this task touches>`, expect pass
 - [ ] Commit the code: `<commit message>`
 ```
 
@@ -40,7 +40,7 @@ Files: create `path/a`; modify `path/b:line range`; test `tests/path/c`
 - **Filter tasks with the ladder**: run each task through the seven-step ladder; drop unneeded ones, name what to reuse.
 - **Checked facts**: library APIs, config keys and commands come from the versions the project resolves, looked up in their docs or source. Note the version in the task; mark what you couldn't check.
 - **Lean tests**: one behavior per test, table-driven edges, no tests for trivial changes.
-- **Bottom-up**: dependencies first; after every task the repo builds and tests pass.
+- **Bottom-up**: dependencies first; after every task the repo builds and the tests of the modules it touched pass. The full suite, lint and cross-platform checks go in the last task, once; don't add them to every task.
 
 ## Self-check
 

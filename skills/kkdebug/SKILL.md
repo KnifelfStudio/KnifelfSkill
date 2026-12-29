@@ -33,7 +33,7 @@ Write "I think the root cause is X because Y". Make the smallest change to test 
 
 1. Write a failing test that reproduces the bug, via `kktdd`.
 2. Fix the root cause once. If the function is shared, fix it in the shared code and check all callers.
-3. Run all tests; confirm with `kkverify`.
+3. Run the tests of that module and its callers; confirm with `kkverify`.
 
 **Three failed attempts**: stop. Question the design before trying again. Tell the user the three attempts and conclusions; decide together whether to restructure.
 

@@ -26,7 +26,7 @@ After all tasks: one more reviewer on the whole branch diff, then a full test ru
 - Implementers never edit the same files in parallel.
 - Give each subagent only the context it needs, not the whole conversation.
 - Every review finding is fixed or answered with a reason; none ignored.
-- A subagent saying "tests pass" is not evidence; run them yourself.
+- A subagent saying "tests pass" is not evidence; rerun that task's tests yourself. The full suite waits for the end.
 
 ## Dispatching per host
 
@@ -50,6 +50,7 @@ Requirements:
 - Per kktdd: write a failing test, watch it fail, then the least code to pass.
 - Per the seven-step ladder: reuse what exists; add nothing the task didn't ask for.
 - Unsure? Ask; don't guess.
+- Run the tests of the modules you touched, not the full suite.
 - Self-review when done, then commit.
 
 Report: status (DONE / DONE_WITH_CONCERNS / NEEDS_INFO / BLOCKED), what you did, test command and result, files changed, concerns.

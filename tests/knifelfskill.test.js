@@ -246,6 +246,10 @@ test('completion gate blocks once, only when code was edited without a later tes
     ['command with env var and timeout', [turn(), edit('a.go'), bash('CI=1 timeout 300 go test ./...')], ''],
     ['Codex apply_patch', [turn(), patch('lib/x.rs')], B],
     ['Codex runs cargo', [turn(), patch('lib/x.rs'), bash('cargo test -q')], ''],
+    ['edited script then run, inside a longer command', [turn(), edit('/r/scripts/smoke-linux.sh'), bash("lima shell cb bash -c '\ncd ~/cb\nscripts/smoke-linux.sh > /tmp/log 2>&1; echo $?\n'")], ''],
+    ['edited script run through bash', [turn(), edit('scripts/pack.sh'), bash('bash scripts/pack.sh x64 | tail -3')], ''],
+    ['script only read or parsed', [turn(), edit('scripts/pack.sh'), bash('cat scripts/pack.sh; bash -n scripts/pack.sh; git add scripts/pack.sh')], B],
+    ['running a script does not cover other edits', [turn(), edit('scripts/pack.sh'), edit('src/a.rs'), bash('scripts/pack.sh')], B],
     ['already blocked once', [turn(), edit('a.kt'), ['Stop', { stop_hook_active: true }]], ''],
     ['previous turn edits do not count', [turn(), edit('a.kt'), turn('next question')], ''],
     ['ultracode keyword: workflow verifies itself', [turn('ultracode 重构登录'), edit('a.kt')], ''],
@@ -271,7 +275,7 @@ test('completion gate message includes the test command recorded by /kkinit', ()
   const run = (event, body = {}) => runHook({ dir, event, stdin: JSON.stringify({ hook_event_name: event, session_id: 'x', cwd: dir, ...body }) });
   run('UserPromptSubmit', { prompt: 'x' });
   run('PostToolUse', { tool_name: 'Edit', tool_input: { file_path: path.join(dir, 'app/src/A.kt') } });
-  assert.match(run('Stop').reason, /edited app\/src\/A\.kt .*`\.\/gradlew testDebugUnitTest`/);
+  assert.match(run('Stop').reason, /edited app\/src\/A\.kt .*tests or build that cover it, not the full suite.*`\.\/gradlew testDebugUnitTest`/);
 });
 
 // ---------- Design notes and plans stay out of git ----------

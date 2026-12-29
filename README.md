@@ -160,8 +160,8 @@ On android/nowinandroid the command table contains:
 Iron law 3, "no command run, no done", used to be words only. Now a hook backs it up on every host:
 
 - Each file edit and each command is logged (PostToolUse), and the log is cleared at every new message (UserPromptSubmit).
-- When the agent tries to end the turn (Stop) after editing code files without running tests, a build or lint since, it is blocked once and told which command to run, preferring the one `kkinit` recorded. The next stop goes through, so it cannot loop. If verification really can't run, the agent has to say so and why in its reply.
-- Edits to docs and images don't count, and nothing is said when nothing changed. Recognized commands include npm / pnpm / yarn / bun, `node --test`, Gradle, Maven, Go, Cargo, pytest, ruff, mypy, Swift, xcodebuild, Flutter, dotnet, make, and any command recorded for the project.
+- When the agent tries to end the turn (Stop) after editing code files without running tests, a build or lint since, it is blocked once and told to run the tests or build that cover the edit; the command `kkinit` recorded is named as the full suite. The next stop goes through, so it cannot loop. If verification really can't run, the agent has to say so and why in its reply.
+- Edits to docs and images don't count, and nothing is said when nothing changed. Recognized commands include npm / pnpm / yarn / bun, `node --test`, Gradle, Maven, Go, Cargo, pytest, ruff, mypy, Swift, xcodebuild, Flutter, dotnet, make, and any command recorded for the project. For an edited shell script, running that script counts too.
 - It stays quiet when ultracode is on (setting or keyword in the message), since the workflow cross-checks itself, and at strength `off`. Set `KNIFELFSKILL_GATE=off` to turn off only the gate.
 - Cost: one extra `node` start per edit or command, about 40 ms locally.
 - omp, Cursor and OpenCode use the same logic through their own hooks: at the end of a turn the gate arrives as a message and the agent continues, at most once per user message.

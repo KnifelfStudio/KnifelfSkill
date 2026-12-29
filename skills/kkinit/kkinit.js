@@ -231,7 +231,7 @@ function render(info, { rows = [], layout = true } = {}) {
   const commands = [...info.commands.filter((c) => !hand.has(c.purpose)), ...rows.map((r) => ({ ...r, note: BY_HAND }))]
     .sort((a, b) => PURPOSES.indexOf(a.purpose) - PURPOSES.indexOf(b.purpose));
   const lines = [START, HEADING, ''];
-  lines.push(`${info.stacks.length ? `Stack: ${info.stacks.join(', ')}. ` : ''}After code changes run Test, then Build/Lint as needed; see the output before claiming done.`, '');
+  lines.push(`${info.stacks.length ? `Stack: ${info.stacks.join(', ')}. ` : ''}After code changes run the tests of what changed, then Build/Lint as needed; the whole Test command once, at the end of a larger change. See the output before claiming done.`, '');
   if (commands.length) {
     lines.push('| Purpose | Command | Note |', '|------|------|------|');
     for (const c of commands) lines.push(`| ${c.purpose} | \`${c.cmd}\` | ${c.note.replace(/\|/g, '\\|')} |`);

@@ -16,7 +16,7 @@ Wrote the implementation first? Delete it and start from the test. Don't keep it
 1. **Red**: write one minimal test for one behavior, named for the behavior, e.g. "empty list returns 0".
 2. **Watch it fail**: run it. It must fail (not error), because the feature is missing, not a typo. Passing immediately means you're testing existing behavior; fix the test.
 3. **Green**: least code to pass. No options or features the test doesn't demand; follow the seven-step ladder.
-4. **Watch it pass**: this test and all others pass, output clean.
+4. **Watch it pass**: this test and the rest of its module pass, output clean. The full suite comes once, at the end (core rules section 5).
 5. **Refactor**: only when all green: dedupe, rename, extract. No new behavior.
 6. Next behavior, back to 1.
 
