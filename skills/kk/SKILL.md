@@ -46,7 +46,7 @@ Argument `config` alone: read both `.knifelfskill` files and show what applies, 
 
 ## Help
 
-Argument `help` or none: show this in the user's language. First line: `KnifelfSkill 0.17.0 · level <current level>`. Then the three tables. Write commands the way this host takes them: Claude Code, Cursor, Grok Build and OpenCode 1 `/kkreview`, Codex `$kkreview`, omp `/skill:kkreview`, OpenCode 2 `@kkreview`.
+Argument `help` or none: show this in the user's language. First line: `KnifelfSkill 0.18.0 · level <current level>`. Then the three tables. Write commands the way this host takes them: Claude Code, Cursor, Grok Build and OpenCode 1 `/kkreview`, Codex `$kkreview`, omp `/skill:kkreview`, OpenCode 2 `@kkreview`.
 
 **You call these**
 

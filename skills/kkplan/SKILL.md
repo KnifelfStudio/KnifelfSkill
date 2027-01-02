@@ -25,7 +25,7 @@ Then tasks. Each:
 ### Task N: <name>
 
 Files: create `path/a`; modify `path/b:line range`; test `tests/path/c`
-Depends on: Task M, or none
+Depends on: Task M (this task uses its code), or none
 
 - [ ] Write failing test: <test name>, asserting <specific behavior> (key code)
 - [ ] Run `<command>`, expect failure because <reason>
@@ -41,6 +41,7 @@ Depends on: Task M, or none
 - **Filter tasks with the ladder**: run each task through the seven-step ladder; drop unneeded ones, name what to reuse.
 - **Checked facts**: library APIs, config keys and commands come from the versions the project resolves, looked up in their docs or source. Note the version in the task; mark what you couldn't check.
 - **Lean tests**: one behavior per test, table-driven edges, no tests for trivial changes.
+- **Room to run side by side**: `Depends on` names only tasks whose code this one uses; where it costs nothing, tasks that don't depend on each other change different files.
 - **Bottom-up**: dependencies first; after every task the repo builds and the tests of the modules it touched pass. The full suite, lint and cross-platform checks go in the last task, once; don't add them to every task.
 
 ## Self-check
@@ -51,5 +52,5 @@ Check against the requirements: does every requirement have a task? Any task not
 
 After writing, ask the user how to execute:
 
-1. `kksubagent`: a new subagent per task, or per small group of tasks on the same spot, and another to review it independently (recommended for many tasks).
+1. `kksubagent`: a new subagent per task, independent ones side by side, and a separate reviewer at points set by amount and risk (recommended for many tasks).
 2. In this session, task by task, confirming each with `kkverify`.

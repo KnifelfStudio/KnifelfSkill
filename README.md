@@ -38,7 +38,7 @@ These forms work in Claude Code, Cursor, Grok Build and OpenCode 1. In Codex typ
 | `kktdd` | Test-driven development: red → green → refactor, with a few table-driven tests covering as many edges as possible | Tests and code |
 | `kkdebug` | Systematic debugging: four steps to the root cause; after three failed fixes, stop and question the design | Tests and code |
 | `kklocate` | Find code fast: a local code graph returns definition, source, references and impact in one query, then a search ladder fills the gaps | Index in `.kkgraph/`, never enters git |
-| `kksubagent` | Subagent implementation with independent review: a new implementer per task or small group of tasks, and another agent to review it. Runs when you pick it for a plan | Code, committed task by task |
+| `kksubagent` | Subagent implementation with independent review: a new implementer per task, tasks that don't depend on each other side by side, and another agent that reviews at points set by amount and risk, not after every task. Runs when you pick it for a plan | Code, committed task by task |
 | `kkverify` | Verify before claiming done: no command run, no output seen, no "done" | Runs tests and builds |
 | Completion gate (hook) | Blocks once when a turn changed code and tries to end without running tests or a build | Nothing |
 
@@ -413,6 +413,18 @@ In your projects nothing breaks: blocks written by `ks-init` are still read, and
 0.17.0 (2027-01-02) added phase models and subagent windows, and changed how `kksubagent` splits a plan. `eval/phases/run.js` ran real hosts against a fake model: Claude Code 2.1.358, Codex 0.180.0, omp 19.9.2, `grok` 1.0.122, OpenCode 1.19.6 and 2.7.0. On each, the built-in subagent and the one in a tmux window asked for the configured model, and the report came back. `eval/omp/run.sh` and `eval/opencode/run.js` gave the same gate results as before. A real model, acting as the main session of a review with the injected rules and settings as text, opened the audit window by itself and checked the report (one run; the reviewer in the window was scripted). Not tried: a signed-in session, windows in macOS Terminal, iTerm2, Ghostty or a Linux desktop (only the command is tested), and the Cursor app. In `grok` the settings arrive with the first tool result, like the rules.
 
 For the split, a real model carried out a 12-task plan with scripted subagents, 3 runs per version. No implementer got more than one task with the old text, and none more than the two tasks meant to go together with the new one. So this shows no regression, not an improvement: the case behind the change, one implementer resumed again and again for unrelated findings, came from a real session and didn't recur in either version.
+
+0.18.0 (2027-01-02) changed where `kksubagent` reviews and what it runs side by side. Measured with one 12-task plan for a small Node back office:
+
+| | 0.17.0 | 0.18.0 |
+|---|---|---|
+| Reviews of the finished 1,880 lines | 13 (one per task, one of everything) | 3 |
+| Known problems found, of 18 (17 planted, 1 real) | 18 (1 round) | 18, 18, 18 (3 rounds) |
+| Review time added up | 710 s | 203 to 208 s |
+| Review tokens, without the fixed part of each agent | about 174k | 62k to 66k |
+| Whole run until the last review ends, a real model dispatching scripted subagents at a quarter of real run times | 268, 280, 351 s | 157, 158 s |
+
+Reviewing only once, at the end, found 17, 17 and 18. Real subagents wrote the 12 tasks side by side in one folder, up to four at a time: no conflicts, all 103 tests pass, 406 s instead of 702 s added up. Most planted problems break a written requirement, so they are easy to find; on commits of two real projects, one review of 1,076 lines reported as much as separate ones, while reviews of 1,650 and 3,056 lines reported less, hence the limit of about 1,000 lines. Code that compiles as one unit, like a single Rust crate, still gets one implementer at a time. Three subagent windows at once work in tmux (Claude Code 2.1.358, fake model). Not tried: a signed-in session, real subagents dispatched by a real main session from start to end, and hosts other than Claude Code. More in [evidence/core.md](evidence/core.md).
 
 ## How it switches on
 
