@@ -24,6 +24,7 @@ Works with Claude Code, Codex, omp (Oh My Pi), Cursor (renamed Grok Build in Nov
 | `/kkinit` | A project guide (overview, layout, conventions, tests, pitfalls) plus build, test, single-test, lint and run commands, so every new session knows the project | Writes AGENTS.md after you approve the draft; CLAUDE.md just references it |
 | `/kkpr <issue, task or PR URL>` | A task taken all the way to a PR with review-and-fix loops. Starts only when you type it; asking in words gets you a reminder | After you agree: pushes a branch, opens a PR, comments on it. Never merges |
 | `/kk [lite, full, ultra, off]` | Another strength level; without an argument, help with every installed skill and the version | Nothing |
+| `/kk config [key=value ...]` | A model per phase, and subagents in new windows ([details](#models-and-windows-for-subagents)) | `.knifelfskill` in your home folder or the project |
 
 These forms work in Claude Code, Cursor, Grok Build and OpenCode 1. In Codex type `$kkreview`, in omp `/skill:kkreview`, in OpenCode 2 `@kkreview`.
 
@@ -37,7 +38,7 @@ These forms work in Claude Code, Cursor, Grok Build and OpenCode 1. In Codex typ
 | `kktdd` | Test-driven development: red → green → refactor, with a few table-driven tests covering as many edges as possible | Tests and code |
 | `kkdebug` | Systematic debugging: four steps to the root cause; after three failed fixes, stop and question the design | Tests and code |
 | `kklocate` | Find code fast: a local code graph returns definition, source, references and impact in one query, then a search ladder fills the gaps | Index in `.kkgraph/`, never enters git |
-| `kksubagent` | Subagent implementation with independent review: one implementer and one reviewer per task. Runs when you pick it for a plan | Code, committed task by task |
+| `kksubagent` | Subagent implementation with independent review: a new implementer per task or small group of tasks, and another agent to review it. Runs when you pick it for a plan | Code, committed task by task |
 | `kkverify` | Verify before claiming done: no command run, no output seen, no "done" | Runs tests and builds |
 | Completion gate (hook) | Blocks once when a turn changed code and tries to end without running tests or a build | Nothing |
 
@@ -190,7 +191,43 @@ Iron law 3, "no command run, no done", used to be words only. Now a hook backs i
 | `ultra` | Challenge the requirement first; every change goes clarify → plan → TDD → verify |
 | `off` | Disabled |
 
-Switch within a session with `/kk ultra` and so on. To keep a level, set `KNIFELFSKILL_LEVEL=lite`, or put a `.knifelfskill` file containing a single word in the project root. The environment variable wins. Every host honors both.
+Switch within a session with `/kk ultra` and so on. To keep a level, set `KNIFELFSKILL_LEVEL=lite`, or put a `.knifelfskill` file containing a single word in the project root or your home folder. The environment variable wins, then the project's file. Every host honors both.
+
+### Models and windows for subagents
+
+Two optional settings in a `.knifelfskill` file, one `key: value` per line. Nothing set: nothing changes, and no extra tokens.
+
+```
+plan: opus
+build: sonnet
+audit: opus
+subagents: window
+```
+
+Write it yourself, or type `/kk config plan=opus build=sonnet audit=opus subagents=window`. It goes to `~/.knifelfskill` for all projects; a `.knifelfskill` in the project root wins over it. New sessions pick it up.
+
+| Key | Applies to |
+|-----|-----------|
+| `plan` | The subagent that writes the design note (`kkclarify`) and the plan (`kkplan`). Questions to you still come from the main session |
+| `build` | The subagents that carry out a plan (`kksubagent`) |
+| `audit` | The subagents of `/kkreview` and `/kkaudit`, and the reviewers in `kksubagent` and `/kkpr` |
+| `subagents` | `built-in` (default): the host's own subagents. `window`: each one runs as its own session in a new terminal window, where you can watch and type; its last message goes back and the window closes |
+| `terminal` | Home file only. A command that opens the window, if yours isn't found by itself, e.g. `kitty` |
+
+- **This is not `opusplan`.** Your session keeps its model; a phase with a model runs as a subagent on it. Claude Code, Codex, Cursor and `grok` document no way for a plugin to switch the session's model. omp and OpenCode 2 have one, but KnifelfSkill doesn't use it, so the settings mean the same everywhere. Phases without one, and small changes, stay in your session on its model.
+- **One file, several hosts:** put the host in front, e.g. `codex.build: <model>` (`claude`, `codex`, `omp`, `cursor`, `grok`, `opencode`). It counts for that host only and beats the plain line.
+- **Windows** open in tmux when you are in it, otherwise in Terminal, iTerm2 or Ghostty on macOS and in common terminals on Linux. Not on Windows outside WSL. The window is a normal session with your usual permissions, so it may stop and ask you there. If no window can open, the agent says why and uses a built-in subagent.
+- **With ultracode on**, `kksubagent` steps aside as before; the models are passed on as a wish for the workflow's matching stages.
+
+| Host | Model names | Model per phase | Window |
+|------|-------------|-----------------|--------|
+| Claude Code | `opus`, `sonnet`, `haiku`, `fable`; a full ID only works in a window, built-in uses its family | Yes | Yes |
+| Codex | As in its model picker | Yes | Yes |
+| omp | `provider/model` | Yes, set by the plugin's hook | Yes |
+| Grok Build terminal | As in its model picker | Yes | Yes |
+| OpenCode 1 | `provider/model` | Yes, through three agents the plugin adds: `kk-plan`, `kk-build`, `kk-audit` | Yes |
+| OpenCode 2 | `provider/model` | Yes | Yes |
+| Cursor app | As in its model picker | Passed on as a request; not tried | No: the app has no command line |
 
 ### Working with Claude Code's ultracode
 
@@ -361,7 +398,7 @@ In your projects nothing breaks: blocks written by `ks-init` are still read, and
 |------|---------|--------|------------|
 | Cursor app | plugin and hook docs of 2026-12-25, `@cursor/sdk` 1.7.0 | Hook commands run with the documented input and output; formats compared with the docs, the shipped SDK and Cursor's own plugins | The app itself: it needs a desktop and an account |
 | Grok Build terminal | 1.0.116 | Installed core and the UI pack from the marketplace; real session loop: rules arrive once with the first tool result, an untested edit is blocked once and the agent then runs the tests, testing after the edit isn't blocked, ignoring the gate is blocked only once | Signed-in session; compaction |
-| OpenCode 2 | 2.6.7 | Installed core and the UI pack from a git address (a local clone) with the commands above; `eval/opencode/run.js`: the same gate cases, a subagent's edits, `lite` and `off`; rules once per request, `kkpr` hidden from the model | Signed-in session |
+| OpenCode 2 | 2.6.7 | Installed core and the UI pack from a git address (a local clone, after the release also GitHub) with the commands above; `eval/opencode/run.js`: the same gate cases, a subagent's edits, `lite` and `off`; rules once per request, `kkpr` hidden from the model | Signed-in session |
 | OpenCode 1 | 1.19.6 | Same as OpenCode 2, driven through its server | Signed-in session, the TUI |
 | Claude Code, Codex, omp | 2.1.358, 0.180.0, 19.8.14 | Unchanged for them, rechecked: `claude plugin validate` for all six plugins; Codex installs core and the UI pack and lists the skills; `eval/omp/run.sh` passes all five cases | Signed-in session |
 
@@ -372,6 +409,10 @@ In your projects nothing breaks: blocks written by `ks-init` are still read, and
 0.12.2 (2026-12-25) compared the Compose performance plans that `kkandroid-compose-perf` writes for a small sample screen, 5 runs on 0.12.1 and 9 on 0.12.2 (Opus, Sonnet and Haiku in Claude Code 2.1.352). Tasks with no effect: a constant `contentType` on single-type lists went from 4/5 to 0/9, swapping in `onPlaced` from 5/5 to 0/9. Fixing the animated `contentPadding` that recomposes every frame went from 1/5 to 9/9. On a sample with nothing to fix, 0.12.2 proposed no code change in 4/4 runs; 0.12.1 still listed tasks in 2/2. The samples don't compile and nothing was measured on a device. Codex and omp were not retested.
 
 0.13.0 (2026-12-25) checked the skills' claims rather than their effect: docs, source and local runs (PostgreSQL 16, PgBouncer 1.22, React 19.3), see [evidence/](evidence/README.md). Self-tests and `claude plugin validate` (Claude Code 2.1.358) pass. No signed-in session on any host, and no Xcode or Android build.
+
+0.17.0 (2027-01-02) added phase models and subagent windows, and changed how `kksubagent` splits a plan. `eval/phases/run.js` ran real hosts against a fake model: Claude Code 2.1.358, Codex 0.180.0, omp 19.9.2, `grok` 1.0.122, OpenCode 1.19.6 and 2.7.0. On each, the built-in subagent and the one in a tmux window asked for the configured model, and the report came back. `eval/omp/run.sh` and `eval/opencode/run.js` gave the same gate results as before. A real model, acting as the main session of a review with the injected rules and settings as text, opened the audit window by itself and checked the report (one run; the reviewer in the window was scripted). Not tried: a signed-in session, windows in macOS Terminal, iTerm2, Ghostty or a Linux desktop (only the command is tested), and the Cursor app. In `grok` the settings arrive with the first tool result, like the rules.
+
+For the split, a real model carried out a 12-task plan with scripted subagents, 3 runs per version. No implementer got more than one task with the old text, and none more than the two tasks meant to go together with the new one. So this shows no regression, not an improvement: the case behind the change, one implementer resumed again and again for unrelated findings, came from a real session and didn't recur in either version.
 
 ## How it switches on
 
@@ -393,9 +434,9 @@ The injected text stays under about 2000 tokens, because Codex writes hook outpu
 .cursor-plugin/       Cursor plugin manifest and marketplace
 .grok-plugin/         The same for Grok Build's terminal
 package.json, opencode.js   OpenCode package and skill registration (each pack has its own copy)
-hooks/                Rules injection, ultracode step-aside, completion gate, keeping notes out of git (core.js shared; hook.js for Claude Code, Codex, Cursor and grok; post/ for omp; opencode.js for OpenCode)
+hooks/                Settings (settings.js), rules injection, ultracode step-aside, completion gate, keeping notes out of git (core.js shared; hook.js for Claude Code, Codex, Cursor and grok; post/ for omp; opencode.js for OpenCode)
 rules/knifelfskill.md Core rules (single source)
-skills/               13 general skills (kklocate ships kkgraph.js, kkinit ships kkinit.js)
+skills/               13 general skills (kklocate ships kkgraph.js, kkinit ships kkinit.js, kksubagent ships kkwindow.js)
 eval/                 Evaluation: tasks, scripts and results
 plugins/kk*/          4 platform packs plus the kkui pack, each its own plugin, 21 skills in total (kkui-review ships kkui.js)
 evidence/             What each technical claim in the skills rests on (Chinese)
@@ -411,9 +452,10 @@ claude plugin validate .
 node eval/run.js claude --runs 2   # optional: evaluation, needs a signed-in Claude Code
 bash eval/omp/run.sh               # optional: check the hooks in omp with a mock model, needs omp and bun
 node eval/opencode/run.js <opencode>  # optional: the same in OpenCode 1 or 2
+node eval/phases/run.js <host> <binary>  # optional: phase models and subagent windows in one host, needs tmux
 ```
 
-There is one test file: a table over every source of the strength level, a table over action sequences for the completion gate, event sequences for the Cursor, Grok Build and OpenCode adapters, a table over how design notes and plans stay out of git, a table over kkinit's project detection, a table over kkinit's AGENTS.md / CLAUDE.md starting states (nothing the user wrote may be lost), a table over kkgraph's symbol extraction per language, one case that runs kkgraph queries and incremental updates in a temp repo, a table of what kkui should and shouldn't flag on Web, Compose, XML and SwiftUI, plus checks on rules length, skill naming, routing between the rules and the skills, the `/kk` help listing every skill, argument hints, and matching names and versions across host manifests. Rename or add a skill and the tests remind you to update the core rules and the help.
+There is one test file: a table over every source of the strength level, tables over the settings file and the note each host gets from it, a subagent window run from start to report with a stand-in host, a table over action sequences for the completion gate, event sequences for the Cursor, Grok Build and OpenCode adapters, a table over how design notes and plans stay out of git, a table over kkinit's project detection, a table over kkinit's AGENTS.md / CLAUDE.md starting states (nothing the user wrote may be lost), a table over kkgraph's symbol extraction per language, one case that runs kkgraph queries and incremental updates in a temp repo, a table of what kkui should and shouldn't flag on Web, Compose, XML and SwiftUI, plus checks on rules length, skill naming, routing between the rules and the skills, the `/kk` help listing every skill, argument hints, and matching names and versions across host manifests. Rename or add a skill and the tests remind you to update the core rules and the help.
 
 When releasing, bump the version in every plugin manifest, the marketplace and the help section of `skills/kk/SKILL.md`; the tests check they match.
 

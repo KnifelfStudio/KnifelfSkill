@@ -8,7 +8,9 @@
 import { createRequire } from 'node:module';
 import skills from '../opencode.js';
 
-const { handle } = createRequire(import.meta.url)('./core.js');
+const require = createRequire(import.meta.url);
+const { handle } = require('./core.js');
+const { settings } = require('./settings.js');
 
 const TOOLS = {
   bash: (i) => ['Bash', { command: i.command }],
@@ -20,8 +22,9 @@ const TOOLS = {
   patch: (i) => ['apply_patch', { command: i.patchText }],
 };
 
-// getSession(id) → the session's record, with parentID on a subagent's.
-function core(cwd, getSession) {
+// host: 'opencode' (version 1) or 'opencode2'. getSession(id) → the session's record, with parentID on a subagent's.
+// lastMessage(id) → the text of its last answer, asked for only in a window opened by skills/kksubagent/kkwindow.js.
+function core(host, cwd, getSession, lastMessage) {
   const roots = new Map();
   const rootOf = async (id) => {
     if (!roots.has(id)) {
@@ -33,7 +36,7 @@ function core(cwd, getSession) {
   const call = (event, id, extra) => handle(
     { hook_event_name: event, session_id: id, cwd, ...extra },
     { ...process.env, CLAUDE_PROJECT_DIR: cwd },
-    'opencode',
+    host,
   );
   const isMain = async (id) => (await rootOf(id)) === id;
   return {
@@ -47,13 +50,21 @@ function core(cwd, getSession) {
       const [tool_name, tool_input] = TOOLS[name]({ filePath: (input || {}).path, ...input });
       call('PostToolUse', await rootOf(id), { tool_name, tool_input });
     },
-    gate: async (id) => ((await isMain(id)) ? (call('Stop', id) || {}).reason : undefined),
+    gate: async (id) => {
+      if (!(await isMain(id))) return undefined;
+      return (call('Stop', id, process.env.KNIFELFSKILL_WINDOW && { last_assistant_message: await lastMessage(id) }) || {}).reason;
+    },
   };
 }
 
+const textOf = (parts) => parts.filter((p) => p.type === 'text').map((p) => p.text).join('\n').trim();
+
 async function setup(ctx) {
   await skills.setup(ctx);
-  const kk = core(ctx.location.directory, (sessionID) => ctx.session.get({ sessionID }));
+  const kk = core('opencode2', ctx.location.directory, (sessionID) => ctx.session.get({ sessionID }), async (sessionID) => {
+    const last = (await ctx.session.context({ sessionID })).findLast((m) => m.type === 'assistant');
+    return last && textOf(last.content);
+  });
   // compaction and generate reuse the conversation's cached prefix, so they need the same system prompt.
   for (const kind of ['context', 'compaction', 'generate']) {
     await ctx.session.hook(kind, async (event) => {
@@ -72,15 +83,26 @@ async function setup(ctx) {
 }
 
 async function server({ client, directory }) {
-  const kk = core(directory, async (id) => (await client.session.get({ path: { id }, throwOnError: true })).data);
+  const kk = core('opencode', directory, async (id) => (await client.session.get({ path: { id }, throwOnError: true })).data, async (id) => {
+    const last = (await client.session.messages({ path: { id }, throwOnError: true })).data.findLast((m) => m.info.role === 'assistant');
+    return last && textOf(last.parts);
+  });
   const last = new Map(); // session → agent, model and variant of its last user message, for the gate's follow-up
   const stopped = new Set(); // sessions whose turn the user interrupted or an error ended
+  const base = await skills.server();
   return {
-    ...(await skills.server()),
+    ...base,
+    // OpenCode 1's task tool takes no model, only an agent: register one per phase that has a model.
+    config: async (config) => {
+      await base.config(config);
+      const models = Object.entries(settings(directory, process.env, 'opencode').models);
+      const agents = models.map(([phase, model]) => [`kk-${phase}`, { mode: 'subagent', model, description: `KnifelfSkill ${phase} subagent on ${model}, the model the user chose for this phase.` }]);
+      if (agents.length) config.agent = { ...Object.fromEntries(agents), ...config.agent };
+    },
     'chat.message': async ({ sessionID, agent, model, variant }, { parts }) => {
       stopped.delete(sessionID);
       last.set(sessionID, { agent, model, variant });
-      await kk.prompt(sessionID, parts.filter((p) => p.type === 'text').map((p) => p.text).join('\n'));
+      await kk.prompt(sessionID, textOf(parts));
     },
     'experimental.chat.system.transform': async ({ sessionID }, { system }) => {
       if (!sessionID || /^You are a title generator/.test(system[0])) return;

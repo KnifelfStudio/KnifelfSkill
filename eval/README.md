@@ -40,6 +40,8 @@ For other runners, go step by step: `prepare` sets up a working folder, `prompt`
 
 `node opencode/run.js <opencode binary>` does the same in OpenCode 1 or 2, plus a case where a subagent makes the edit. It also counts the core rules and the skills in the first request. Requires free ports 18090 to 18101.
 
+`node phases/run.js <claude|codex|omp|grok|opencode|opencode2> <host binary>` checks phase models and subagent windows in one host: it sets a model for `build`, runs one built-in subagent and one in a tmux window, and prints which model each asked for and whether its report came back. `phases/mock-model.js` is its fake model and also speaks the Anthropic and OpenAI Responses formats. Requires `tmux` and free port 18200, or another one as the third argument.
+
 ## Results from 2026-12-26 (0.14.0)
 
 Same method as below (subagents, now Opus 5.6; nobody was signed in), but test runs and commands were logged by the machine instead of self-reported. Raw data isn't in this repo because some tasks come from other projects.

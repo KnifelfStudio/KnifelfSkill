@@ -40,6 +40,8 @@ node eval/run.js claude --runs 2
 
 `node opencode/run.js <opencode 可执行文件>` 在 OpenCode 1 或 2 里做同样的检查，多一种由子 agent 改代码的情况，并数出第一次请求里的核心规范份数和技能个数。需要空闲的 18090 到 18101 端口。
 
+`node phases/run.js <claude|codex|omp|grok|opencode|opencode2> <宿主可执行文件>` 在一个宿主里检查分阶段模型和子 agent 窗口：给 `build` 设一个模型，用自带方式和 tmux 窗口各跑一个子 agent，列出它们各自请求了哪个模型、结果有没有交回来。`phases/mock-model.js` 是配套的假模型，另外支持 Anthropic 和 OpenAI Responses 格式。需要 `tmux` 和空闲的 18200 端口，也可以用第三个参数换端口。
+
 ## 2026-12-26 的结果（0.14.0）
 
 方法和下面一样（子 agent，模型换成 Opus 5.6，仍然没有登录账号），但测试和命令改由机器记录，不再靠执行者自报。有些题取自别的项目，原始数据不放在这个仓库里。

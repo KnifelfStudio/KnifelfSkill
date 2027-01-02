@@ -27,7 +27,9 @@ const GROK_TOOLS = { run_terminal_command: 'Bash', write: 'Write', search_replac
 function grok(input) {
   const sent = path.join(process.env.GROK_PLUGIN_DATA, 'turns', `${String(input.session_id).replace(/[^\w-]/g, '_')}.rules`);
   if (input.hook_event_name === 'PostCompact') { fs.rmSync(sent, { force: true }); return null; }
-  if (input.hook_event_name !== 'PostToolUse') return handle(input, process.env, 'grok');
+  // Grok Build names this field and the background list in camelCase.
+  const { lastAssistantMessage: last_assistant_message, backgroundTasks: background_tasks } = input;
+  if (input.hook_event_name !== 'PostToolUse') return handle({ last_assistant_message, background_tasks, ...input }, process.env, 'grok');
   const tool_name = GROK_TOOLS[input.tool_name];
   if (tool_name) handle({ ...input, tool_name }, process.env, 'grok');
   if (fs.existsSync(sent)) return null;

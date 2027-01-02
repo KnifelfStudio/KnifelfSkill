@@ -1,15 +1,18 @@
 // KnifelfSkill hook logic shared by every host: Claude Code, Codex, Cursor and Grok Build call it via hook.js,
 // omp via hooks/post/knifelfskill.js, OpenCode via hooks/opencode.js.
 // Input is a Claude Code-format hook input (the other hosts' is converted first); returns the output object, or null.
-// SessionStart: inject rules/knifelfskill.md as session context; add a yield note when Claude Code's ultracode setting is on.
+// SessionStart: inject rules/knifelfskill.md as session context; add a yield note when Claude Code's ultracode setting is on,
+//   and the user's phase models and subagent window setting (settings.js) when there are any.
 // UserPromptSubmit: start a new turn log; add a yield note if the message uses the ultracode keyword (Claude Code only).
 // PostToolUse: record files edited and commands run this turn; keep docs/knifelfskill (design notes, plans) out of git.
 // Stop: if code was edited this turn with no test/build run after, block once so the assistant verifies (completion gate, enforcing iron law 3).
-// omp, Cursor: the rules enter the context as an alwaysApply rule, so SessionStart only adds a level note; other events as above.
+//   In a window opened by skills/kksubagent/kkwindow.js, the last message is the subagent's report: hand it back.
+// omp, Cursor: the rules enter the context as an alwaysApply rule, so SessionStart only adds the level and settings; other events as above.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { settings: userSettings, note: settingsNote } = require('./settings');
 
 const read = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return ''; } };
 const json = (text) => { try { return JSON.parse(text); } catch { return {}; } };
@@ -17,16 +20,30 @@ const json = (text) => { try { return JSON.parse(text); } catch { return {}; } }
 const GATE = 'KnifelfSkill completion gate';
 const LOADS_RULES_FILE = ['omp', 'cursor'];
 
-// host: 'claude' (default), 'codex', 'omp', 'cursor', 'grok', 'opencode'. Only Claude Code has ultracode.
+// Where kkwindow.js waits for the subagent's report. Background work still running wakes the session again: not its last message yet.
+function report(input, dir) {
+  if ((input.background_tasks || []).length) return;
+  const file = path.join(dir, 'report.md');
+  try {
+    fs.writeFileSync(`${file}.tmp`, input.last_assistant_message || '(The subagent ended without a message.)');
+    fs.renameSync(`${file}.tmp`, file); // complete as soon as it is there
+  } catch { /* nobody is waiting any more */ }
+}
+
 function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'claude') {
+  const result = run(input, env, host);
+  if (input.hook_event_name === 'Stop' && !result && env.KNIFELFSKILL_WINDOW && !input.subagent) report(input, env.KNIFELFSKILL_WINDOW);
+  return result;
+}
+
+// host: 'claude' (default), 'codex', 'omp', 'cursor', 'grok', 'opencode' (version 1), 'opencode2'. Only Claude Code has ultracode.
+function run(input, env, host) {
   const event = input.hook_event_name || 'SessionStart';
   const projectDir = env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
 
-  // Level: env KNIFELFSKILL_LEVEL first, then the project's .knifelfskill file, default full.
-  const LEVELS = ['lite', 'full', 'ultra', 'off'];
-  const level = [env.KNIFELFSKILL_LEVEL, read(path.join(projectDir, '.knifelfskill'))]
-    .map((s) => (s || '').trim().toLowerCase())
-    .find((s) => LEVELS.includes(s)) || 'full';
+  // Level: env KNIFELFSKILL_LEVEL first, then the .knifelfskill files, default full.
+  const user = userSettings(projectDir, env, host);
+  const { level } = user;
   // ultracode exists only in Claude Code. Codex sets its own PLUGIN_ROOT for hooks, which identifies it; the caller names the others.
   // Outside Claude Code, don't read its settings, so they can't make another host yield. KNIFELFSKILL_ULTRACODE=full: never yield.
   const yieldToUltracode = host === 'claude'
@@ -166,13 +183,15 @@ function handle(input, env = process.env, host = env.PLUGIN_ROOT ? 'codex' : 'cl
   if (event === 'Stop') return stopGate();
   // SessionStart. Also clean up session logs older than three days.
   try { for (const f of fs.readdirSync(stateDir)) if (Date.now() - fs.statSync(path.join(stateDir, f)).mtimeMs > 3 * 864e5) fs.rmSync(path.join(stateDir, f)); } catch { /* no dir, nothing to do */ }
-  // The host already loaded the rules; only add the current level.
-  if (LOADS_RULES_FILE.includes(host)) return level === 'full' ? null : out(`KnifelfSkill level: ${level} (from KNIFELFSKILL_LEVEL or the project's .knifelfskill file).${LEVEL_MEANING}`);
+  // A subagent does its one task itself: no note in its own window, nor where its host runs this event for it (omp).
+  const phases = env.KNIFELFSKILL_WINDOW || input.subagent ? '' : settingsNote(user, host);
+  // The host already loaded the rules; only add what differs from the default.
+  if (LOADS_RULES_FILE.includes(host)) return out([level !== 'full' && `KnifelfSkill level: ${level} (from KNIFELFSKILL_LEVEL or a .knifelfskill file).${LEVEL_MEANING}`, phases].filter(Boolean).join('\n'));
   const rules = read(path.join(__dirname, '..', 'rules', 'knifelfskill.md')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim()
     // Section 7 is about ultracode; leave it out where ultracode can't be on.
     .replace(yieldToUltracode && workflowsOn ? /$^/ : /## 7\.[\s\S]*?(?=## 8\.)/, '');
   const note = ultracodeSetting ? `\nultracode setting detected as on; ${YIELD}` : '';
-  return out(`<KNIFELFSKILL level="${level}">\n${rules}\n\nCurrent level: ${level}.${LEVEL_MEANING}${note}\n</KNIFELFSKILL>`);
+  return out(`<KNIFELFSKILL level="${level}">\n${rules}\n\nCurrent level: ${level}.${LEVEL_MEANING}${note}${phases && `\n${phases}`}\n</KNIFELFSKILL>`);
 }
 
 module.exports = { handle };

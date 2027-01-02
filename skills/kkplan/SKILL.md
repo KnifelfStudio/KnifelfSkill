@@ -25,6 +25,7 @@ Then tasks. Each:
 ### Task N: <name>
 
 Files: create `path/a`; modify `path/b:line range`; test `tests/path/c`
+Depends on: Task M, or none
 
 - [ ] Write failing test: <test name>, asserting <specific behavior> (key code)
 - [ ] Run `<command>`, expect failure because <reason>
@@ -50,5 +51,5 @@ Check against the requirements: does every requirement have a task? Any task not
 
 After writing, ask the user how to execute:
 
-1. `kksubagent`: one subagent implements each task, another reviews it independently (recommended for many tasks).
+1. `kksubagent`: a new subagent per task, or per small group of tasks on the same spot, and another to review it independently (recommended for many tasks).
 2. In this session, task by task, confirming each with `kkverify`.

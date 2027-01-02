@@ -4,9 +4,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
+process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'kkhome-')); // keep the developer's own ~/.knifelfskill out
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const json = (p) => JSON.parse(read(p));
 const packs = fs.readdirSync(path.join(root, 'plugins'));
@@ -31,7 +32,7 @@ function runHook({ env = {}, file, user, local, stdin = '', event = 'SessionStar
   const out = execFileSync(process.execPath, ['-e', script], {
     cwd: dir,
     input: stdin,
-    env: { PATH: process.env.PATH, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: path.join(dir, 'home'), CLAUDE_PLUGIN_DATA: path.join(dir, 'data'), ...env },
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: path.join(dir, 'home'), CLAUDE_PLUGIN_DATA: path.join(dir, 'data'), ...env },
     encoding: 'utf8',
   });
   if (!out) return '';
@@ -567,6 +568,137 @@ test('omp hook: unverified edits trigger a follow-up message, once per user mess
   assert.equal(gates(u.sent).length, 1);
 });
 
+// ---------- Settings: models per phase, subagents in a window ----------
+const tmp = (files = {}) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kkset-'));
+  for (const [f, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), text, { mode: 0o755 });
+  return dir;
+};
+
+test('settings: host before general, project before home, terminal from home only, bad lines reported', () => {
+  const { settings } = require(path.join(root, 'hooks', 'settings.js'));
+  const read = (project, home, host) => {
+    const real = process.env.HOME;
+    process.env.HOME = tmp(home === undefined ? {} : { '.knifelfskill': home });
+    try { return settings(tmp({ '.knifelfskill': project }), {}, host); } finally { process.env.HOME = real; }
+  };
+  const cases = [
+    // label, project file, home file, host, expected parts
+    ['nothing set', '', undefined, 'claude', { level: 'full', models: {}, window: false, ignored: [] }],
+    ['one-word file still sets the level', 'ultra\n', 'lite', 'claude', { level: 'ultra' }],
+    ['level from home', '', 'level: lite', 'claude', { level: 'lite' }],
+    ['all keys, comments, CRLF', '# mine\r\nplan: opus\r\nbuild:sonnet\r\naudit: claude-opus-5-5[1m]\r\nsubagents: Window\r\n', undefined, 'claude', { models: { plan: 'opus', build: 'sonnet', audit: 'claude-opus-5-5[1m]' }, window: true, ignored: [] }],
+    ['project beats home', 'plan: haiku', 'plan: opus\nbuild: sonnet\nsubagents: window', 'claude', { models: { plan: 'haiku', build: 'sonnet' }, window: true }],
+    ['built-in turns the home setting off', 'subagents: built-in', 'subagents: window', 'claude', { window: false }],
+    ['host line beats a plain one, even the project\'s', 'plan: opus', 'codex.plan: gpt-5.6', 'codex', { models: { plan: 'gpt-5.6' } }],
+    ['another host\'s line does not count', 'codex.plan: gpt-5.6', undefined, 'claude', { models: {}, ignored: [] }],
+    ['OpenCode needs provider/model', 'plan: opus\nopencode.build: anthropic/claude-sonnet-5', undefined, 'opencode2', { models: { build: 'anthropic/claude-sonnet-5' }, ignored: ['plan (OpenCode needs provider/model)'] }],
+    ['terminal from home', '', 'terminal: kitty', 'claude', { terminal: 'kitty' }],
+    ['a repository cannot set a command to run', 'terminal: rm -rf x', undefined, 'claude', { terminal: undefined, ignored: ['line 1 of .knifelfskill'] }],
+    ['typos and unsafe names', 'plan: --help\nbuild: a b\naduit: opus\nsubagents: windows\nfoo.plan: x', undefined, 'claude', { models: {}, window: false, ignored: [1, 2, 3, 4, 5].map((n) => `line ${n} of .knifelfskill`) }],
+  ];
+  for (const [label, project, home, host, want] of cases) {
+    const got = read(project, home, host);
+    for (const [k, v] of Object.entries(want)) assert.deepEqual(got[k], v, `${label}: ${k}`);
+  }
+});
+
+test('the session note appears only when something is set, and fits each host', () => {
+  const { note } = require(path.join(root, 'hooks', 'settings.js'));
+  assert.doesNotMatch(runHook(), /KnifelfSkill settings/, 'nothing set: not one extra word');
+  const models = { plan: 'opus', build: 'claude-haiku-5-5', audit: 'opus' };
+  const builtIn = {
+    claude: /build → `haiku`/, codex: /`spawn_agent`.*`fork_turns: "none"`/, omp: /`Phase: build`/, cursor: /name it when you launch/,
+    grok: /`model` to `spawn_subagent`/, opencode: /`kk-build`/, opencode2: /`model` to `subagent`/,
+  };
+  for (const [host, how] of Object.entries(builtIn)) {
+    assert.match(note({ models, ignored: [] }, host), how, host);
+    const win = note({ models, window: true, ignored: [] }, host);
+    if (host === 'cursor') { assert.match(win, /has no effect here/); continue; }
+    assert.match(win, new RegExp(`kkwindow\\.js" ${host} <plan\\|build\\|audit>`), host);
+    assert.doesNotMatch(win, how.source.includes('haiku') ? /→ `haiku`/ : how, `${host}: no built-in instructions in window mode`);
+  }
+  const file = 'plan: opus\nbuild: haiku\naudit: opus\nsubagents: window\nx: y';
+  const ctx = runHook({ file });
+  assert.match(ctx, /Current level: full\.\nKnifelfSkill settings[\s\S]*Ignored, tell the user: line 5[\s\S]*<\/KNIFELFSKILL>$/);
+  assert.ok(ctx.length / 3 < 2500, `estimated ${Math.ceil(ctx.length / 3)} tokens; Codex spills above ~2500`);
+  assert.doesNotMatch(runHook({ file, env: { KNIFELFSKILL_WINDOW: '/x' } }), /KnifelfSkill settings/, 'a subagent does its task itself');
+  assert.equal(runHook({ file: `level: off\n${file}` }), '');
+});
+
+test('omp hook: a task marked with its phase runs on that phase\'s model', async () => {
+  const { default: register } = await import(path.join(root, 'hooks', 'post', 'knifelfskill.js'));
+  const handlers = {}; const sent = [];
+  const cwd = tmp({ '.knifelfskill': 'build: mock/small' });
+  register({ on: (e, h) => { handlers[e] = h; }, sendMessage: (m) => sent.push(m) }, { KNIFELFSKILL_DATA: tmp() });
+  const start = (forkTrigger) => handlers.session_start({}, { cwd, sessionManager: { getHeader: () => ({ forkTrigger }) } });
+  start();
+  assert.match(sent[0].content, /build → `mock\/small`/);
+  start('task');
+  assert.equal(sent.length, 1, 'not repeated inside a subagent');
+  const call = (toolCallId, input) => handlers.tool_call({ toolName: 'task', toolCallId, input });
+  const spawn = (parentToolCallId, itemIndex) => (handlers.before_subagent_spawn({ parentToolCallId, itemIndex }) || {}).model;
+  call('one', { task: 'Phase: build\ndo it' });
+  call('many', { context: '', tasks: [{ task: 'Phase: audit\nx' }, { task: 'Phase: build\nx' }, { task: 'look around' }] });
+  assert.deepEqual([spawn('one', 0), spawn('many', 0), spawn('many', 1), spawn('many', 2), spawn(undefined)], ['mock/small', undefined, 'mock/small', undefined, undefined]);
+});
+
+test('kkwindow opens a window for the terminal at hand', () => {
+  const { opener } = require(path.join(root, 'skills', 'kksubagent', 'kkwindow.js'));
+  const real = process.env.PATH;
+  process.env.PATH = tmp({ konsole: '', xterm: '' });
+  try {
+    const cases = [
+      [[undefined, { TMUX: 'x', DISPLAY: ':0' }, 'linux'], ['tmux', ['new-window', '-d', '-n', 'kk-plan', "'/a b/s'"]]],
+      [[undefined, { TERM_PROGRAM: 'Apple_Terminal' }, 'darwin'], ['open', ['-a', 'Terminal', '/a b/s']]],
+      [[undefined, { TERM_PROGRAM: 'vscode' }, 'darwin'], ['open', ['-a', 'Terminal', '/a b/s']]],
+      [[undefined, { TERM_PROGRAM: 'iTerm.app' }, 'darwin'], ['open', ['-a', 'iTerm', '/a b/s']]],
+      [[undefined, { TERM_PROGRAM: 'ghostty' }, 'darwin'], ['open', ['-a', 'Ghostty', '/a b/s']]],
+      [[undefined, { DISPLAY: ':0' }, 'linux'], ['konsole', ['-e', '/a b/s']]],
+      [[undefined, {}, 'linux'], null],
+      [[undefined, {}, 'win32'], null],
+      [['kitty --hold', { TMUX: 'x' }, 'darwin'], ['/bin/sh', ['-c', "kitty --hold '/a b/s'"]]],
+    ];
+    for (const [[terminal, env, platform], want] of cases) assert.deepEqual(opener('/a b/s', 'kk-plan', terminal, env, platform), want);
+  } finally { process.env.PATH = real; }
+});
+
+test('kkwindow hands the subagent\'s last message back, on the phase\'s model, and says why when it cannot', () => {
+  // Stands in for the host: shows its arguments in the report through the real Stop hook, or dies without one.
+  const claude = `#!${process.execPath}
+const { execFileSync } = require('child_process');
+if (process.argv.at(-1).includes('CRASH')) process.exit(1);
+const stop = (input) => execFileSync(process.execPath, [${JSON.stringify(path.join(root, 'hooks', 'hook.js'))}], { input: JSON.stringify({ hook_event_name: 'Stop', session_id: 'w', ...input }) });
+stop({ last_assistant_message: 'too early', background_tasks: [{ id: 1 }] });
+stop({ last_assistant_message: JSON.stringify(process.argv.slice(2)) });
+setInterval(() => {}, 1000); // an interactive host stays open`;
+  const script = path.join(root, 'skills', 'kksubagent', 'kkwindow.js');
+  const run = ({ settings = '', args = ['claude', 'build'], input = "it's $HOME \"quoted\"", bin = { claude }, env = {} } = {}) => {
+    const home = tmp({ '.knifelfskill': `terminal: /bin/sh\n${settings}` });
+    const r = spawnSync(process.execPath, [script, ...args], { cwd: tmp(), input, encoding: 'utf8', env: { PATH: `${tmp(bin)}:/usr/bin:/bin`, HOME: home, TMPDIR: home, ...env }, timeout: 20000 });
+    return { code: r.status, out: r.stdout, err: r.stderr };
+  };
+  const ok = run({ settings: 'build: haiku' });
+  assert.equal(ok.code, 0, ok.err);
+  const [model, name, prompt] = JSON.parse(ok.out.split('\n\n').at(-1));
+  assert.deepEqual([model, name], ['--model', 'haiku']);
+  assert.match(prompt, /^You are a subagent[\s\S]*\n\nit's \$HOME "quoted"$/);
+  assert.equal(JSON.parse(run().out.split('\n\n').at(-1)).length, 1, 'no model set: the host\'s own default');
+  const cases = [
+    ['window ends without a report', { input: 'CRASH' }, 1, /closed before the subagent reported/],
+    ['host has no command line here', { bin: {} }, 3, /No `claude` command on PATH/],
+    ['already in a subagent window', { env: { KNIFELFSKILL_WINDOW: '/x' } }, 3, /opens no further ones/],
+    ['unknown phase', { args: ['claude', 'deploy'] }, 2, /Usage/],
+    ['no prompt', { input: ' ' }, 2, /No prompt/],
+    ['a report printed before', { args: ['wait', '/nonexistent'] }, 1, /already printed/],
+  ];
+  for (const [label, options, code, message] of cases) {
+    const r = run(options);
+    assert.equal(r.code, code, `${label}: ${r.err}`);
+    assert.match(r.err, message, label);
+  }
+});
+
 // ---------- Cursor and Grok Build's terminal: same hook.js, other event names, tool names and output ----------
 function hostSession(file, rootVar, base, env = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kkhost-'));
@@ -577,7 +709,7 @@ function hostSession(file, rootVar, base, env = {}) {
     const out = execFileSync(process.execPath, ['-e', command.match(/^node -e "(.*)"$/)[1]], {
       cwd: dir,
       input: JSON.stringify({ hook_event_name: event, ...base(dir), ...body }),
-      env: { PATH: process.env.PATH, TMPDIR: dir, [rootVar]: root, GROK_PLUGIN_DATA: rootVar === 'GROK_PLUGIN_ROOT' ? path.join(dir, 'data') : undefined, ...env },
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: dir, [rootVar]: root, GROK_PLUGIN_DATA: rootVar === 'GROK_PLUGIN_ROOT' ? path.join(dir, 'data') : undefined, ...env },
       encoding: 'utf8',
     });
     return out && JSON.parse(out);
@@ -644,6 +776,17 @@ test('OpenCode entries register every skill of their plugin; kkpr stays with the
     assert.deepEqual(config.skills.paths, ['/mine', path.join(root, r, 'skills')]);
     assert.deepEqual(config.permission.skill, { '*': 'ask', ...(r === '.' && { kkpr: 'deny' }) });
   }
+});
+
+test('OpenCode 1 gets one subagent per phase that has a model; the user\'s own agent of that name wins', async () => {
+  const { default: plugin } = await import(path.join(root, 'hooks', 'opencode.js'));
+  const configure = async (file) => {
+    const config = { agent: { 'kk-audit': { model: 'mine/x' } } };
+    await (await plugin.server({ client: {}, directory: tmp({ '.knifelfskill': file }) })).config(config);
+    return Object.fromEntries(Object.entries(config.agent).map(([name, a]) => [name, a.model]));
+  };
+  assert.deepEqual(await configure(''), { 'kk-audit': 'mine/x' });
+  assert.deepEqual(await configure('build: a/b\naudit: a/c\nplan: opus'), { 'kk-build': 'a/b', 'kk-audit': 'mine/x' });
 });
 
 test('OpenCode core plugin: rules for the main session only; one follow-up per message, counting subagent edits', async () => {

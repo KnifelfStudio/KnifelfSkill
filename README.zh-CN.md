@@ -22,6 +22,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `/kkinit` | 项目说明（简介、目录职责、约定、测试、易踩的坑）和构建、测试、跑单个测试、lint、运行命令，之后每个新会话都直接了解项目 | 你同意草稿后写 AGENTS.md，CLAUDE.md 只引用它 |
 | `/kkpr <issue、任务或 PR 链接>` | 从任务做到 PR，并循环审查修复。只有你输入命令才会开始，用文字提到时助手会提醒你输入 | 你同意后推分支、开 PR、在 PR 上评论，不合并 |
 | `/kk [lite、full、ultra、off]` | 切换强度；不带参数时显示帮助，列出已装的全部技能和版本号 | 不动文件 |
+| `/kk config [键=值 ...]` | 给每个阶段选模型，让子 agent 在新窗口里跑（[说明](#子-agent-用什么模型在哪里跑)） | 用户目录或项目里的 `.knifelfskill` |
 
 以上写法在 Claude Code、Cursor、Grok Build 和 OpenCode 1 里通用。Codex 里输入 `$kkreview`，omp 里输入 `/skill:kkreview`，OpenCode 2 里输入 `@kkreview`。
 
@@ -35,7 +36,7 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `kktdd` | 测试驱动开发：红 → 绿 → 整理，用表驱动的少量测试覆盖尽量多的边界 | 测试和代码 |
 | `kkdebug` | 系统化调试：四步找根因，三次修不好就停下来质疑设计 | 测试和代码 |
 | `kklocate` | 快速定位代码：本地代码图谱一次查出定义、源码、引用和影响面，再按定位阶梯补搜 | 索引放在 `.kkgraph/`，不会进 git |
-| `kksubagent` | 子 agent 实现加独立审查：每个任务一个实现者、一个审查者。执行计划时由你选用 | 代码，每个任务提交一次 |
+| `kksubagent` | 子 agent 实现加独立审查：每个任务（或一小组任务）换一个新的实现者，再由另一个 agent 审查。执行计划时由你选用 | 代码，每个任务提交一次 |
 | `kkverify` | 完成前验证：没跑命令、没看到输出，不说完成 | 运行测试和构建 |
 | 完成拦截（hook） | 一轮里改了代码、之后没跑测试或构建就想结束时拦一次 | 不动文件 |
 
@@ -188,7 +189,43 @@ KnifelfSkill 是一套给 AI 编程助手用的通用开发规范插件，会话
 | `ultra` | 先质疑需求，任何改动都走澄清 → 计划 → TDD → 验证 |
 | `off` | 停用 |
 
-会话内用 `/kk ultra` 这样切换。想一直用某个强度：设置环境变量 `KNIFELFSKILL_LEVEL=lite`，或在项目根目录放一个只写一个词的 `.knifelfskill` 文件。环境变量优先。每个宿主都认这两个设置。
+会话内用 `/kk ultra` 这样切换。想一直用某个强度：设置环境变量 `KNIFELFSKILL_LEVEL=lite`，或在项目根目录、用户目录放一个只写一个词的 `.knifelfskill` 文件。环境变量优先，其次是项目里的文件。每个宿主都认这两个设置。
+
+### 子 agent 用什么模型、在哪里跑
+
+两项可选配置，写在 `.knifelfskill` 文件里，一行一个 `键: 值`。不写就和以前一样，也不多占 token。
+
+```
+plan: opus
+build: sonnet
+audit: opus
+subagents: window
+```
+
+可以自己写，也可以输入 `/kk config plan=opus build=sonnet audit=opus subagents=window`。默认写到 `~/.knifelfskill`，对所有项目生效；项目根目录的 `.knifelfskill` 优先。新开的会话才会读到。
+
+| 键 | 管什么 |
+|----|-------|
+| `plan` | 写设计说明（`kkclarify`）和计划（`kkplan`）的子 agent。问你问题的仍是主会话 |
+| `build` | 落实计划的子 agent（`kksubagent`） |
+| `audit` | `/kkreview` 和 `/kkaudit` 的子 agent，以及 `kksubagent`、`/kkpr` 里的审查者 |
+| `subagents` | `built-in`（默认）：用宿主自带的子 agent。`window`：每个子 agent 在新的终端窗口里单独跑一个会话，你能看着它干活、也能插话；它的最后一条回复会交回主会话，窗口随后关闭 |
+| `terminal` | 只认用户目录里的那份。自动找不到你的终端时，写打开窗口的命令，比如 `kitty` |
+
+- **和 `opusplan` 不一样**：当前会话的模型不变，配了模型的阶段交给用那个模型的子 agent 去做。Claude Code、Codex、Cursor 和 `grok` 的文档里没有让插件切换会话模型的办法；omp 和 OpenCode 2 有，但 KnifelfSkill 没用，这样同一份配置在哪里都是一个意思。没配的阶段和小改动留在当前会话，用当前会话的模型。
+- **几个宿主共用一份文件**：在键前面写宿主名，比如 `codex.build: <模型>`（`claude`、`codex`、`omp`、`cursor`、`grok`、`opencode`），只对那个宿主生效，并且优先于不带前缀的那行。
+- **窗口开在哪里**：在 tmux 里就开 tmux 窗口；否则 macOS 用 Terminal、iTerm2 或 Ghostty，Linux 用常见终端。Windows 只支持 WSL。新窗口是普通会话，用你平时的权限设置，所以可能会停下来在那里问你。开不了窗口时，助手会说明原因，改用自带的子 agent。
+- **ultracode 开着时**：`kksubagent` 照旧让路，配置的模型会转告给工作流里对应的阶段。
+
+| 宿主 | 模型怎么写 | 按阶段选模型 | 新开窗口 |
+|------|-----------|-------------|---------|
+| Claude Code | `opus`、`sonnet`、`haiku`、`fable`；完整型号只在窗口模式有效，内置模式取它所属的系列 | 支持 | 支持 |
+| Codex | 和它的模型列表一致 | 支持 | 支持 |
+| omp | `provider/model` | 支持，由插件的 hook 设置 | 支持 |
+| Grok Build 命令行 | 和它的模型列表一致 | 支持 | 支持 |
+| OpenCode 1 | `provider/model` | 支持，用插件注册的 `kk-plan`、`kk-build`、`kk-audit` 三个 agent | 支持 |
+| OpenCode 2 | `provider/model` | 支持 | 支持 |
+| Cursor 应用 | 和它的模型列表一致 | 只能把要求转告给助手，没有实测 | 不支持：应用没有命令行 |
 
 ### 和 Claude Code 的 ultracode 一起用
 
@@ -359,7 +396,7 @@ omp plugin install kkandroid@knifelfskill
 |------|------|------|------|
 | Cursor 应用 | 2026-12-25 的插件和 hook 文档、`@cursor/sdk` 1.7.0 | 用文档里的输入输出格式跑过 hook 命令；格式和文档、官方发布的 SDK、Cursor 自己的插件对过 | 应用本身没跑：它要桌面环境和账号 |
 | Grok Build 命令行 | 1.0.116 | 从市场装核心和界面包；真实会话循环：规范随第一个工具结果送到一次，改完不测拦一次、助手接着跑了测试，改完就测不拦，被拦后仍不测只拦一次 | 登录后的会话；压缩上下文 |
-| OpenCode 2 | 2.6.7 | 用上面的命令从 git 地址（本地克隆）装核心和界面包；`eval/opencode/run.js`：同样几种拦截情况、子 agent 改代码、`lite` 和 `off`；每次请求规范只有一份，模型看不到 `kkpr` | 登录后的会话 |
+| OpenCode 2 | 2.6.7 | 用上面的命令从 git 地址（本地克隆，发布后也从 GitHub 装过）装核心和界面包；`eval/opencode/run.js`：同样几种拦截情况、子 agent 改代码、`lite` 和 `off`；每次请求规范只有一份，模型看不到 `kkpr` | 登录后的会话 |
 | OpenCode 1 | 1.19.6 | 和 OpenCode 2 相同，通过它的服务器驱动 | 登录后的会话、终端界面 |
 | Claude Code、Codex、omp | 2.1.358、0.180.0、19.8.14 | 行为没变，重新查过：六个插件都通过 `claude plugin validate`；Codex 能装核心和界面包并列出技能；`eval/omp/run.sh` 五种情况全过 | 登录后的会话 |
 
@@ -370,6 +407,10 @@ omp plugin install kkandroid@knifelfskill
 0.12.2（2026-12-25）用一个小样例页面比过 `kkandroid-compose-perf` 写出的 Compose 性能计划，0.12.1 跑 5 次、0.12.2 跑 9 次（Claude Code 2.1.352，Opus、Sonnet、Haiku）。没有效果的任务变少：给单一类型列表加常量 `contentType` 从 4/5 降到 0/9，换成 `onPlaced` 从 5/5 降到 0/9；真正逐帧重组的 `contentPadding` 动画，给出修法的从 1/5 升到 9/9。换成没有问题的样例，0.12.2 有 4/4 次不提代码改动，0.12.1 有 2/2 次仍然列了任务。样例不能编译，也没有真机数据。Codex 和 omp 没有重新测。
 
 0.13.0（2026-12-25）核对的是技能里的说法，不是使用效果：依据来自文档、源码和本机运行（PostgreSQL 16、PgBouncer 1.22、React 19.3），见 [evidence/](evidence/README.md)。自检测试和 `claude plugin validate`（Claude Code 2.1.358）通过。没有在任何宿主的登录会话里跑，也没有用 Xcode 或 Android 工程编译过。
+
+0.17.0（2027-01-02）加入分阶段模型和子 agent 窗口，并改了 `kksubagent` 拆分计划的规则。`eval/phases/run.js` 用假模型跑了真实的宿主：Claude Code 2.1.358、Codex 0.180.0、omp 19.9.2、`grok` 1.0.122、OpenCode 1.19.6 和 2.7.0。每个宿主上，自带的子 agent 和 tmux 窗口里的子 agent 用的都是配置的模型，结果都交回来了。`eval/omp/run.sh` 和 `eval/opencode/run.js` 的拦截结果和以前一样。另外让一个真模型当主会话做审查，把注入的规范和配置当文本给它：它自己开了审计窗口，并核对了交回的结果（只跑了一次，窗口里的审查者是脚本）。没试过的：登录后的会话；macOS Terminal、iTerm2、Ghostty 和 Linux 桌面终端的窗口（只测了打开它们的命令）；Cursor 应用。`grok` 里配置和规范一样，随第一个工具结果送到。
+
+拆分规则的测试：真模型按一份 12 个任务的计划派发，子 agent 是脚本，新旧两版各跑 3 次。旧版每个实现者都只拿到一个任务，新版最多是本来就该放在一起的两个。所以这只说明没有变差，不能说明变好了：促成这次改动的情况来自一次真实会话，同一个实现者被反复叫回来处理不相干的问题，新旧两版的测试里都没有重现。
 
 ## 自动生效的原理
 
@@ -391,9 +432,9 @@ omp plugin install kkandroid@knifelfskill
 .cursor-plugin/       Cursor 插件清单和市场
 .grok-plugin/         同上，给 Grok Build 命令行
 package.json、opencode.js   OpenCode 包和技能注册（每个扩展包各带一份）
-hooks/                注入规范、ultracode 让路、完成拦截、设计说明和计划不进 git（core.js 共用逻辑；hook.js 给 Claude Code、Codex、Cursor 和 grok，post/ 给 omp，opencode.js 给 OpenCode）
+hooks/                读配置（settings.js）、注入规范、ultracode 让路、完成拦截、设计说明和计划不进 git（core.js 共用逻辑；hook.js 给 Claude Code、Codex、Cursor 和 grok，post/ 给 omp，opencode.js 给 OpenCode）
 rules/knifelfskill.md      核心规范（唯一来源）
-skills/               13 个通用技能（kklocate 带 kkgraph.js，kkinit 带 kkinit.js）
+skills/               13 个通用技能（kklocate 带 kkgraph.js，kkinit 带 kkinit.js，kksubagent 带 kkwindow.js）
 eval/                 效果评测：任务、脚本和结果
 plugins/kk*/          4 个平台扩展包和界面扩展包 kkui，每个都是独立插件，共 21 个技能（kkui-review 带 kkui.js）
 evidence/             技能里每条技术说法的依据
@@ -409,9 +450,10 @@ claude plugin validate .
 node eval/run.js claude --runs 2   # 可选：效果评测，需要已登录的 Claude Code
 bash eval/omp/run.sh               # 可选：在 omp 里用假模型检查 hook，需要 omp 和 bun
 node eval/opencode/run.js <opencode>  # 可选：在 OpenCode 1 或 2 里做同样的检查
+node eval/phases/run.js <宿主> <可执行文件>  # 可选：在一个宿主里检查分阶段模型和子 agent 窗口，需要 tmux
 ```
 
-测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，一张表覆盖完成拦截的各种动作顺序，Cursor、Grok Build 和 OpenCode 适配各走一遍事件顺序，一张表覆盖设计说明和计划怎样不进 git，一张表覆盖 kkinit 对各类项目的识别，一张表覆盖 AGENTS.md / CLAUDE.md 的各种初始状态（用户自己写的内容一个字都不能丢），一张表覆盖 kkgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 kkgraph 的查询和增量更新，一张表覆盖 kkui 在 Web、Compose、XML、SwiftUI 上该报和不该报的写法，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、`/kk` 帮助是否列全技能、参数提示，以及各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范和帮助。
+测试只有一个文件：一张表覆盖 hook 的所有强度来源组合，两张表覆盖配置文件和各宿主由此收到的提示，用替身宿主把子 agent 窗口从打开到交回结果走一遍，一张表覆盖完成拦截的各种动作顺序，Cursor、Grok Build 和 OpenCode 适配各走一遍事件顺序，一张表覆盖设计说明和计划怎样不进 git，一张表覆盖 kkinit 对各类项目的识别，一张表覆盖 AGENTS.md / CLAUDE.md 的各种初始状态（用户自己写的内容一个字都不能丢），一张表覆盖 kkgraph 对各语言的符号抽取，一个用例在临时仓库里跑通 kkgraph 的查询和增量更新，一张表覆盖 kkui 在 Web、Compose、XML、SwiftUI 上该报和不该报的写法，另外检查规范长度、技能命名、规范和技能之间的路由是否对得上、`/kk` 帮助是否列全技能、参数提示，以及各宿主清单的名字和版本是否一致。改了技能名或加了技能，测试会提醒你同步更新核心规范和帮助。
 
 发版时同时改所有插件清单、市场和 `skills/kk/SKILL.md` 帮助一节里的版本号，测试会检查它们一致。
 

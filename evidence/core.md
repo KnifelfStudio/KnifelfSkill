@@ -55,6 +55,30 @@
 | "确认只要几秒" | 没依据，已删或改口 | 没有依据，已改口 |
 | 计划里的接口、配置和命令 | 分库或版本，已补 | 补上：按项目解析到的版本查过再写，查不了要标明 |
 | "Codex 要先开启 multi-agent 才有子 agent" | 有误，已改 | codex features/src/lib.rs：multi_agent 默认开启 |
+| 一组任务换一个新的实现者；别的任务的问题、整个分支的审查和 CI 失败都算新活，重新分组 | 约定，有实例 | 2026-12-25 一次真实会话：同一个实现者被反复叫回来，做完自己的任务后又接了另一个任务的 5 条问题、整体审查的 4 条和 5 个不相干的 CI 失败，其中一次改 8 个文件、跑了约 26 分钟。没有查当时的插件版本 |
+| 新的拆分规则照写的执行 | 属实（实测，样本小） | 2027-01-02 真模型按 12 个任务的计划派发，子 agent 是脚本，新旧两版各 3 次：新版把改同一个文件的两个任务合成一组，其余一组一个；整体审查的问题每次只派一个文件。旧版也没有出现一次派多个任务的情况，所以不能说比旧版好 |
+| 并行的实现者不提交，由主会话按路径提交 | 约定，不是事实 | 流程选择，避免几个 agent 在同一个工作区里抢着提交；没有实测 |
+
+## 分阶段模型和子 agent 窗口（0.17.0，2027-01-02 查证）
+
+来源：code.claude.com 的 sub-agents、skills、model-config、hooks、workflows 页；codex rust-v0.180.0（cc8ab2e）；omp 19.9.2 源码；OpenCode v1.19.6 和 2 版 5587ac3；grok-build 2bdd1d6a；docs.grok.com/build/agents-window/subagents。"实测"指 `eval/phases/run.js`：真实宿主接假模型，Claude Code 2.1.358、Codex 0.180.0、omp 19.9.2、grok 1.0.122、OpenCode 1.19.6 和 2.7.0。
+
+| 说法 | 结论 | 依据 |
+|------|------|------|
+| Claude Code、Codex、Cursor、grok 没有写明插件能切换当前会话的模型；omp 和 OpenCode 2 能 | 分库或版本，已补 | 前四个：hook 文档和 Codex 的 hook 输出 schema 里没找到这样的字段，Claude Code 技能头里的 model 只在用户输入 `/名字` 时生效（skills 页）；omp 扩展接口的 setModel；OpenCode 2 插件接口的 session.switchModel。插件统一用子 agent，不切换会话 |
+| `opusplan` 在计划模式用 opus，执行时用 sonnet | 属实 | code.claude.com model-config |
+| Claude Code 的 Agent 工具只认 opus、sonnet、haiku、fable，完整型号只能用在 `--model` | 属实 | sub-agents 页；2.1.358 实测的工具参数 |
+| Codex 的 spawn_agent 有 model 参数；新一代默认把整段会话历史带给子 agent，只想给任务本身就要写 fork_turns: "none" | 分库或版本，已补 | codex 源码两代 multi-agent 的工具定义；gpt-5.5（旧）和 gpt-6-sol（新）各实测一次 |
+| omp 的 task 工具默认不收 model，要由插件在 before_subagent_spawn 里改 | 属实 | omp 源码：task.perCallModel 默认关；实测 |
+| OpenCode 1 的 task 工具没有 model 参数，要用配了模型的 agent；2 版的 subagent 工具有，写 provider/model | 分库或版本，已补 | 两版源码；实测 |
+| grok 的 spawn_subagent 有 model 参数 | 属实 | 用户手册 16-subagents；实测。手册写明打开 subagent_model_inheritance 且全是 xAI 模型时不显示这个参数 |
+| Cursor 应用里父 agent 可以指定子 agent 的模型；应用没有命令行，开不了窗口 | 属实 | docs.grok.com 的 subagents 页；没有实际跑过 |
+| `grok --model` 会改掉用户的默认模型，GROK_DEFAULT_MODEL 不会 | 属实 | grok 1.0.122 实测 `~/.grok/config.toml` 前后对比 |
+| 结束时的 hook 能拿到最后一条回复，用来交回结果 | 属实 | Claude Code hooks 页和 Codex 源码的 last_assistant_message；grok 的 lastAssistantMessage；omp 的 agent_end；OpenCode 读会话消息。六个版本都实测交回 |
+| OpenCode 2 的插件跑在服务器里，窗口要加 `--standalone` 才看得到环境变量 | 属实 | 2 版源码；实测 |
+| macOS 用 `open -a` 让 Terminal、iTerm2、Ghostty 打开 `.command` 文件 | 属实（只看了声明） | iTerm2 ccac87c 和 Ghostty 4ec11bd 的 plist 都声明了这种文件；没有在 Mac 上跑过 |
+| 会话提示里的配置，真模型会照做 | 属实（只跑了一次） | 真模型当主会话，规范和配置当文本给它：收到 `/kkreview` 后自己用 audit 开窗口，把交回的两条结论核对后改对行号、去掉一条老问题 |
+| terminal 只认用户目录里的文件 | 约定，不是事实 | 这一项会执行命令，克隆来的仓库不能替用户设；本仓库自测 |
 
 ## kkreview / kkaudit
 
@@ -134,7 +158,7 @@
 | 1 版不认 disable-model-invocation，要用 permission.skill 的 deny 藏起来；2 版用 autoinvoke: false | 分库或版本，已补 | 两版技能源码；实测模型看不到 kkpr |
 | 技能在 1 版用 `/名字`、2 版用 `@名字` 调用；子 agent 工具 1 版叫 task、2 版叫 subagent | 分库或版本，已补 | 两版文档；实测请求里的工具名 |
 | 有 AGENTS.md 时不读同目录的 CLAUDE.md | 属实 | 1 版 session/instruction.ts；2 版 instruction-discovery.ts |
-| 从 git 仓库和子目录安装；2 版跟着分支自动更新，1 版不会 | 分库或版本，已补 | 2 版 plugins 文档；两版都用本地 git 仓库实测安装和更新。推送前没有从 GitHub 装过 |
+| 从 git 仓库和子目录安装；2 版跟着分支自动更新，1 版不会 | 分库或版本，已补 | 2 版 plugins 文档；两版都用本地 git 仓库实测安装和更新；0.15.0 推送后也从 GitHub 装过 |
 | 1 版的 `opencode run` 等不到拦截后的回应就退出 | 属实 | 1.19.6 实测；服务器模式正常 |
 | 子 agent 改的代码算在主会话上，拦的是主会话 | 属实 | 两版 `eval/opencode/run.js` 的 subagent-edits |
 | 代码图谱的文件数和符号数 | 属实 | 重测 nowinandroid 419 / 2080，excalidraw 858 / 11114，和表里基本一致 |
